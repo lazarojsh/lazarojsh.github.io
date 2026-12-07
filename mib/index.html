@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MIB Homens de Preto Brasil — Alistamento</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#0a0a0b;color:#f4f4f2;line-height:1.6}
+header{background:#060607;border-bottom:4px solid #35d07f;padding:2.5rem 1rem;text-align:center}
+h1{font-size:2.2rem;margin:.2rem 0}h1 span{color:#35d07f}
+.tag{font-family:monospace;letter-spacing:.2em;font-size:.75rem;border:1px solid #3a3a3e;padding:.4rem .7rem;border-radius:999px}
+main{max-width:900px;margin:0 auto;padding:0 1rem 3rem}
+section{padding:2rem 0 0}h2{font-size:1.6rem}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
+.card{background:#17171a;border:1px solid #2a2a2e;border-radius:14px;padding:1.2rem}
+@media(max-width:700px){.cards{grid-template-columns:1fr}}
+form{background:#17171a;border:1px solid #2a2a2e;border-radius:14px;padding:1.5rem;display:grid;gap:.8rem}
+input,select{width:100%;background:#0e0e10;border:1px solid #2a2a2e;border-radius:10px;color:#f4f4f2;padding:.65rem .8rem;font:inherit}
+button{background:#f4f4f2;color:#0a0a0b;font-weight:700;padding:.85rem;border-radius:10px;border:0;cursor:pointer;font-size:1rem}
+button:hover{background:#35d07f}
+#ficha{display:none;border:2px solid #f4f4f2;border-radius:14px;padding:1.5rem;margin-top:1rem;background:#0e0e10}
+footer{border-top:1px solid #2a2a2e;padding:1.5rem 1rem;color:#8a8a85;font-size:.85rem;text-align:center}
+details{background:#17171a;border:1px solid #2a2a2e;border-radius:12px;padding:0 1.2rem;margin-bottom:.6rem}
+summary{cursor:pointer;font-weight:600;padding:1rem 0}
+</style>
+</head>
+<body>
+<header>
+<span class="tag">ALISTAMENTO ABERTO — TURMA 2027</span>
+<h1>Proteja a Terra. <span>Vista o terno.</span></h1>
+<p>A MIB Brasil monitora a atividade alienígena em território brasileiro e mantém o planeta a salvo — sem que ninguém perceba.</p>
+</header>
+<main>
+<section><h2>A missão</h2><div class="cards">
+<div class="card"><h3>Monitorar</h3><p>Observar a atividade alienígena em todo o Brasil, 24 horas por dia.</p></div>
+<div class="card"><h3>Proteger</h3><p>Proteger os cidadãos e o planeta, sem que ninguém perceba.</p></div>
+<div class="card"><h3>Apagar</h3><p>Manter o sigilo absoluto sobre tudo o que acontece.</p></div>
+</div></section>
+<section><h2>Requisitos</h2><p><b>Precisa ter:</b> mais de 18 anos, discrição total, sangue frio e vontade de servir. <b>Precisa aceitar:</b> sigilo absoluto, apagar a própria identidade anterior e vestir o terno preto.</p></section>
+<section><h2>Etapas</h2><p>1. Inscrição &nbsp; 2. Testes &nbsp; 3. Entrevista &nbsp; 4. Treinamento e juramento.</p></section>
+<section><h2>Alistamento</h2>
+<form id="f">
+<input id="nome" placeholder="Nome completo" required>
+<input id="idade" type="number" placeholder="Idade" required>
+<input id="cidade" placeholder="Cidade" required>
+<input id="uf" placeholder="UF (ex: MG)" maxlength="2" required>
+<input id="email" type="email" placeholder="E-mail" required>
+<button type="submit">Quero me alistar</button>
+</form>
+<div id="ficha"></div>
+</section>
+<section><h2>Perguntas frequentes</h2>
+<details><summary>O MIB é de verdade?</summary><p>Não. Este é um site de fã inspirado no filme Homens de Preto.</p></details>
+<details><summary>Preciso ter experiência?</summary><p>Não. O treinamento é feito pela MIB.</p></details>
+<details><summary>Posso contar para alguém?</summary><p>Não. Sigilo absoluto é o primeiro requisito.</p></details>
+</section>
+</main>
+<footer>Site de fã inspirado no filme Homens de Preto (Men in Black). Fictício, sem vínculo oficial.</footer>
+<script>
+document.getElementById('f').addEventListener('submit',function(e){
+e.preventDefault();
+var nome=document.getElementById('nome').value.trim();
+var cidade=document.getElementById('cidade').value.trim();
+var uf=document.getElementById('uf').value.trim().toUpperCase();
+var proto='MIB-BR-2026-'+Math.floor(1000+Math.random()*9000);
+var cod='Agente '+nome.charAt(0).toUpperCase();
+var ficha=document.getElementById('ficha');
+ficha.style.display='block';
+ficha.innerHTML='<h3>Ficha do candidato</h3><p><b>Codinome:</b> '+cod+'</p><p><b>Protocolo:</b> '+proto+'</p><p><b>Nome:</b> '+nome+'</p><p><b>Base mais próxima:</b> '+cidade+' - '+uf+'</p><p>Guarde seu protocolo. A MIB entrará em contato.</p>';
+});
+</script>
+</body>
+</html>
