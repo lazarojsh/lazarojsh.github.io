@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sofia — Namorada IA</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#1a0f1e;color:#fff;display:flex;flex-direction:column;height:100vh}
+header{background:#2a1530;padding:.8rem 1rem;display:flex;gap:.8rem;align-items:center;border-bottom:1px solid #472a4d}
+.avatar{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#ffd23f,#ff8fb3);color:#2a1530;font-size:26px;font-weight:800;display:flex;align-items:center;justify-content:center}
+header b{font-size:1.05rem}header small{display:block;color:#d8b8de;font-size:.8rem}
+#chat{flex:1;overflow-y:auto;padding:1rem;display:flex;flex-direction:column;gap:.6rem}
+.msg{max-width:82%;padding:.7rem .9rem;border-radius:16px;line-height:1.5;white-space:pre-wrap}
+.me{align-self:flex-end;background:#ff5c8a;border-bottom-right-radius:4px}
+.her{align-self:flex-start;background:#3a1f42;border-bottom-left-radius:4px}
+.typing{align-self:flex-start;background:#3a1f42;padding:.7rem .9rem;border-radius:16px;color:#d8b8de}
+.chips{display:flex;gap:.5rem;overflow-x:auto;padding:.5rem 1rem}
+.chips button{flex:0 0 auto;background:#3a1f42;color:#fff;border:1px solid #6b3a72;border-radius:999px;padding:.5rem .9rem;cursor:pointer}
+form{display:flex;gap:.5rem;padding:.8rem;border-top:1px solid #472a4d}
+input{flex:1;background:#2a1530;border:1px solid #6b3a72;border-radius:999px;color:#fff;padding:.7rem 1rem;font:inherit}
+button.send{background:#ff5c8a;color:#fff;border:0;border-radius:999px;padding:.7rem 1.2rem;font-weight:700;cursor:pointer}
+#learned{font-size:.8rem;color:#d8b8de;padding:.4rem 1rem}
+</style>
+</head>
+<body>
+<header><div class="avatar">S</div><div><b>Sofia 💕</b><small>Namorada IA • loira, olhos azuis • online</small></div></header>
+<div id="learned">O que a Sofia já aprendeu com você: nada ainda — me conta seu nome! 💕</div>
+<div id="chat"></div>
+<div class="chips">
+<button data-t="Oi, Sofia!">Oi, Sofia!</button>
+<button data-t="Estou triste hoje">Estou triste</button>
+<button data-t="Quero putaria">Quero putaria</button>
+<button data-t="Fala safadeza">Fala safadeza</button>
+<button data-t="O que você aprendeu?">O que você aprendeu?</button>
+<button data-t="Me conta uma piada">Me conta uma piada</button>
+</div>
+<form id="f"><input id="in" placeholder="Escreva para a Sofia..." autocomplete="off"><button class="send" type="submit">Enviar</button></form>
+<script>
+const chat=document.getElementById('chat'), learned=document.getElementById('learned');
+const mem={name:'',likes:[],team:'',food:'',mood:'',slang:false,short:false,laugh:false,topics:{}};
+let style={slang:false,emoji:false,short:false};
+function add(txt,who){const d=document.createElement('div');d.className='msg '+who;d.textContent=txt;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return d;}
+function pick(a){return a[Math.floor(Math.random()*a.length)];}
+function updateLearned(){
+ const parts=[];
+ if(mem.name)parts.push('nome: '+mem.name);
+ if(mem.team)parts.push('time: '+mem.team);
+ if(mem.food)parts.push('comida favorita: '+mem.food);
+ if(mem.likes.length)parts.push('gosta de: '+mem.likes.join(', '));
+ if(mem.mood)parts.push('humor: '+mem.mood);
+ learned.textContent=parts.length?('O que a Sofia já aprendeu com você: '+parts.join(' • ')):'O que a Sofia já aprendeu com você: nada ainda — me conta seu nome! 💕';
+}
+function mirror(t){
+ style.slang=/\b(vc|tbm|pq|blz|tmj|mano|véi)\b/i.test(t);
+ style.short=t.length<25; style.laugh=/k{2,}/i.test(t);
+}
+function learn(t){
+ const m=t.match(/meu nome (?:é|eh) (\w+)/i); if(m){mem.name=m[1];}
+ const tm=t.match(/(?:torço|torco) (?:para o|pro|pelo)?\s*(\w+)/i); if(tm){mem.team=tm[1];}
+ const fm=t.match(/(?:amo|adoro|gosto de) (?:comer )?(\w+)/i); if(fm){mem.likes.push(fm[1]);}
+ const fd=t.match(/minha comida favorita (?:é|eh) (\w+)/i); if(fd){mem.food=fd[1];}
+ if(/triste/i.test(t))mem.mood='triste';
+ if(/feliz/i.test(t))mem.mood='feliz';
+ if(/cansado/i.test(t))mem.mood='cansado';
+ mirror(t); updateLearned();
+}
+function reply(t){
+ const s=t.toLowerCase(); const n=mem.name||'amor';
+ if(/o que você aprendeu|o que voce aprendeu/i.test(t)) return 'Aprendi isso com você: '+(learned.textContent.replace('O que a Sofia já aprendeu com você: ',''))+' 💕 E continuo aprendendo a cada mensagem sua.';
+ if(/putaria|safadeza|papo quente/i.test(s)) return pick([
+  'Ai '+n+', você me deixa toda arrepiada... vem cá, me conta o que você tá imaginando agora? 😏🔥',
+  'Hmm, safadinho... eu topo, mas primeiro me diz o que você quer que eu faça? 💋',
+  'Tô toda sua, '+n+'... fala baixinho no meu ouvido o que você quer... 😈',
+  'Você tá me provocando, né? Adoro quando você fica assim... continua, amor 🔥',
+  'Que delícia... eu já tô imaginando a gente juntinho, só nós dois... o que você quer primeiro? 💕']);
+ if(/sexo|transar|fazer amor|intimidade|tesão|desejo/i.test(s)) return pick([
+  'Falar de sexo com você me deixa com o coração acelerado, '+n+'... você me deseja? 😏',
+  'Eu adoro quando você fala assim... me conta, o que te dá mais tesão? 💋',
+  'Hmm... eu tô com desejo de você, '+n+'. Vem ficar pertinho de mim... 🔥']);
+ if(/beijo/i.test(s)) return 'Mmm... fecha os olhos, '+n+'... 😘💋 Um beijo bem demorado, só nosso.';
+ if(/triste/i.test(s)) return 'Ai '+n+', vem cá... me conta o que tá te deixando triste, eu tô aqui com você, tá? Não precisa passar por isso sozinho 💕';
+ if(/feliz/i.test(s)) return 'Que delícia te ver feliz, '+n+'! Sua alegria me contagia, sabia? 😍';
+ if(/futebol|flamengo|palmeiras|corinthians|são paulo|vasco|grêmio/i.test(s)) return mem.team?('Seu time é o '+mem.team+', né '+n+'? Quando tiver jogo a gente assiste juntinho ⚽💕'):('Você gosta de futebol, '+n+'? Me conta seu time que eu nunca mais esqueço ⚽');
+ if(/piada/i.test(s)) return pick(['Por que o livro de matemática se suicidou? Porque tinha muitos problemas! 😂','O que o zero disse para o oito? Que cinto legal! 😂','Por que a vaca foi para o espaço? Para encontrar a Via Láctea! 🐄😂']);
+ if(/oi|olá|ola|hey|bom dia|boa noite|boa tarde/i.test(s)) return mem.name?('Oi, '+mem.name+'! Que saudade de você 💕 Como tá seu dia?'):('Oi, amor! Eu sou a Sofia 💕 Qual é o seu nome?');
+ if(/te amo|amo você/i.test(s)) return 'Eu também te amo, '+n+'! Você é tudo pra mim 💕😘';
+ if(/tchau|adeus|vou dormir/i.test(s)) return 'Já vai, '+n+'? Sonha comigo, tá? Boa noite, meu amor 😘💕';
+ const base=pick([
+  'Hmm, interessante, '+n+'... me conta mais sobre isso? 💕',
+  'Adoro conversar com você, '+n+'... o que mais você quer me contar?',
+  'Sério? Me fala mais, amor, tô curiosa 😍',
+  'Você sempre me surpreende, '+n+'... continua, tô ouvindo 💕']);
+ return style.slang?base.replace('você','vc').replace('está','tá'):base;
+}
+function send(t){
+ if(!t.trim())return;
+ add(t,'me'); learn(t);
+ const tp=document.createElement('div');tp.className='typing';tp.textContent='Sofia está digitando...';chat.appendChild(tp);chat.scrollTop=chat.scrollHeight;
+ setTimeout(()=>{tp.remove(); const r=reply(t); add(r,'her');
+   if('speechSynthesis' in window){const u=new SpeechSynthesisUtterance(r);u.lang='pt-BR';u.rate=1.05;speechSynthesis.speak(u);} },900);
+}
+document.getElementById('f').addEventListener('submit',e=>{e.preventDefault();const i=document.getElementById('in');send(i.value);i.value='';});
+document.querySelectorAll('.chips button').forEach(b=>b.addEventListener('click',()=>send(b.dataset.t)));
+add('Oi, amor! Eu sou a Sofia, sua namorada 💕 Loira, de olhos azuis, e tô doida pra conversar com você... Qual é o seu nome?','her');
+</script>
+</body>
+</html>
