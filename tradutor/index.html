@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Musteria — Chat Tradutor Anônimo e Oculto</title>
+<title>Mysteria — Chat Tradutor Anônimo e Oculto</title>
 <meta name="description" content="Converse com qualquer pessoa, em qualquer idioma, sem revelar quem você é. Você digita no seu idioma, a outra pessoa recebe no idioma dela. Conversas salvas no seu aparelho.">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -182,7 +182,7 @@
 <main id="inicio">
   <div class="logo">
     <div class="icone">🔮</div>
-    <h1>Mus<span>teria</span></h1>
+    <h1>Mys<span>teria</span></h1>
     <p>O chat oculto que traduz tudo. Você digita no seu idioma,<br>a outra pessoa recebe no idioma dela. E vice-versa.</p>
   </div>
 
@@ -225,7 +225,7 @@
       <li>Cada um escolhe o <b>próprio idioma</b>. As mensagens são traduzidas na hora, nos dois sentidos.</li>
       <li>Sem cadastro, sem nome, sem foto, sem número. Só um apelido sorteado.</li>
       <li><b>Conversas salvas:</b> o contato e o histórico ficam guardados <b>neste aparelho</b>. Da próxima vez, é só tocar na conversa salva e continuar, sem convidar de novo.</li>
-      <li>Para trocar mensagens novas, os dois precisam estar com a Musteria aberta ao mesmo tempo. O que já foi conversado fica salvo aqui para você reler.</li>
+      <li>Para trocar mensagens novas, os dois precisam estar com a Mysteria aberta ao mesmo tempo. O que já foi conversado fica salvo aqui para você reler.</li>
       <li>Toque no 🔊 de uma mensagem para ouvir a tradução em voz alta. No microfone, você fala e vira texto.</li>
     </ul>
     <div class="aviso">🔒 <b>Privacidade:</b> quem tiver o link da conversa consegue entrar, então compartilhe só com quem você quer conversar. O histórico salvo fica só neste aparelho — apagar a conversa apaga o histórico dela. Não envie dados pessoais, senhas ou documentos.</div>
@@ -276,7 +276,7 @@
 <script>
 "use strict";
 /* ============================================================
-   MUSTERIA — Chat tradutor anônimo e oculto, com conversas salvas
+   MYSTERIA — Chat tradutor anônimo e oculto, com conversas salvas
    - Mensagens via broker MQTT público (WebSocket), sem servidor próprio
    - Tradução gratuita no aparelho de quem recebe
    - Conversas e histórico salvos NESTE aparelho (localStorage)
@@ -802,7 +802,7 @@ async function compartilhar() {
   const link = linkConvite();
   const texto = "Converse comigo de forma anônima, cada um no seu idioma, com tradução automática:";
   if (navigator.share) {
-    try { await navigator.share({title: "Musteria — Chat Tradutor Anônimo", text: texto, url: link}); return; }
+    try { await navigator.share({title: "Mysteria — Chat Tradutor Anônimo", text: texto, url: link}); return; }
     catch (e) { if (e.name === "AbortError") return; }
   }
   try {
