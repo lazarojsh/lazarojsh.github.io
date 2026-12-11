@@ -169,6 +169,25 @@
   }
   .folha .btn-principal { margin-top: 14px; }
   .btn-fechar { background: none; color: var(--muted); font-size: 15px; padding: 12px; width: 100%; }
+  /* ---------- Login sigiloso ---------- */
+  #login {
+    position: fixed; inset: 0; z-index: 80; overflow-y: auto;
+    background: radial-gradient(800px 450px at 15% -5%, rgba(139,92,246,.22), transparent 60%),
+                radial-gradient(800px 450px at 85% 0%, rgba(236,72,153,.13), transparent 60%), var(--fundo);
+    padding: 34px 18px 50px;
+  }
+  #login .caixa-login { max-width: 480px; margin: 0 auto; }
+  #login .abas { display: flex; background: var(--painel2); border-radius: 999px; padding: 4px; margin-bottom: 8px; }
+  #login .abas button { flex: 1; background: none; border: none; color: var(--muted); padding: 11px;
+    border-radius: 999px; font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit; }
+  #login .abas button.ativa { background: var(--verde); color: #fff; }
+  #login input.campo, #login textarea.campo { width: 100%; margin-bottom: 4px; }
+  #login textarea.campo { resize: vertical; min-height: 76px; font-family: inherit; }
+  .chave-recuperacao {
+    background: rgba(0,0,0,.4); border: 1px solid rgba(52,211,153,.5); border-radius: 12px; padding: 14px;
+    font-family: ui-monospace, Menlo, monospace; font-size: 14.5px; word-break: break-all;
+    line-height: 1.8; text-align: center; letter-spacing: 1px; margin: 12px 0;
+  }
   #toast {
     position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%);
     background: #2a2145; color: var(--texto); padding: 11px 18px; border-radius: 999px;
@@ -177,6 +196,55 @@
 </style>
 </head>
 <body>
+
+<!-- ================= LOGIN SIGILOSO ================= -->
+<section id="login">
+  <div class="caixa-login">
+    <div class="logo">
+      <div class="icone">🔮</div>
+      <h1>Mys<span>teria</span></h1>
+      <p>Conta sigilosa, sem e-mail e sem número de telefone.<br>Sua identidade é uma chave criptográfica.</p>
+    </div>
+    <div class="cartao">
+      <div class="abas">
+        <button id="aba-criar-conta" class="ativa">Criar conta</button>
+        <button id="aba-entrar-conta">Entrar</button>
+      </div>
+
+      <div id="form-criar-conta">
+        <label class="rotulo" for="conta-apelido">Apelido (opcional)</label>
+        <input class="campo" id="conta-apelido" maxlength="30" placeholder="Ex.: Sombra Azul">
+        <label class="rotulo" for="conta-senha">Frase-senha (é a única chave da conta)</label>
+        <input class="campo" id="conta-senha" type="password" placeholder="Uma frase longa que só você sabe">
+        <label class="rotulo" for="conta-senha2">Repita a frase-senha</label>
+        <input class="campo" id="conta-senha2" type="password" placeholder="A mesma frase, de novo">
+        <button class="btn-principal" id="btn-criar-conta">Criar minha conta sigilosa</button>
+        <p class="sub" style="margin-top:12px">Suas conversas e histórico ficam <b>cifrados neste aparelho</b> com AES-GCM 256. Nem o desenvolvedor tem acesso aos seus dados.</p>
+      </div>
+
+      <div id="form-entrar-conta" class="oculto">
+        <label class="rotulo" for="entrar-senha">Frase-senha</label>
+        <input class="campo" id="entrar-senha" type="password" placeholder="Sua frase-senha">
+        <button class="btn-principal" id="btn-entrar-conta">Destrancar e entrar</button>
+        <button class="btn-fechar" id="btn-mostrar-recuperacao">Perdi a frase-senha · usar chave de recuperação</button>
+        <div id="area-recuperacao" class="oculto">
+          <label class="rotulo" for="campo-recuperacao">Chave de recuperação</label>
+          <textarea class="campo" id="campo-recuperacao" placeholder="Cole sua chave de recuperação"></textarea>
+          <label class="rotulo" for="recuperacao-senha">Nova frase-senha</label>
+          <input class="campo" id="recuperacao-senha" type="password" placeholder="Nova frase-senha">
+          <button class="btn-principal" id="btn-recuperar-conta">Recuperar conta</button>
+        </div>
+      </div>
+
+      <div id="form-chave-recuperacao" class="oculto">
+        <h2>🔐 Sua chave de recuperação</h2>
+        <p class="sub">Guarde fora do aparelho. É a <b>única</b> forma de recuperar a conta se esquecer a frase-senha. Nem o desenvolvedor consegue recuperar para você.</p>
+        <div class="chave-recuperacao" id="chave-recuperacao"></div>
+        <button class="btn-principal" id="btn-guardei-chave">Guardei, entrar na Mysteria</button>
+      </div>
+    </div>
+  </div>
+</section>
 
 <!-- ================= TELA INICIAL ================= -->
 <main id="inicio">
@@ -200,9 +268,9 @@
       <div class="avatar" id="meu-avatar">🦊</div>
       <div>
         <div class="apelido" id="meu-apelido">—</div>
-        <div class="sub">Ninguém sabe quem você é. Nem você sabe quem é a outra pessoa.</div>
+        <div class="sub" id="meu-id">Conta sigilosa · ninguém sabe quem você é.</div>
       </div>
-      <button class="btn-trocar" id="btn-trocar">Trocar</button>
+      <button class="btn-trocar" id="btn-trocar">🔒 Trancar</button>
     </div>
 
     <label class="rotulo" for="meu-idioma">Meu idioma</label>
@@ -223,12 +291,12 @@
     <ul>
       <li>Você cria a conversa e manda o <b>link de convite</b> (ou o QR Code) para a pessoa.</li>
       <li>Cada um escolhe o <b>próprio idioma</b>. As mensagens são traduzidas na hora, nos dois sentidos.</li>
-      <li>Sem cadastro, sem nome, sem foto, sem número. Só um apelido sorteado.</li>
-      <li><b>Conversas salvas:</b> o contato e o histórico ficam guardados <b>neste aparelho</b>. Da próxima vez, é só tocar na conversa salva e continuar, sem convidar de novo.</li>
+      <li>Conta sigilosa <b>sem e-mail e sem telefone</b>: sua identidade é uma chave criptográfica protegida por frase-senha.</li>
+      <li><b>Conversas salvas e cifradas:</b> contato e histórico ficam guardados <b>neste aparelho, cifrados</b> (AES-GCM 256). Nem o desenvolvedor lê seus dados. Da próxima vez, é só tocar na conversa salva e continuar.</li>
       <li>Para trocar mensagens novas, os dois precisam estar com a Mysteria aberta ao mesmo tempo. O que já foi conversado fica salvo aqui para você reler.</li>
       <li>Toque no 🔊 de uma mensagem para ouvir a tradução em voz alta. No microfone, você fala e vira texto.</li>
     </ul>
-    <div class="aviso">🔒 <b>Privacidade:</b> quem tiver o link da conversa consegue entrar, então compartilhe só com quem você quer conversar. O histórico salvo fica só neste aparelho — apagar a conversa apaga o histórico dela. Não envie dados pessoais, senhas ou documentos.</div>
+    <div class="aviso">🔒 <b>Privacidade:</b> quem tiver o link da conversa consegue entrar, então compartilhe só com quem você quer conversar. O histórico salvo fica cifrado só neste aparelho — apagar a conversa apaga o histórico dela. Não envie dados pessoais, senhas ou documentos.</div>
   </section>
 </main>
 
@@ -279,7 +347,7 @@
    MYSTERIA — Chat tradutor anônimo e oculto, com conversas salvas
    - Mensagens via broker MQTT público (WebSocket), sem servidor próprio
    - Tradução gratuita no aparelho de quem recebe
-   - Conversas e histórico salvos NESTE aparelho (localStorage)
+   - Login sigiloso sem e-mail/telefone; conversas e histórico CIFRADOS neste aparelho
    ============================================================ */
 
 const IDIOMAS = [
@@ -313,27 +381,211 @@ let cacheTraducao = new Map();
 let timerPresenca = null, timerLobby = null;
 let estouDigitando = false, timerDigitando = null;
 
-/* ================= armazenamento local ================= */
+/* ================= conta sigilosa + armazenamento cifrado =================
+   Login sem e-mail e sem telefone: identidade = par de chaves.
+   Frase-senha -> PBKDF2 310 mil -> AES-GCM 256 cifra a chave privada.
+   Conversas e histórico cifrados com chave derivada da chave privada.
+   Conhecimento zero: nem o desenvolvedor tem acesso aos dados. */
+const encT = new TextEncoder(), decT = new TextDecoder();
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const deB64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+const hexDe = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+
+let conta = null;        // segredo da conta destrancada
+let chaveDados = null;   // AES-GCM derivada da chave privada
+let estado = {conversas: [], historicos: {}, idioma: null, apelido: null, emoji: null, cor: null};
+let filaPersistir = Promise.resolve();
+
 const lerJSON = (chave, padrao) => {
   try { const v = localStorage.getItem(chave); return v ? JSON.parse(v) : padrao; }
   catch (e) { return padrao; }
 };
-const gravarJSON = (chave, valor) => {
-  try { localStorage.setItem(chave, JSON.stringify(valor)); } catch (e) {}
-};
-const conversasSalvas = () => lerJSON("ponte_conversas", []);
-const gravarConversas = lista => gravarJSON("ponte_conversas", lista);
-const historicoDe = codigo => lerJSON("ponte_historico_" + codigo, []);
+async function derivarChaveSenha(senha, sal) {
+  const material = await crypto.subtle.importKey("raw", encT.encode(senha), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey(
+    {name: "PBKDF2", salt: sal, iterations: 310000, hash: "SHA-256"},
+    material, {name: "AES-GCM", length: 256}, false, ["encrypt", "decrypt"]);
+}
+async function cifrarTexto(chave, texto) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const dados = await crypto.subtle.encrypt({name: "AES-GCM", iv}, chave, encT.encode(texto));
+  return {iv: b64(iv), dados: b64(dados)};
+}
+async function decifrarTexto(chave, pacote) {
+  const aberto = await crypto.subtle.decrypt(
+    {name: "AES-GCM", iv: deB64(pacote.iv)}, chave, deB64(pacote.dados));
+  return decT.decode(aberto);
+}
+async function chaveDadosDe(pkcs8Bytes) {
+  const hash = await crypto.subtle.digest("SHA-256", pkcs8Bytes);
+  return crypto.subtle.importKey("raw", hash, {name: "AES-GCM"}, false, ["encrypt", "decrypt"]);
+}
+function persistirEstado() {
+  if (!chaveDados) return;
+  const copia = JSON.stringify(estado);
+  filaPersistir = filaPersistir.then(async () => {
+    const pacote = await cifrarTexto(chaveDados, copia);
+    localStorage.setItem("mysteria_dados_v1", JSON.stringify(pacote));
+  }).catch(() => {});
+}
+async function carregarDados() {
+  const bruto = localStorage.getItem("mysteria_dados_v1");
+  if (bruto) {
+    try { estado = JSON.parse(await decifrarTexto(chaveDados, JSON.parse(bruto))); }
+    catch (e) { estado = {conversas: [], historicos: {}, idioma: null}; }
+  } else {
+    /* primeira conta: importa conversas antigas em texto puro e apaga o texto puro */
+    estado.conversas = lerJSON("ponte_conversas", []);
+    estado.historicos = {};
+    for (const c of estado.conversas) {
+      estado.historicos[c.sala] = lerJSON("ponte_historico_" + c.sala, []);
+    }
+    estado.idioma = localStorage.getItem("ponte_idioma") || null;
+    persistirEstado();
+    setTimeout(() => {
+      for (const c of estado.conversas) localStorage.removeItem("ponte_historico_" + c.sala);
+      localStorage.removeItem("ponte_conversas");
+      localStorage.removeItem("ponte_identidade");
+      localStorage.removeItem("ponte_idioma");
+    }, 2000);
+  }
+  if (!estado.conversas) estado.conversas = [];
+  if (!estado.historicos) estado.historicos = {};
+}
+async function gravarConta(senha, segredo) {
+  const sal = crypto.getRandomValues(new Uint8Array(16));
+  const chave = await derivarChaveSenha(senha, sal);
+  const pacote = await cifrarTexto(chave, JSON.stringify(segredo));
+  localStorage.setItem("mysteria_conta_v1",
+    JSON.stringify({versao: 1, id: segredo.id, sal: b64(sal), pacote}));
+}
+async function gerarParDeChaves() {
+  try {
+    const par = await crypto.subtle.generateKey({name: "Ed25519"}, true, ["sign", "verify"]);
+    return {...par, algoritmo: "Ed25519"};
+  } catch (e) {
+    const par = await crypto.subtle.generateKey(
+      {name: "ECDSA", namedCurve: "P-256"}, true, ["sign", "verify"]);
+    return {...par, algoritmo: "ECDSA-P256"};
+  }
+}
+async function desbloquear(segredo) {
+  conta = segredo;
+  chaveDados = await chaveDadosDe(deB64(segredo.chavePrivada));
+  await carregarDados();
+  estado.apelido = segredo.apelido;
+  estado.emoji = segredo.emoji;
+  estado.cor = segredo.cor;
+  persistirEstado();
+  eu = {id: segredo.id, apelido: segredo.apelido, emoji: segredo.emoji,
+        cor: segredo.cor, idioma: estado.idioma};
+  $("login").classList.add("oculto");
+  iniciarApp();
+}
+async function criarContaMysteria() {
+  const senha = $("conta-senha").value;
+  if (senha.length < 10) { toast("Frase-senha curta demais. Use uma frase longa."); return; }
+  if (senha !== $("conta-senha2").value) { toast("As frases-senha não conferem."); return; }
+  if (localStorage.getItem("mysteria_conta_v1") &&
+      !confirm("Já existe uma conta neste aparelho. Criar outra apaga a anterior e suas conversas cifradas. Continuar?")) return;
+  const btn = $("btn-criar-conta");
+  btn.disabled = true; btn.textContent = "Gerando suas chaves…";
+  try {
+    const par = await gerarParDeChaves();
+    const spki = await crypto.subtle.exportKey("spki", par.publicKey);
+    const id = hexDe(await crypto.subtle.digest("SHA-256", spki)).slice(0, 16);
+    const pkcs8 = await crypto.subtle.exportKey("pkcs8", par.privateKey);
+    const visual = novaIdentidade();
+    const segredo = {
+      id, algoritmo: par.algoritmo,
+      apelido: $("conta-apelido").value.trim() || visual.apelido,
+      emoji: visual.emoji, cor: visual.cor,
+      chavePrivada: b64(pkcs8), chavePublica: b64(spki)
+    };
+    localStorage.removeItem("mysteria_dados_v1");
+    await gravarConta(senha, segredo);
+    $("chave-recuperacao").textContent = b64(pkcs8).replace(/(.{4})/g, "$1 ").trim();
+    $("form-criar-conta").classList.add("oculto");
+    $("form-entrar-conta").classList.add("oculto");
+    $("form-chave-recuperacao").classList.remove("oculto");
+    $("btn-guardei-chave").onclick = () => desbloquear(segredo);
+  } catch (e) {
+    toast("Este navegador não suporta a criptografia necessária.");
+  }
+  btn.disabled = false; btn.textContent = "Criar minha conta sigilosa";
+}
+async function entrarContaMysteria() {
+  const bruto = localStorage.getItem("mysteria_conta_v1");
+  if (!bruto) { toast("Nenhuma conta neste aparelho ainda. Crie uma."); return; }
+  const btn = $("btn-entrar-conta");
+  btn.disabled = true; btn.textContent = "Destrancando…";
+  try {
+    const cofre = JSON.parse(bruto);
+    const chave = await derivarChaveSenha($("entrar-senha").value, deB64(cofre.sal));
+    const segredo = JSON.parse(await decifrarTexto(chave, cofre.pacote));
+    await desbloquear(segredo);
+    toast("Bem-vindo(a) de volta, " + segredo.apelido + ".");
+  } catch (e) {
+    toast("Frase-senha incorreta.");
+  }
+  btn.disabled = false; btn.textContent = "Destrancar e entrar";
+}
+async function recuperarContaMysteria() {
+  const textoChave = $("campo-recuperacao").value.replace(/\s+/g, "");
+  const novaSenha = $("recuperacao-senha").value;
+  if (novaSenha.length < 10) { toast("Nova frase-senha curta demais."); return; }
+  const btn = $("btn-recuperar-conta");
+  btn.disabled = true; btn.textContent = "Recuperando…";
+  try {
+    const pkcs8 = deB64(textoChave);
+    let chavePrivada = null, algoritmo = null;
+    for (const [nome, params] of [["Ed25519", {name: "Ed25519"}],
+                                  ["ECDSA-P256", {name: "ECDSA", namedCurve: "P-256"}]]) {
+      try {
+        chavePrivada = await crypto.subtle.importKey("pkcs8", pkcs8, params, true, ["sign"]);
+        algoritmo = nome; break;
+      } catch (e) { /* tenta o próximo */ }
+    }
+    if (!chavePrivada) throw new Error("chave-invalida");
+    const jwk = await crypto.subtle.exportKey("jwk", chavePrivada);
+    delete jwk.d; delete jwk.key_ops;
+    const paramsPub = algoritmo === "Ed25519" ? {name: "Ed25519"} : {name: "ECDSA", namedCurve: "P-256"};
+    const chavePublica = await crypto.subtle.importKey("jwk", jwk, paramsPub, true, ["verify"]);
+    const spki = await crypto.subtle.exportKey("spki", chavePublica);
+    const id = hexDe(await crypto.subtle.digest("SHA-256", spki)).slice(0, 16);
+    chaveDados = await chaveDadosDe(pkcs8);
+    await carregarDados();
+    const visual = novaIdentidade();
+    const segredo = {
+      id, algoritmo,
+      apelido: estado.apelido || visual.apelido,
+      emoji: estado.emoji || visual.emoji,
+      cor: estado.cor || visual.cor,
+      chavePrivada: b64(pkcs8), chavePublica: b64(spki)
+    };
+    await gravarConta(novaSenha, segredo);
+    await desbloquear(segredo);
+    toast("Conta recuperada. Nova frase-senha ativa.");
+  } catch (e) {
+    toast("Chave de recuperação inválida.");
+  }
+  btn.disabled = false; btn.textContent = "Recuperar conta";
+}
+
+const conversasSalvas = () => estado.conversas;
+const gravarConversas = lista => { estado.conversas = lista; persistirEstado(); };
+const historicoDe = codigo => estado.historicos[codigo] || [];
 function salvarNoHistorico(codigo, item) {
   const hist = historicoDe(codigo);
   hist.push(item);
-  gravarJSON("ponte_historico_" + codigo, hist.slice(-500));
+  estado.historicos[codigo] = hist.slice(-500);
+  persistirEstado();
 }
 function registrarConversa(codigo, dadosContato, previa, ts, somarNaoLida) {
   const lista = conversasSalvas();
   let conv = lista.find(c => c.sala === codigo);
   if (!conv) {
-    conv = {sala: codigo, contatoApelido: null, contatoEmoji: "🌉", contatoCor: "#2a3942",
+    conv = {sala: codigo, contatoApelido: null, contatoEmoji: "🔮", contatoCor: "#2e2450",
             previa: "", ultimoTs: ts || Date.now(), naoLidas: 0};
     lista.unshift(conv);
   }
@@ -353,7 +605,8 @@ function registrarConversa(codigo, dadosContato, previa, ts, somarNaoLida) {
 }
 function apagarConversa(codigo) {
   gravarConversas(conversasSalvas().filter(c => c.sala !== codigo));
-  localStorage.removeItem("ponte_historico_" + codigo);
+  delete estado.historicos[codigo];
+  persistirEstado();
   onlineSalvas.delete(codigo);
   renderizarSalvas();
   reiniciarLobby();
@@ -370,16 +623,12 @@ function novaIdentidade() {
     emoji, cor
   };
 }
-function carregarIdentidade() {
-  const salva = lerJSON("ponte_identidade", null);
-  eu = salva && salva.id ? salva : novaIdentidade();
-  eu.idioma = localStorage.getItem("ponte_idioma") || null;
-  gravarJSON("ponte_identidade", {id: eu.id, apelido: eu.apelido, emoji: eu.emoji, cor: eu.cor});
-}
+/* a identidade vem da conta sigilosa destrancada (ver desbloquear) */
 function mostrarIdentidade() {
   $("meu-avatar").textContent = eu.emoji;
   $("meu-avatar").style.background = eu.cor;
   $("meu-apelido").textContent = eu.apelido;
+  $("meu-id").textContent = "Conta sigilosa " + eu.id + " · ninguém sabe quem você é.";
 }
 
 /* ================= idiomas ================= */
@@ -754,7 +1003,7 @@ function entrarNaSala(codigo) {
   pararLobby();
   sala = codigo;
   eu.idioma = $("meu-idioma").value;
-  localStorage.setItem("ponte_idioma", eu.idioma);
+  estado.idioma = eu.idioma; persistirEstado();
   $("idioma-chat").value = eu.idioma;
   history.replaceState(null, "", "#sala=" + sala);
   registrarConversa(sala, null, null, null, false);
@@ -863,26 +1112,46 @@ function ajustarEntrada() {
   e.style.height = Math.min(e.scrollHeight, 120) + "px";
 }
 
-/* ================= início ================= */
-carregarIdentidade();
-montarIdiomas();
-mostrarIdentidade();
-montarMicrofone();
-renderizarSalvas();
+/* ================= início: primeiro o login sigiloso ================= */
+function iniciarApp() {
+  montarIdiomas();
+  mostrarIdentidade();
+  montarMicrofone();
+  renderizarSalvas();
+  const codigoUrl = codigoDaUrl();
+  if (codigoUrl) entrarNaSala(codigoUrl);
+  else reiniciarLobby();
+  traduzir("Olá", "pt", "en").then(t => {
+    $("status-traducao").textContent = t
+      ? "Tradução: funcionando ✓"
+      : "⚠ Tradução indisponível nesta rede agora. Tente trocar de rede ou volte em alguns minutos.";
+  });
+}
+$("aba-criar-conta").onclick = () => {
+  $("aba-criar-conta").classList.add("ativa");
+  $("aba-entrar-conta").classList.remove("ativa");
+  $("form-criar-conta").classList.remove("oculto");
+  $("form-entrar-conta").classList.add("oculto");
+};
+$("aba-entrar-conta").onclick = () => {
+  $("aba-entrar-conta").classList.add("ativa");
+  $("aba-criar-conta").classList.remove("ativa");
+  $("form-entrar-conta").classList.remove("oculto");
+  $("form-criar-conta").classList.add("oculto");
+};
+$("btn-criar-conta").onclick = criarContaMysteria;
+$("btn-entrar-conta").onclick = entrarContaMysteria;
+$("entrar-senha").addEventListener("keydown", e => { if (e.key === "Enter") entrarContaMysteria(); });
+$("btn-mostrar-recuperacao").onclick = () => $("area-recuperacao").classList.toggle("oculto");
+$("btn-recuperar-conta").onclick = recuperarContaMysteria;
+if (localStorage.getItem("mysteria_conta_v1")) $("aba-entrar-conta").click();
 
 $("btn-trocar").onclick = () => {
-  if (conversasSalvas().length &&
-      !confirm("Trocar de identidade? Seus contatos salvos vão te ver com o novo apelido.")) return;
-  const idioma = eu.idioma;
-  eu = novaIdentidade();
-  eu.idioma = idioma;
-  gravarJSON("ponte_identidade", {id: eu.id, apelido: eu.apelido, emoji: eu.emoji, cor: eu.cor});
-  mostrarIdentidade();
-  reiniciarLobby();
+  if (confirm("Trancar a Mysteria? Para voltar, só com sua frase-senha.")) location.reload();
 };
 $("meu-idioma").addEventListener("change", () => {
   eu.idioma = $("meu-idioma").value;
-  localStorage.setItem("ponte_idioma", eu.idioma);
+  estado.idioma = eu.idioma; persistirEstado();
   $("idioma-chat").value = eu.idioma;
 });
 $("btn-criar").onclick = () => { entrarNaSala(gerarCodigo()); abrirConvite(); };
@@ -895,7 +1164,7 @@ $("campo-codigo").addEventListener("keydown", e => { if (e.key === "Enter") $("b
 $("idioma-chat").addEventListener("change", () => {
   eu.idioma = $("idioma-chat").value;
   $("meu-idioma").value = eu.idioma;
-  localStorage.setItem("ponte_idioma", eu.idioma);
+  estado.idioma = eu.idioma; persistirEstado();
   anunciarPresenca();
   montarFrases();
   sistema(`Seu idioma agora é ${nomeIdioma(eu.idioma)}. As próximas mensagens que chegarem serão traduzidas para ele.`);
@@ -923,17 +1192,7 @@ $("entrada").addEventListener("input", () => {
   timerDigitando = setTimeout(() => { estouDigitando = false; anunciarPresenca(); }, 2500);
 });
 
-/* chegou por link de convite: entra direto (e salva a conversa) */
-const codigoUrl = codigoDaUrl();
-if (codigoUrl) entrarNaSala(codigoUrl);
-else reiniciarLobby();
-
-/* teste rápido: a tradução está respondendo nesta rede? */
-traduzir("Olá", "pt", "en").then(t => {
-  $("status-traducao").textContent = t
-    ? "Tradução: funcionando ✓"
-    : "⚠ Tradução indisponível nesta rede agora. Tente trocar de rede ou volte em alguns minutos.";
-});
+/* o app só começa depois do login sigiloso (ver iniciarApp) */
 </script>
 </body>
 </html>

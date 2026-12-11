@@ -68,3 +68,24 @@ quem está online e mensagens não lidas enquanto a Mysteria está aberta.
 Apagar uma conversa apaga o histórico dela. Para trocar mensagens
 novas, os dois precisam estar com a Mysteria aberta ao mesmo tempo —
 não há servidor guardando mensagens offline.
+
+
+## Login sigiloso (conta sem e-mail e sem telefone)
+
+A Mysteria agora abre com uma tela de login:
+
+- **Criar conta:** apelido opcional + frase-senha. O aparelho gera um par
+  de chaves Ed25519 (ou ECDSA P-256); o ID da conta é o SHA-256 da chave
+  pública. Sem e-mail, sem número de telefone, sem nome real.
+- **Criptografia:** a frase-senha vira chave por PBKDF2 (310 mil
+  iterações) e cifra a chave privada com AES-GCM 256. Conversas salvas e
+  histórico são cifrados com chave derivada da chave privada.
+- **Conhecimento zero:** não há servidor com dados do usuário; nem o
+  desenvolvedor tem acesso. O que fica no aparelho é só texto cifrado.
+- **Chave de recuperação** mostrada uma vez na criação; recupera a conta
+  e as conversas cifradas com uma nova frase-senha.
+- **Trancar:** botão 🔒 na tela inicial volta para o login.
+- Conversas salvas antigas (em texto puro) são importadas e cifradas na
+  criação da primeira conta, e o texto puro é apagado.
+- Limite: perder frase-senha e chave de recuperação = conta perdida.
+  A conta vive neste aparelho/navegador.
