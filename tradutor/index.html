@@ -175,6 +175,7 @@
 
     <label class="rotulo" for="meu-idioma">Meu idioma</label>
     <select id="meu-idioma"></select>
+    <div class="sub" id="status-traducao" style="margin-top:8px">Testando a tradução…</div>
 
     <button class="btn-principal" id="btn-criar">Criar conversa e convidar</button>
 
@@ -207,6 +208,7 @@
       <div class="cab-titulo" id="cab-titulo">Conversa anônima</div>
       <div class="cab-status" id="cab-status">conectando…</div>
     </div>
+    <select id="idioma-chat" title="Meu idioma" style="background:var(--painel2);color:var(--texto);border:none;border-radius:999px;padding:10px 8px;font-size:15px;max-width:118px;outline:none"></select>
     <button class="btn-icone" id="btn-convite" title="Convidar">🔗</button>
     <button class="btn-icone" id="btn-sair" title="Sair">✕</button>
   </header>
@@ -296,45 +298,48 @@ function mostrarIdentidade() {
 
 /* ---------- idiomas ---------- */
 function montarIdiomas() {
-  const sel = $("meu-idioma");
-  sel.innerHTML = IDIOMAS.map(([cod, nome]) => `<option value="${cod}">${nome}</option>`).join("");
+  const opcoes = IDIOMAS.map(([cod, nome]) => `<option value="${cod}">${nome}</option>`).join("");
+  $("meu-idioma").innerHTML = opcoes;
+  $("idioma-chat").innerHTML = opcoes;
   const nav = (navigator.language || "pt").toLowerCase();
   const achado = IDIOMAS.find(([cod]) => nav.startsWith(cod.toLowerCase().split("-")[0]));
-  sel.value = achado ? achado[0] : "pt";
+  const padrao = achado ? achado[0] : "pt";
+  $("meu-idioma").value = padrao;
+  $("idioma-chat").value = padrao;
 }
 const nomeIdioma = cod => (IDIOMAS.find(([c]) => c === cod) || [cod, cod])[1];
 
 /* ---------- tradução ---------- */
+/* Retorna o texto traduzido, ou null se nenhum motor respondeu. */
 async function traduzir(texto, de, para) {
   if (!texto.trim() || de === para) return texto;
   const chave = de + ">" + para + ":" + texto;
   if (cacheTraducao.has(chave)) return cacheTraducao.get(chave);
   let resultado = null;
-  // Motor 1: Google Translate (endpoint gratuito)
+  // Motor 1: MyMemory (gratuito, aceita chamada direto do navegador)
   try {
-    const url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=" +
-      encodeURIComponent(de) + "&tl=" + encodeURIComponent(para) + "&dt=t&q=" + encodeURIComponent(texto);
+    const url = "https://api.mymemory.translated.net/get?q=" + encodeURIComponent(texto) +
+      "&langpair=" + encodeURIComponent(de + "|" + para);
     const r = await fetch(url);
     if (r.ok) {
       const dados = await r.json();
-      resultado = dados[0].map(parte => parte[0]).join("");
+      const t = dados && dados.responseData && dados.responseData.translatedText;
+      if (t && !/MYMEMORY WARNING|INVALID|QUERY LENGTH LIMIT/i.test(t)) resultado = t;
     }
   } catch (e) { /* tenta o próximo */ }
-  // Motor 2: MyMemory (gratuito, reserva)
+  // Motor 2: Google Translate (endpoint gratuito)
   if (!resultado) {
     try {
-      const url = "https://api.mymemory.translated.net/get?q=" + encodeURIComponent(texto) +
-        "&langpair=" + encodeURIComponent(de + "|" + para);
+      const url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=" +
+        encodeURIComponent(de) + "&tl=" + encodeURIComponent(para) + "&dt=t&q=" + encodeURIComponent(texto);
       const r = await fetch(url);
       if (r.ok) {
         const dados = await r.json();
-        const t = dados && dados.responseData && dados.responseData.translatedText;
-        if (t && !/MYMEMORY WARNING/i.test(t)) resultado = t;
+        resultado = dados[0].map(parte => parte[0]).join("");
       }
     } catch (e) { /* sem tradução */ }
   }
-  resultado = resultado || texto;
-  cacheTraducao.set(chave, resultado);
+  if (resultado) cacheTraducao.set(chave, resultado);
   return resultado;
 }
 
@@ -398,7 +403,12 @@ function receberPresenca(d) {
   } else {
     const novo = !pares.has(d.id);
     pares.set(d.id, {...d, visto: Date.now()});
-    if (novo) sistema(`${d.emoji} ${d.apelido} entrou · idioma: ${nomeIdioma(d.idioma)}`);
+    if (novo) {
+      sistema(`${d.emoji} ${d.apelido} entrou · idioma: ${nomeIdioma(d.idioma)}`);
+      if (d.idioma === eu.idioma) {
+        sistema("Vocês estão no mesmo idioma, então as mensagens não precisam de tradução. Para testar a tradução, troque o seu idioma no seletor lá em cima. 🌍");
+      }
+    }
   }
   atualizarStatus();
 }
@@ -474,14 +484,35 @@ async function receberMensagem(d) {
   });
   if (precisaTraduzir) {
     const traduzido = await traduzir(d.texto, d.idioma, eu.idioma);
-    div.querySelector(".texto").textContent = traduzido;
-    if (traduzido !== d.texto) {
+    if (traduzido && traduzido !== d.texto) {
+      div.querySelector(".texto").textContent = traduzido;
       const orig = document.createElement("div");
       orig.className = "original";
       orig.textContent = d.texto;
       div.insertBefore(orig, div.querySelector(".rodape"));
+      div.querySelector(".ouvir").onclick = () => falar(traduzido, eu.idioma);
+    } else if (traduzido) {
+      div.querySelector(".texto").textContent = traduzido;
+    } else {
+      div.querySelector(".texto").textContent = d.texto;
+      const aviso = document.createElement("div");
+      aviso.className = "original";
+      aviso.textContent = "⚠ não foi possível traduzir agora · toque aqui para tentar de novo";
+      aviso.style.cursor = "pointer";
+      aviso.onclick = async () => {
+        aviso.textContent = "traduzindo…";
+        const t2 = await traduzir(d.texto, d.idioma, eu.idioma);
+        if (t2 && t2 !== d.texto) {
+          div.querySelector(".texto").textContent = t2;
+          aviso.textContent = d.texto;
+          aviso.onclick = null;
+          div.querySelector(".ouvir").onclick = () => falar(t2, eu.idioma);
+        } else {
+          aviso.textContent = "⚠ ainda não deu · toque para tentar de novo";
+        }
+      };
+      div.insertBefore(aviso, div.querySelector(".rodape"));
     }
-    div.querySelector(".ouvir").onclick = () => falar(traduzido, eu.idioma);
     rolar();
   }
 }
@@ -498,6 +529,7 @@ function falar(texto, idioma) {
 function entrarNaSala(codigo) {
   sala = codigo;
   eu.idioma = $("meu-idioma").value;
+  $("idioma-chat").value = eu.idioma;
   history.replaceState(null, "", "#sala=" + sala);
   $("inicio").classList.add("oculto");
   $("chat").classList.remove("oculto");
@@ -558,7 +590,7 @@ function montarFrases() {
     b.className = "frase";
     b.textContent = f;
     b.onclick = async () => {
-      const noMeuIdioma = eu.idioma === "pt" ? f : await traduzir(f, "pt", eu.idioma);
+      const noMeuIdioma = eu.idioma === "pt" ? f : (await traduzir(f, "pt", eu.idioma)) || f;
       enviar(noMeuIdioma);
     };
     $("frases").appendChild(b);
@@ -616,6 +648,13 @@ $("btn-entrar").onclick = () => {
   entrarNaSala(codigo);
 };
 $("campo-codigo").addEventListener("keydown", e => { if (e.key === "Enter") $("btn-entrar").click(); });
+$("idioma-chat").addEventListener("change", () => {
+  eu.idioma = $("idioma-chat").value;
+  $("meu-idioma").value = eu.idioma;
+  anunciarPresenca();
+  montarFrases();
+  sistema(`Seu idioma agora é ${nomeIdioma(eu.idioma)}. As próximas mensagens que chegarem serão traduzidas para ele.`);
+});
 $("btn-convite").onclick = abrirConvite;
 $("btn-compartilhar").onclick = compartilhar;
 $("btn-fechar-modal").onclick = () => $("modal").classList.add("oculto");
@@ -642,6 +681,13 @@ $("entrada").addEventListener("input", () => {
 /* chegou por link de convite: entra direto */
 const codigoUrl = codigoDaUrl();
 if (codigoUrl) entrarNaSala(codigoUrl);
+
+/* teste rápido: a tradução está respondendo nesta rede? */
+traduzir("Olá", "pt", "en").then(t => {
+  $("status-traducao").textContent = t
+    ? "Tradução: funcionando ✓"
+    : "⚠ Tradução indisponível nesta rede agora. Tente trocar de rede ou volte em alguns minutos.";
+});
 </script>
 </body>
 </html>
