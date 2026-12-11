@@ -49,7 +49,15 @@ def descobrir(tempo_espera=4):
     sock.settimeout(tempo_espera)
     encontrados = {}
     try:
-        sock.sendto(mensagem, MULTICAST)
+        try:
+            sock.sendto(mensagem, MULTICAST)
+        except OSError as erro:
+            print(f"Não foi possível enviar a pergunta à rede: {erro}")
+            print("Isso acontece quando o programa roda fora da rede local")
+            print("(por exemplo, num servidor na nuvem) ou quando o sistema")
+            print("bloqueia multicast. Rode num computador conectado no")
+            print("MESMO Wi-Fi das suas câmeras.")
+            return []
         while True:
             try:
                 dados, endereco = sock.recvfrom(65535)
