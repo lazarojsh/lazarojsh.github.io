@@ -3,18 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#0b141a">
+<meta name="theme-color" content="#0d0a1a">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Ponte — Chat Tradutor Anônimo</title>
+<title>Musteria — Chat Tradutor Anônimo e Oculto</title>
 <meta name="description" content="Converse com qualquer pessoa, em qualquer idioma, sem revelar quem você é. Você digita no seu idioma, a outra pessoa recebe no idioma dela. Conversas salvas no seu aparelho.">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   :root {
-    --fundo: #0b141a; --painel: #1f2c34; --painel2: #2a3942;
-    --texto: #e9edef; --muted: #8696a0; --verde: #00a884; --verde2: #005c4b;
-    --bolha-eu: #005c4b; --bolha-outro: #1f2c34; --borda: #2a3942;
+    --fundo: #0d0a1a; --painel: #211a38; --painel2: #2e2450;
+    --texto: #f1ecff; --muted: #a79fc4; --verde: #8b5cf6; --verde2: #4c1d95;
+    --bolha-eu: #4c1d95; --bolha-outro: #211a38; --borda: #3b2f63;
   }
   html, body { height: 100%; }
   body {
@@ -61,8 +61,8 @@
   .como b { color: var(--texto); }
   .como li { margin-left: 18px; margin-bottom: 6px; }
   .aviso {
-    margin-top: 16px; background: rgba(0,168,132,.12); border: 1px solid rgba(0,168,132,.35);
-    border-radius: 12px; padding: 12px 14px; font-size: 13px; line-height: 1.55; color: #c8e6dd;
+    margin-top: 16px; background: rgba(139,92,246,.14); border: 1px solid rgba(139,92,246,.4);
+    border-radius: 12px; padding: 12px 14px; font-size: 13px; line-height: 1.55; color: #ddd0ff;
   }
 
   /* ---------- Conversas salvas ---------- */
@@ -108,8 +108,8 @@
   #mensagens {
     flex: 1; overflow-y: auto; padding: 16px 12px 8px;
     background:
-      radial-gradient(circle at 15% 20%, rgba(0,168,132,.06), transparent 40%),
-      radial-gradient(circle at 85% 80%, rgba(0,168,132,.05), transparent 40%),
+      radial-gradient(circle at 15% 20%, rgba(139,92,246,.10), transparent 40%),
+      radial-gradient(circle at 85% 80%, rgba(236,72,153,.07), transparent 40%),
       var(--fundo);
     display: flex; flex-direction: column; gap: 8px;
   }
@@ -171,7 +171,7 @@
   .btn-fechar { background: none; color: var(--muted); font-size: 15px; padding: 12px; width: 100%; }
   #toast {
     position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%);
-    background: #233138; color: var(--texto); padding: 11px 18px; border-radius: 999px;
+    background: #2a2145; color: var(--texto); padding: 11px 18px; border-radius: 999px;
     font-size: 14px; z-index: 60; box-shadow: 0 6px 24px rgba(0,0,0,.45); white-space: nowrap;
   }
 </style>
@@ -181,9 +181,9 @@
 <!-- ================= TELA INICIAL ================= -->
 <main id="inicio">
   <div class="logo">
-    <div class="icone">🌉</div>
-    <h1>Pon<span>te</span></h1>
-    <p>Chat tradutor anônimo. Você digita no seu idioma,<br>a outra pessoa recebe no idioma dela. E vice-versa.</p>
+    <div class="icone">🔮</div>
+    <h1>Mus<span>teria</span></h1>
+    <p>O chat oculto que traduz tudo. Você digita no seu idioma,<br>a outra pessoa recebe no idioma dela. E vice-versa.</p>
   </div>
 
   <section id="secao-salvas" class="oculto">
@@ -225,7 +225,7 @@
       <li>Cada um escolhe o <b>próprio idioma</b>. As mensagens são traduzidas na hora, nos dois sentidos.</li>
       <li>Sem cadastro, sem nome, sem foto, sem número. Só um apelido sorteado.</li>
       <li><b>Conversas salvas:</b> o contato e o histórico ficam guardados <b>neste aparelho</b>. Da próxima vez, é só tocar na conversa salva e continuar, sem convidar de novo.</li>
-      <li>Para trocar mensagens novas, os dois precisam estar com a Ponte aberta ao mesmo tempo. O que já foi conversado fica salvo aqui para você reler.</li>
+      <li>Para trocar mensagens novas, os dois precisam estar com a Musteria aberta ao mesmo tempo. O que já foi conversado fica salvo aqui para você reler.</li>
       <li>Toque no 🔊 de uma mensagem para ouvir a tradução em voz alta. No microfone, você fala e vira texto.</li>
     </ul>
     <div class="aviso">🔒 <b>Privacidade:</b> quem tiver o link da conversa consegue entrar, então compartilhe só com quem você quer conversar. O histórico salvo fica só neste aparelho — apagar a conversa apaga o histórico dela. Não envie dados pessoais, senhas ou documentos.</div>
@@ -276,7 +276,7 @@
 <script>
 "use strict";
 /* ============================================================
-   PONTE — Chat tradutor anônimo com conversas salvas
+   MUSTERIA — Chat tradutor anônimo e oculto, com conversas salvas
    - Mensagens via broker MQTT público (WebSocket), sem servidor próprio
    - Tradução gratuita no aparelho de quem recebe
    - Conversas e histórico salvos NESTE aparelho (localStorage)
@@ -802,7 +802,7 @@ async function compartilhar() {
   const link = linkConvite();
   const texto = "Converse comigo de forma anônima, cada um no seu idioma, com tradução automática:";
   if (navigator.share) {
-    try { await navigator.share({title: "Ponte — Chat Tradutor Anônimo", text: texto, url: link}); return; }
+    try { await navigator.share({title: "Musteria — Chat Tradutor Anônimo", text: texto, url: link}); return; }
     catch (e) { if (e.name === "AbortError") return; }
   }
   try {
