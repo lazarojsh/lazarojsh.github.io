@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>SIGILO — Login sem e-mail e sem telefone | Criptografia de Conhecimento Zero</title>
+<meta name="description" content="SIGILO é o sistema de login que não depende de e-mail nem de número de telefone. Sua identidade é uma chave criptográfica protegida por frase-senha. Criptografia de conhecimento zero: nem o desenvolvedor tem acesso aos seus dados.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://lazarojsh.github.io/sigilo/">
+<meta name="theme-color" content="#0d0a1a">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  :root { --fundo:#0d0a1a; --painel:rgba(255,255,255,.05); --borda:rgba(167,139,250,.25);
+          --texto:#f1ecff; --muted:#a79fc4; --roxo:#8b5cf6; --rosa:#ec4899; --verde:#34d399; --vermelho:#f87171; }
+  body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:radial-gradient(800px 450px at 15% -5%,rgba(139,92,246,.20),transparent 60%),
+               radial-gradient(800px 450px at 85% 0%,rgba(236,72,153,.12),transparent 60%),var(--fundo);
+    color:var(--texto); min-height:100vh; }
+  .wrap { max-width:620px; margin:0 auto; padding:34px 18px 60px; }
+  .logo { text-align:center; font-size:clamp(40px,10vw,62px); font-weight:900; letter-spacing:6px;
+    background:linear-gradient(90deg,var(--roxo),var(--rosa)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .icone { text-align:center; font-size:54px; }
+  .slogan { text-align:center; color:var(--muted); margin-top:8px; line-height:1.6; font-size:15.5px; }
+  .cartao { background:var(--painel); border:1px solid var(--borda); border-radius:20px; padding:22px; margin-top:22px; backdrop-filter:blur(8px); }
+  .cartao h2 { font-size:18px; margin-bottom:6px; }
+  .cartao p, .cartao li { color:var(--muted); font-size:14.5px; line-height:1.65; }
+  .cartao li { margin-left:18px; margin-bottom:5px; }
+  .cartao b { color:var(--texto); }
+  label.rotulo { display:block; color:var(--muted); font-size:13px; margin:16px 0 6px; }
+  .campo { width:100%; background:rgba(255,255,255,.07); color:var(--texto); border:1px solid var(--borda);
+    border-radius:12px; padding:13px 14px; font-size:16px; outline:none; font-family:inherit; }
+  textarea.campo { resize:vertical; min-height:110px; line-height:1.55; }
+  .btn { width:100%; margin-top:18px; background:linear-gradient(90deg,var(--roxo),var(--rosa)); color:#fff; border:none;
+    font-size:16.5px; font-weight:700; border-radius:999px; padding:15px; cursor:pointer; font-family:inherit; }
+  .btn.secundario { background:rgba(255,255,255,.08); border:1px solid var(--borda); }
+  .btn:disabled { opacity:.55; }
+  .abas { display:flex; background:rgba(255,255,255,.06); border-radius:999px; padding:4px; margin-bottom:8px; }
+  .abas button { flex:1; background:none; border:none; color:var(--muted); padding:11px; border-radius:999px;
+    font-size:15px; font-weight:600; cursor:pointer; font-family:inherit; }
+  .abas button.ativa { background:linear-gradient(90deg,var(--roxo),var(--rosa)); color:#fff; }
+  .caixa { background:rgba(0,0,0,.4); border:1px solid var(--borda); border-radius:12px; padding:13px;
+    font-family:ui-monospace,Menlo,monospace; font-size:12.5px; word-break:break-all; line-height:1.7; margin-top:10px; }
+  .caixa.recuperacao { font-size:15px; text-align:center; letter-spacing:1px; border-color:rgba(52,211,153,.5); }
+  .forca { height:8px; border-radius:99px; background:rgba(255,255,255,.1); margin-top:8px; overflow:hidden; }
+  .forca div { height:100%; width:0; border-radius:99px; transition:width .3s; }
+  .linha-status { display:flex; justify-content:space-between; font-size:13.5px; color:var(--muted); padding:6px 0; }
+  .linha-status b { color:var(--texto); }
+  .oculto { display:none !important; }
+  .aviso { background:rgba(248,113,113,.09); border:1px solid rgba(248,113,113,.35); border-radius:14px;
+    padding:13px 16px; font-size:14px; line-height:1.6; color:#f6d5d5; margin-top:16px; }
+  #toast { position:fixed; left:50%; bottom:30px; transform:translateX(-50%); background:#2a2145; color:var(--texto);
+    border:1px solid var(--borda); padding:12px 20px; border-radius:999px; font-size:14px; z-index:60; white-space:nowrap; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="icone">🗝️</div>
+  <div class="logo">SIGILO</div>
+  <p class="slogan">Login <b>sem e-mail</b> e <b>sem número de telefone</b>.<br>
+  Sua identidade é uma chave criptográfica. Seus dados são cifrados no seu aparelho —<br>
+  <b>nem o desenvolvedor tem acesso a eles.</b></p>
+
+  <!-- ===== criar / entrar ===== -->
+  <section class="cartao" id="tela-acesso">
+    <div class="abas">
+      <button id="aba-criar" class="ativa">Criar conta</button>
+      <button id="aba-entrar">Entrar</button>
+    </div>
+
+    <div id="form-criar">
+      <label class="rotulo">Apelido (opcional, só para você se reconhecer)</label>
+      <input class="campo" id="criar-apelido" maxlength="30" placeholder="Ex.: Sombra Azul">
+      <label class="rotulo">Frase-senha (é a única chave da sua conta)</label>
+      <input class="campo" id="criar-senha" type="password" placeholder="Uma frase longa que só você sabe">
+      <div class="forca"><div id="forca-barra"></div></div>
+      <div class="sub" id="forca-texto" style="color:var(--muted);font-size:12.5px;margin-top:6px"></div>
+      <label class="rotulo">Repita a frase-senha</label>
+      <input class="campo" id="criar-senha2" type="password" placeholder="A mesma frase, de novo">
+      <button class="btn" id="btn-criar">Criar minha conta sigilosa</button>
+      <p style="margin-top:14px">Ao criar, o SIGILO gera seu <b>par de chaves criptográficas</b> neste aparelho. Sua chave privada é cifrada com a frase-senha e nunca sai daqui. Sem e-mail, sem telefone, sem servidor guardando seus dados.</p>
+    </div>
+
+    <div id="form-entrar" class="oculto">
+      <label class="rotulo">Frase-senha</label>
+      <input class="campo" id="entrar-senha" type="password" placeholder="Sua frase-senha">
+      <button class="btn" id="btn-entrar">Destrancar minha conta</button>
+      <button class="btn secundario" id="btn-mostrar-recuperacao">Perdi a frase-senha · usar chave de recuperação</button>
+      <div id="area-recuperacao" class="oculto">
+        <label class="rotulo">Chave de recuperação</label>
+        <textarea class="campo" id="campo-recuperacao" placeholder="Cole sua chave de recuperação"></textarea>
+        <label class="rotulo">Nova frase-senha</label>
+        <input class="campo" id="recuperacao-senha" type="password" placeholder="Nova frase-senha">
+        <button class="btn" id="btn-recuperar">Recuperar conta</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== chave de recuperação (mostrada 1 vez) ===== -->
+  <section class="cartao oculto" id="tela-recuperacao">
+    <h2>🔐 Sua chave de recuperação</h2>
+    <p>Guarde esta chave num lugar seguro, fora do aparelho. Ela é a <b>única</b> forma de recuperar a conta se esquecer a frase-senha. Nem o desenvolvedor consegue recuperar para você — porque ele não tem acesso a nada.</p>
+    <div class="caixa recuperacao" id="chave-recuperacao"></div>
+    <button class="btn secundario" id="btn-copiar-recuperacao">Copiar chave de recuperação</button>
+    <button class="btn" id="btn-guardei">Guardei, entrar na minha conta</button>
+  </section>
+
+  <!-- ===== cofre destrancado ===== -->
+  <section class="cartao oculto" id="tela-cofre">
+    <h2>🔓 Conta destrancada</h2>
+    <div class="linha-status"><span>Apelido</span><b id="cofre-apelido">—</b></div>
+    <div class="linha-status"><span>ID da conta (chave pública)</span><b id="cofre-id">—</b></div>
+    <div class="linha-status"><span>Criptografia</span><b>AES-GCM 256 · PBKDF2 310 mil</b></div>
+    <div class="linha-status"><span>E-mail / telefone</span><b>nenhum</b></div>
+    <div class="linha-status"><span>Acesso do desenvolvedor</span><b>zero (conhecimento zero)</b></div>
+
+    <label class="rotulo">Suas notas privadas (cifradas, só você lê)</label>
+    <textarea class="campo" id="notas" placeholder="Escreva qualquer coisa. Ao salvar, é cifrado com sua chave."></textarea>
+    <button class="btn" id="btn-salvar-notas">Salvar notas cifradas</button>
+    <button class="btn secundario" id="btn-provar">Provar minha identidade (assinar desafio)</button>
+    <div class="caixa oculto" id="prova"></div>
+    <button class="btn secundario" id="btn-exportar">Exportar backup cifrado</button>
+    <button class="btn secundario" id="btn-trancar">🔒 Trancar conta</button>
+  </section>
+
+  <section class="cartao">
+    <h2>🛡️ Como o SIGILO protege você</h2>
+    <ul>
+      <li><b>Sem e-mail e sem telefone:</b> nada que ligue a conta à sua pessoa.</li>
+      <li><b>Identidade = chave:</b> um par de chaves Ed25519 gerado no seu aparelho. O ID da conta é o SHA-256 da chave pública.</li>
+      <li><b>Frase-senha forte:</b> PBKDF2 com 310 mil iterações transforma sua frase na chave que cifra tudo com <b>AES-GCM 256</b>.</li>
+      <li><b>Conhecimento zero:</b> não há servidor com seus dados. O que fica guardado é só texto cifrado, ilegível sem sua frase-senha. Nem o desenvolvedor consegue ler.</li>
+      <li><b>Prova sem senha:</b> você prova quem é assinando um desafio com sua chave privada, sem revelar segredo nenhum.</li>
+    </ul>
+    <div class="aviso">⚠️ <b>Responsabilidade total:</b> se perder a frase-senha <b>e</b> a chave de recuperação, a conta se perde para sempre. Não existe "esqueci minha senha" por e-mail — é exatamente essa a proteção.</div>
+    <p style="margin-top:14px">O que um invasor (ou o desenvolvedor) enxerga do seu cofre guardado:</p>
+    <div class="caixa" id="visao-invasor">— nenhum cofre criado ainda —</div>
+  </section>
+</div>
+<div id="toast" class="oculto"></div>
+
+<script>
+"use strict";
+/* ============================================================
+   SIGILO — login sem e-mail, sem telefone, conhecimento zero
+   Identidade: par de chaves Ed25519 (ou ECDSA P-256)
+   Proteção: PBKDF2 310k -> AES-GCM 256, tudo neste aparelho
+   ============================================================ */
+const $ = id => document.getElementById(id);
+const enc = new TextEncoder(), dec = new TextDecoder();
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const deB64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+const CHAVE_COFRE = "sigilo_cofre_v1";
+
+let sessao = null; // {chavePrivada, chavePublicaB64, id, apelido, algoritmo, chaveCofre, salCofre}
+
+/* ---------- criptografia ---------- */
+async function derivarChave(fraseSenha, sal) {
+  const material = await crypto.subtle.importKey("raw", enc.encode(fraseSenha), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey(
+    {name: "PBKDF2", salt: sal, iterations: 310000, hash: "SHA-256"},
+    material, {name: "AES-GCM", length: 256}, false, ["encrypt", "decrypt"]);
+}
+async function cifrar(chave, texto) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const dados = await crypto.subtle.encrypt({name: "AES-GCM", iv}, chave, enc.encode(texto));
+  return {iv: b64(iv), dados: b64(dados)};
+}
+async function decifrar(chave, pacote) {
+  const aberto = await crypto.subtle.decrypt(
+    {name: "AES-GCM", iv: deB64(pacote.iv)}, chave, deB64(pacote.dados));
+  return dec.decode(aberto);
+}
+async function gerarParDeChaves() {
+  try {
+    const par = await crypto.subtle.generateKey({name: "Ed25519"}, true, ["sign", "verify"]);
+    return {...par, algoritmo: "Ed25519"};
+  } catch (e) {
+    const par = await crypto.subtle.generateKey(
+      {name: "ECDSA", namedCurve: "P-256"}, true, ["sign", "verify"]);
+    return {...par, algoritmo: "ECDSA-P256"};
+  }
+}
+async function idDaChavePublica(chavePublica) {
+  const spki = await crypto.subtle.exportKey("spki", chavePublica);
+  return {spki, id: hex(await crypto.subtle.digest("SHA-256", spki)).slice(0, 16)};
+}
+function formatarRecuperacao(pkcs8B64) {
+  return pkcs8B64.replace(/(.{4})/g, "$1 ").trim();
+}
+
+/* ---------- cofre guardado (só texto cifrado) ---------- */
+const lerCofre = () => {
+  try { return JSON.parse(localStorage.getItem(CHAVE_COFRE)); } catch (e) { return null; }
+};
+function gravarCofre(cofre) {
+  localStorage.setItem(CHAVE_COFRE, JSON.stringify(cofre));
+  mostrarVisaoInvasor();
+}
+function mostrarVisaoInvasor() {
+  const cofre = lerCofre();
+  $("visao-invasor").textContent = cofre
+    ? JSON.stringify(cofre).slice(0, 420) + "…"
+    : "— nenhum cofre criado ainda —";
+}
+
+/* ---------- criar conta ---------- */
+async function criarConta() {
+  const apelido = $("criar-apelido").value.trim() || "Anônimo";
+  const senha = $("criar-senha").value;
+  const senha2 = $("criar-senha2").value;
+  if (senha.length < 10) { toast("Frase-senha curta demais. Use uma frase longa."); return; }
+  if (senha !== senha2) { toast("As frases-senha não conferem."); return; }
+  if (lerCofre() && !confirm("Já existe uma conta neste aparelho. Criar outra apaga a anterior e suas notas. Continuar?")) return;
+  const btn = $("btn-criar");
+  btn.disabled = true; btn.textContent = "Gerando suas chaves…";
+  try {
+    const par = await gerarParDeChaves();
+    const {spki, id} = await idDaChavePublica(par.publicKey);
+    const pkcs8 = await crypto.subtle.exportKey("pkcs8", par.privateKey);
+    const sal = crypto.getRandomValues(new Uint8Array(16));
+    const chaveCofre = await derivarChave(senha, sal);
+    const segredo = JSON.stringify({
+      apelido, algoritmo: par.algoritmo,
+      chavePrivada: b64(pkcs8), chavePublica: b64(spki), notas: ""
+    });
+    const pacote = await cifrar(chaveCofre, segredo);
+    gravarCofre({versao: 1, id, sal: b64(sal), pacote});
+    sessao = {
+      chavePrivada: par.privateKey, chavePublicaB64: b64(spki), id,
+      apelido, algoritmo: par.algoritmo, chaveCofre, salCofre: sal, notas: ""
+    };
+    $("chave-recuperacao").textContent = formatarRecuperacao(b64(pkcs8));
+    $("tela-acesso").classList.add("oculto");
+    $("tela-recuperacao").classList.remove("oculto");
+  } catch (e) {
+    toast("Este navegador não suporta a criptografia necessária.");
+  }
+  btn.disabled = false; btn.textContent = "Criar minha conta sigilosa";
+}
+
+/* ---------- entrar ---------- */
+async function abrirCofreComSenha(senha) {
+  const cofre = lerCofre();
+  if (!cofre) throw new Error("sem-cofre");
+  const sal = deB64(cofre.sal);
+  const chaveCofre = await derivarChave(senha, sal);
+  const segredo = JSON.parse(await decifrar(chaveCofre, cofre.pacote));
+  const params = segredo.algoritmo === "Ed25519"
+    ? {name: "Ed25519"} : {name: "ECDSA", namedCurve: "P-256"};
+  const chavePrivada = await crypto.subtle.importKey(
+    "pkcs8", deB64(segredo.chavePrivada), params, true, ["sign"]);
+  sessao = {
+    chavePrivada, chavePublicaB64: segredo.chavePublica, id: cofre.id,
+    apelido: segredo.apelido, algoritmo: segredo.algoritmo,
+    chaveCofre, salCofre: sal, notas: segredo.notas || ""
+  };
+}
+async function entrar() {
+  const senha = $("entrar-senha").value;
+  if (!lerCofre()) { toast("Nenhuma conta neste aparelho ainda. Crie uma."); return; }
+  const btn = $("btn-entrar");
+  btn.disabled = true; btn.textContent = "Destrancando…";
+  try {
+    await abrirCofreComSenha(senha);
+    mostrarCofre();
+    toast(`Bem-vindo(a) de volta, ${sessao.apelido}.`);
+  } catch (e) {
+    toast("Frase-senha incorreta.");
+  }
+  btn.disabled = false; btn.textContent = "Destrancar minha conta";
+}
+async function recuperar() {
+  const textoChave = $("campo-recuperacao").value.replace(/\s+/g, "");
+  const novaSenha = $("recuperacao-senha").value;
+  if (novaSenha.length < 10) { toast("Nova frase-senha curta demais."); return; }
+  const btn = $("btn-recuperar");
+  btn.disabled = true; btn.textContent = "Recuperando…";
+  try {
+    const pkcs8 = deB64(textoChave);
+    let chavePrivada = null, algoritmo = null;
+    for (const [nome, params] of [["Ed25519", {name: "Ed25519"}],
+                                  ["ECDSA-P256", {name: "ECDSA", namedCurve: "P-256"}]]) {
+      try {
+        chavePrivada = await crypto.subtle.importKey("pkcs8", pkcs8, params, true, ["sign"]);
+        algoritmo = nome; break;
+      } catch (e) { /* tenta o próximo */ }
+    }
+    if (!chavePrivada) throw new Error("chave-invalida");
+    const jwk = await crypto.subtle.exportKey("jwk", chavePrivada);
+    delete jwk.d; delete jwk.key_ops;
+    const paramsPub = algoritmo === "Ed25519" ? {name: "Ed25519"} : {name: "ECDSA", namedCurve: "P-256"};
+    const chavePublica = await crypto.subtle.importKey("jwk", jwk, paramsPub, true, ["verify"]);
+    const {spki, id} = await idDaChavePublica(chavePublica);
+    const cofreAntigo = lerCofre();
+    const apelido = "Anônimo";
+    const sal = crypto.getRandomValues(new Uint8Array(16));
+    const chaveCofre = await derivarChave(novaSenha, sal);
+    const segredo = JSON.stringify({
+      apelido, algoritmo, chavePrivada: b64(pkcs8), chavePublica: b64(spki), notas: ""
+    });
+    const pacote = await cifrar(chaveCofre, segredo);
+    gravarCofre({versao: 1, id, sal: b64(sal), pacote});
+    sessao = {chavePrivada, chavePublicaB64: b64(spki), id, apelido, algoritmo,
+              chaveCofre, salCofre: sal, notas: ""};
+    mostrarCofre();
+    toast("Conta recuperada com a chave. Nova frase-senha ativa.");
+    if (cofreAntigo && cofreAntigo.id !== id) {
+      toast("Atenção: esta chave é de outra conta; o cofre anterior foi substituído.");
+    }
+  } catch (e) {
+    toast("Chave de recuperação inválida.");
+  }
+  btn.disabled = false; btn.textContent = "Recuperar conta";
+}
+
+/* ---------- cofre aberto ---------- */
+function mostrarCofre() {
+  $("tela-acesso").classList.add("oculto");
+  $("tela-recuperacao").classList.add("oculto");
+  $("tela-cofre").classList.remove("oculto");
+  $("cofre-apelido").textContent = sessao.apelido;
+  $("cofre-id").textContent = sessao.id;
+  $("notas").value = sessao.notas || "";
+  $("prova").classList.add("oculto");
+}
+async function salvarNotas() {
+  sessao.notas = $("notas").value;
+  const pkcs8 = await crypto.subtle.exportKey("pkcs8", sessao.chavePrivada);
+  const segredo = JSON.stringify({
+    apelido: sessao.apelido, algoritmo: sessao.algoritmo,
+    chavePrivada: b64(pkcs8), chavePublica: sessao.chavePublicaB64, notas: sessao.notas
+  });
+  const pacote = await cifrar(sessao.chaveCofre, segredo);
+  gravarCofre({versao: 1, id: sessao.id, sal: b64(sessao.salCofre), pacote});
+  toast("Notas salvas e cifradas 🔐");
+}
+async function provarIdentidade() {
+  const desafio = "SIGILO-desafio-" + Date.now() + "-" + Math.random().toString(36).slice(2, 10);
+  const params = sessao.algoritmo === "Ed25519"
+    ? {name: "Ed25519"} : {name: "ECDSA", hash: "SHA-256"};
+  const assinatura = await crypto.subtle.sign(params, sessao.chavePrivada, enc.encode(desafio));
+  const caixa = $("prova");
+  caixa.classList.remove("oculto");
+  caixa.textContent =
+    "Desafio: " + desafio + "\n" +
+    "ID: " + sessao.id + "\n" +
+    "Assinatura: " + b64(assinatura) + "\n" +
+    "Qualquer um com sua chave pública confirma que é você — sem senha, sem e-mail, sem telefone.";
+}
+function exportarBackup() {
+  const cofre = lerCofre();
+  if (!cofre) { toast("Nenhum cofre para exportar."); return; }
+  const blob = new Blob([JSON.stringify(cofre, null, 2)], {type: "application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "sigilo-backup-cifrado.json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast("Backup cifrado exportado. Sem sua frase-senha, ele é ilegível.");
+}
+function trancar() {
+  sessao = null;
+  $("notas").value = "";
+  $("entrar-senha").value = "";
+  $("tela-cofre").classList.add("oculto");
+  $("tela-acesso").classList.remove("oculto");
+  $("aba-entrar").click();
+  toast("Conta trancada 🔒");
+}
+
+/* ---------- força da frase-senha ---------- */
+function avaliarForca(senha) {
+  let pontos = 0;
+  if (senha.length >= 10) pontos++;
+  if (senha.length >= 16) pontos++;
+  if (senha.length >= 24) pontos++;
+  if (/[a-z]/.test(senha) && /[A-Z]/.test(senha)) pontos++;
+  if (/\d/.test(senha)) pontos++;
+  if (/[^A-Za-z0-9]/.test(senha)) pontos++;
+  if (senha.trim().includes(" ")) pontos++;
+  const rotulos = ["muito fraca", "fraca", "razoável", "boa", "forte", "muito forte", "excelente", "cofre de banco"];
+  const cores = ["#f87171", "#f87171", "#fbbf24", "#fbbf24", "#34d399", "#34d399", "#22d3ee", "#a78bfa"];
+  const nivel = Math.min(pontos, 7);
+  $("forca-barra").style.width = (nivel / 7 * 100) + "%";
+  $("forca-barra").style.background = cores[nivel];
+  $("forca-texto").textContent = senha
+    ? "Força da frase-senha: " + rotulos[nivel] + (senha.length < 16 ? " · frases longas protegem mais que símbolos" : "")
+    : "";
+}
+
+/* ---------- ligações ---------- */
+let timerToast = null;
+function toast(texto) {
+  const t = $("toast");
+  t.textContent = texto;
+  t.classList.remove("oculto");
+  clearTimeout(timerToast);
+  timerToast = setTimeout(() => t.classList.add("oculto"), 3600);
+}
+$("aba-criar").onclick = () => {
+  $("aba-criar").classList.add("ativa"); $("aba-entrar").classList.remove("ativa");
+  $("form-criar").classList.remove("oculto"); $("form-entrar").classList.add("oculto");
+};
+$("aba-entrar").onclick = () => {
+  $("aba-entrar").classList.add("ativa"); $("aba-criar").classList.remove("ativa");
+  $("form-entrar").classList.remove("oculto"); $("form-criar").classList.add("oculto");
+};
+$("criar-senha").addEventListener("input", e => avaliarForca(e.target.value));
+$("btn-criar").onclick = criarConta;
+$("btn-entrar").onclick = entrar;
+$("entrar-senha").addEventListener("keydown", e => { if (e.key === "Enter") entrar(); });
+$("btn-mostrar-recuperacao").onclick = () => $("area-recuperacao").classList.toggle("oculto");
+$("btn-recuperar").onclick = recuperar;
+$("btn-copiar-recuperacao").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText($("chave-recuperacao").textContent);
+    toast("Chave de recuperação copiada. Guarde fora do aparelho.");
+  } catch (e) { toast("Copie a chave manualmente."); }
+};
+$("btn-guardei").onclick = mostrarCofre;
+$("btn-salvar-notas").onclick = salvarNotas;
+$("btn-provar").onclick = provarIdentidade;
+$("btn-exportar").onclick = exportarBackup;
+$("btn-trancar").onclick = trancar;
+
+mostrarVisaoInvasor();
+if (lerCofre()) $("aba-entrar").click();
+</script>
+</body>
+</html>
