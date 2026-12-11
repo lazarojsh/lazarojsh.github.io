@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>PERSONA — Rede Social dos Personagens | Identidade Privada</title>
+<meta name="description" content="PERSONA é a rede social onde sua identidade é privada e você é um personagem: anime, super-heróis, novelas, games e lendas. Cada personagem é único. Publique texto, vídeo e áudio, curta, comente, compartilhe e republice. Cadastro só com username e telefone, dados protegidos com criptografia AES-256.">
+<meta name="keywords" content="rede social, identidade privada, personagens, anime, super-heróis, novelas, avatar único, privacidade, criptografia, persona">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://lazarojsh.github.io/persona/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PERSONA">
+<meta property="og:title" content="PERSONA — Rede Social dos Personagens">
+<meta property="og:description" content="Sua identidade é privada. Você é um personagem único. Publique, curta, comente e compartilhe.">
+<meta property="og:url" content="https://lazarojsh.github.io/persona/">
+<meta name="theme-color" content="#0d0a1a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --fundo: #0d0a1a; --painel: rgba(255,255,255,.05); --borda: rgba(167,139,250,.22);
+    --texto: #f1ecff; --muted: #a79fc4; --roxo: #8b5cf6; --rosa: #ec4899; --ciano: #22d3ee;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background:
+      radial-gradient(800px 450px at 10% -5%, rgba(139,92,246,.22), transparent 60%),
+      radial-gradient(800px 450px at 90% 0%, rgba(236,72,153,.16), transparent 60%),
+      var(--fundo);
+    color: var(--texto); min-height: 100vh;
+  }
+  button { font-family: inherit; cursor: pointer; }
+  input, textarea, select { font-family: inherit; }
+  .oculto { display: none !important; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 14px 90px; }
+
+  /* ===== autenticação ===== */
+  #auth { max-width: 560px; margin: 0 auto; padding: 36px 18px 60px; }
+  .logo { text-align: center; font-size: clamp(40px, 10vw, 64px); font-weight: 900; letter-spacing: 5px;
+    background: linear-gradient(90deg, var(--roxo), var(--rosa), var(--ciano));
+    -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .slogan { text-align: center; color: var(--muted); margin-top: 8px; line-height: 1.55; font-size: 15.5px; }
+  .cartao { background: var(--painel); border: 1px solid var(--borda); border-radius: 20px; padding: 22px; margin-top: 24px; backdrop-filter: blur(8px); }
+  .abas { display: flex; background: rgba(255,255,255,.06); border-radius: 999px; padding: 4px; margin-bottom: 18px; }
+  .abas button { flex: 1; background: none; border: none; color: var(--muted); padding: 11px; border-radius: 999px; font-size: 15px; font-weight: 600; }
+  .abas button.ativa { background: linear-gradient(90deg, var(--roxo), var(--rosa)); color: #fff; }
+  label.rotulo { display: block; color: var(--muted); font-size: 13px; margin: 14px 0 6px; }
+  .campo { width: 100%; background: rgba(255,255,255,.07); color: var(--texto); border: 1px solid var(--borda);
+    border-radius: 12px; padding: 13px 14px; font-size: 16px; outline: none; }
+  .btn { width: 100%; margin-top: 18px; background: linear-gradient(90deg, var(--roxo), var(--rosa)); color: #fff;
+    border: none; font-size: 16.5px; font-weight: 700; border-radius: 999px; padding: 15px; }
+  .btn:disabled { opacity: .55; }
+  .nota { color: var(--muted); font-size: 13px; line-height: 1.6; margin-top: 14px; }
+  .nota b { color: var(--texto); }
+  .categorias { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 10px; scrollbar-width: none; }
+  .categorias::-webkit-scrollbar { display: none; }
+  .cat { flex: none; background: rgba(255,255,255,.07); border: 1px solid var(--borda); color: var(--texto);
+    border-radius: 999px; padding: 8px 15px; font-size: 14px; }
+  .cat.ativa { background: linear-gradient(90deg, var(--roxo), var(--rosa)); border-color: transparent; }
+  .grade-personagens { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; max-height: 340px; overflow-y: auto; padding: 2px; }
+  .personagem { background: rgba(255,255,255,.05); border: 2px solid transparent; border-radius: 16px; padding: 14px 6px 10px; text-align: center; color: var(--texto); }
+  .personagem .emoji { font-size: 34px; line-height: 1.15; }
+  .personagem .nome-p { font-size: 12.5px; font-weight: 600; margin-top: 5px; line-height: 1.3; }
+  .personagem .universo { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .personagem.selecionado { border-color: var(--rosa); background: rgba(236,72,153,.14); }
+  .personagem.ocupado { opacity: .38; }
+  .personagem.ocupado .nome-p::after { content: " · em uso"; color: var(--rosa); font-weight: 400; }
+
+  /* ===== app ===== */
+  header.topo {
+    position: sticky; top: 0; z-index: 40; backdrop-filter: blur(14px);
+    background: rgba(13,10,26,.82); border-bottom: 1px solid var(--borda);
+    padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .logo-mini { font-size: 22px; font-weight: 900; letter-spacing: 3px;
+    background: linear-gradient(90deg, var(--roxo), var(--rosa)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .busca { flex: 1; max-width: 420px; margin-left: auto; }
+  .busca input { width: 100%; background: rgba(255,255,255,.07); border: 1px solid var(--borda); color: var(--texto);
+    border-radius: 999px; padding: 10px 16px; font-size: 14.5px; outline: none; }
+  .avatar { border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center; }
+  .layout { display: grid; grid-template-columns: 1fr; gap: 20px; margin-top: 20px; }
+  @media (min-width: 960px) { .layout { grid-template-columns: 250px 1fr 290px; align-items: start; } }
+  .lateral { display: none; }
+  @media (min-width: 960px) { .lateral { display: block; position: sticky; top: 84px; } }
+  .painel { background: var(--painel); border: 1px solid var(--borda); border-radius: 18px; padding: 18px; margin-bottom: 14px; }
+  .painel h3 { font-size: 16px; margin-bottom: 12px; }
+  .menu-item { display: flex; gap: 12px; align-items: center; padding: 11px 8px; border-radius: 12px; font-size: 15.5px; color: var(--texto); background: none; border: none; width: 100%; text-align: left; }
+  .menu-item:hover, .menu-item.ativo { background: rgba(255,255,255,.07); }
+  .tendencia { padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.06); }
+  .tendencia:last-child { border-bottom: none; }
+  .tendencia .tag { font-weight: 700; color: var(--ciano); font-size: 14.5px; }
+  .tendencia .qtd { color: var(--muted); font-size: 12.5px; }
+  .cripto-linha { display: flex; justify-content: space-between; font-size: 13.5px; padding: 6px 0; color: var(--muted); }
+  .cripto-linha b { color: var(--texto); }
+
+  .composer { background: var(--painel); border: 1px solid var(--borda); border-radius: 18px; padding: 16px; margin-bottom: 16px; }
+  .composer .linha { display: flex; gap: 12px; }
+  .composer textarea { flex: 1; background: rgba(255,255,255,.06); border: 1px solid var(--borda); color: var(--texto);
+    border-radius: 14px; padding: 12px 14px; font-size: 15.5px; outline: none; resize: none; min-height: 52px; }
+  .composer-acoes { display: flex; gap: 8px; margin-top: 12px; align-items: center; flex-wrap: wrap; }
+  .btn-midia { background: rgba(255,255,255,.07); border: 1px solid var(--borda); color: var(--texto);
+    border-radius: 999px; padding: 9px 15px; font-size: 14px; }
+  .btn-midia.gravando { background: #d32f2f; }
+  .btn-publicar { margin-left: auto; background: linear-gradient(90deg, var(--roxo), var(--rosa)); color: #fff;
+    border: none; border-radius: 999px; padding: 11px 26px; font-size: 15px; font-weight: 700; }
+  #previa-midia { margin-top: 12px; }
+  #previa-midia img, #previa-midia video { width: 100%; border-radius: 14px; max-height: 360px; object-fit: cover; }
+  #previa-midia audio { width: 100%; }
+
+  .post { background: var(--painel); border: 1px solid var(--borda); border-radius: 18px; padding: 18px; margin-bottom: 14px; }
+  .post .cab { display: flex; align-items: center; gap: 12px; }
+  .post .avatar { width: 50px; height: 50px; font-size: 26px; }
+  .post .nome { font-weight: 700; font-size: 16px; }
+  .post .meta { color: var(--muted); font-size: 13px; }
+  .post .texto { margin-top: 12px; font-size: 16px; line-height: 1.6; white-space: pre-wrap; word-wrap: break-word; }
+  .post .midia { margin-top: 12px; }
+  .post .midia img, .post .midia video { width: 100%; border-radius: 14px; max-height: 480px; object-fit: cover; }
+  .post .midia audio { width: 100%; }
+  .post .repost-de { color: var(--muted); font-size: 13px; margin-bottom: 10px; }
+  .acoes { display: flex; gap: 6px; margin-top: 14px; border-top: 1px solid rgba(255,255,255,.07); padding-top: 10px; }
+  .acao { flex: 1; background: none; border: none; color: var(--muted); font-size: 14px; padding: 8px 4px; border-radius: 10px; }
+  .acao:hover { background: rgba(255,255,255,.06); }
+  .acao.curtido { color: var(--rosa); font-weight: 700; }
+  .comentarios { margin-top: 12px; border-top: 1px solid rgba(255,255,255,.07); padding-top: 12px; }
+  .comentario { display: flex; gap: 10px; margin-bottom: 10px; }
+  .comentario .avatar { width: 34px; height: 34px; font-size: 17px; }
+  .comentario .balao { background: rgba(255,255,255,.06); border-radius: 14px; padding: 8px 12px; font-size: 14.5px; line-height: 1.45; }
+  .comentario .balao b { display: block; font-size: 13px; }
+  .comentar-linha { display: flex; gap: 8px; margin-top: 6px; }
+  .comentar-linha input { flex: 1; background: rgba(255,255,255,.07); border: 1px solid var(--borda); color: var(--texto);
+    border-radius: 999px; padding: 10px 15px; font-size: 14.5px; outline: none; }
+  .comentar-linha button { background: linear-gradient(90deg, var(--roxo), var(--rosa)); color: #fff; border: none;
+    border-radius: 999px; padding: 0 20px; font-weight: 700; }
+
+  .perfil-topo { text-align: center; padding: 28px 18px; }
+  .perfil-topo .avatar { width: 104px; height: 104px; font-size: 54px; margin: 0 auto; }
+  .perfil-topo h2 { margin-top: 14px; font-size: 26px; }
+  .perfil-topo .meta { color: var(--muted); margin-top: 4px; }
+  .perfil-topo .bio { margin-top: 12px; line-height: 1.6; }
+  .nums { display: flex; justify-content: center; gap: 34px; margin-top: 18px; }
+  .nums div { text-align: center; }
+  .nums b { font-size: 19px; display: block; }
+  .nums span { color: var(--muted); font-size: 12.5px; }
+
+  nav.inferior {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+    background: rgba(13,10,26,.92); backdrop-filter: blur(14px); border-top: 1px solid var(--borda);
+    display: flex; padding-bottom: env(safe-area-inset-bottom);
+  }
+  @media (min-width: 960px) { nav.inferior { display: none; } }
+  nav.inferior button { flex: 1; background: none; border: none; color: var(--muted); font-size: 12px; padding: 9px 0 8px; }
+  nav.inferior button .ico { font-size: 21px; display: block; }
+  nav.inferior button.ativo { color: var(--texto); font-weight: 700; }
+  #toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); background: #241b3f; color: var(--texto);
+    border: 1px solid var(--borda); padding: 12px 20px; border-radius: 999px; font-size: 14px; z-index: 60; white-space: nowrap; }
+</style>
+</head>
+<body>
+
+<!-- ================= AUTENTICAÇÃO ================= -->
+<main id="auth">
+  <div class="logo">PERSONA</div>
+  <p class="slogan">Sua identidade é privada. Você é um personagem.<br>
+  Anime, super-heróis, novelas, games e lendas — cada personagem é <b>único</b>, ninguém repete o seu.</p>
+
+  <section class="cartao">
+    <div class="abas">
+      <button id="aba-cadastro" class="ativa">Criar conta</button>
+      <button id="aba-entrar">Entrar</button>
+    </div>
+
+    <div id="form-cadastro">
+      <label class="rotulo">Username (só você sabe quem é)</label>
+      <input class="campo" id="cad-username" maxlength="24" placeholder="Ex.: sombra_azul" autocomplete="username">
+      <label class="rotulo">Número de telefone (fica protegido por hash, nunca aparece)</label>
+      <input class="campo" id="cad-telefone" inputmode="tel" placeholder="Ex.: (33) 99999-9999" autocomplete="tel">
+      <label class="rotulo">Escolha seu personagem — único, para sempre seu</label>
+      <div class="categorias" id="categorias"></div>
+      <div class="grade-personagens" id="grade-personagens"></div>
+      <button class="btn" id="btn-cadastrar">Criar minha conta</button>
+      <p class="nota">🔐 <b>Privacidade:</b> seu telefone nunca é guardado em texto puro — só o hash criptográfico dele. Seus dados ficam cifrados com <b>AES-256</b> neste aparelho. Ninguém vê seu nome real, seu telefone ou quem você é: na rede, você é só o seu personagem.</p>
+    </div>
+
+    <div id="form-entrar" class="oculto">
+      <label class="rotulo">Username</label>
+      <input class="campo" id="ent-username" maxlength="24" placeholder="Seu username" autocomplete="username">
+      <label class="rotulo">Número de telefone</label>
+      <input class="campo" id="ent-telefone" inputmode="tel" placeholder="O telefone do cadastro" autocomplete="tel">
+      <button class="btn" id="btn-entrar">Entrar</button>
+      <p class="nota">A combinação username + telefone é a sua chave de acesso. Guarde bem: sem ela, ninguém recupera sua conta — nem nós.</p>
+    </div>
+  </section>
+</main>
+
+<!-- ================= APP ================= -->
+<div id="app" class="oculto">
+  <header class="topo">
+    <div class="logo-mini">PERSONA</div>
+    <div class="busca"><input id="busca" placeholder="🔎 Buscar personagem ou postagem…"></div>
+    <div class="avatar" id="avatar-topo" style="width:42px;height:42px;font-size:22px;cursor:pointer"></div>
+  </header>
+
+  <div class="wrap">
+    <div class="layout">
+      <aside class="lateral">
+        <div class="painel">
+          <button class="menu-item ativo" data-nav="feed">🏠 Início</button>
+          <button class="menu-item" data-nav="perfil">🎭 Meu personagem</button>
+          <button class="menu-item" data-nav="personagens">👥 Personagens</button>
+          <button class="menu-item" id="btn-sair">🚪 Sair</button>
+        </div>
+        <div class="painel">
+          <h3>🔐 Criptografia ativa</h3>
+          <div class="cripto-linha"><span>Algoritmo</span><b>AES-GCM 256</b></div>
+          <div class="cripto-linha"><span>Derivação de chave</span><b>PBKDF2 · 210 mil</b></div>
+          <div class="cripto-linha"><span>Telefone</span><b>só hash SHA-256</b></div>
+          <div class="cripto-linha"><span>Rotações de chave</span><b id="cripto-rotacoes">0</b></div>
+          <div class="cripto-linha"><span>Operações de cifra</span><b id="cripto-ops">0</b></div>
+        </div>
+      </aside>
+
+      <main>
+        <section id="tela-feed">
+          <div class="composer">
+            <div class="linha">
+              <div class="avatar" id="avatar-composer" style="width:48px;height:48px;font-size:25px"></div>
+              <textarea id="texto-post" maxlength="2000" placeholder="O que seu personagem quer dizer ao mundo?"></textarea>
+            </div>
+            <div id="previa-midia" class="oculto"></div>
+            <div class="composer-acoes">
+              <button class="btn-midia" id="btn-foto">🖼️ Foto</button>
+              <button class="btn-midia" id="btn-video">🎬 Vídeo</button>
+              <button class="btn-midia" id="btn-audio">🎤 Áudio</button>
+              <button class="btn-publicar" id="btn-publicar">Publicar</button>
+            </div>
+            <input type="file" id="arquivo-foto" accept="image/*" class="oculto">
+            <input type="file" id="arquivo-video" accept="video/*" class="oculto">
+          </div>
+          <div id="feed"></div>
+        </section>
+
+        <section id="tela-perfil" class="oculto">
+          <div class="painel perfil-topo" id="perfil-topo"></div>
+          <div id="meus-posts"></div>
+        </section>
+
+        <section id="tela-personagens" class="oculto">
+          <div class="painel">
+            <h3>🎭 Personagens da rede</h3>
+            <p style="color:var(--muted);font-size:14px;line-height:1.6">Cada personagem pertence a uma única pessoa. Os que estão livres podem ser escolhidos por quem chegar.</p>
+          </div>
+          <div id="lista-personagens"></div>
+        </section>
+      </main>
+
+      <aside class="lateral">
+        <div class="painel">
+          <h3>🔥 Em alta</h3>
+          <div id="tendencias"></div>
+        </div>
+        <div class="painel">
+          <h3>🎭 Identidade privada</h3>
+          <p style="color:var(--muted);font-size:14px;line-height:1.65">Na PERSONA ninguém sabe quem você é. Sem nome real, sem foto sua, sem telefone visível. Só o personagem fala por você.</p>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <nav class="inferior">
+    <button data-nav="feed" class="ativo"><span class="ico">🏠</span>Início</button>
+    <button data-nav="personagens"><span class="ico">👥</span>Personagens</button>
+    <button data-nav="perfil"><span class="ico">🎭</span>Perfil</button>
+    <button id="btn-sair-mobile"><span class="ico">🚪</span>Sair</button>
+  </nav>
+</div>
+
+<div id="toast" class="oculto"></div>
+
+<script>
+"use strict";
+/* ============================================================
+   PERSONA — rede social dos personagens
+   Identidade privada · personagem único · AES-GCM 256 em repouso
+   ============================================================ */
+const $ = id => document.getElementById(id);
+const escapar = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = n => Number(n || 0).toLocaleString("pt-BR");
+
+/* ---------- catálogo de personagens (únicos) ---------- */
+const CATALOGO = {
+  "Anime": [
+    ["Goku","🐉","Dragon Ball"],["Vegeta","👑","Dragon Ball"],["Naruto","🍥","Naruto"],["Sasuke","🌀","Naruto"],
+    ["Sakura","🌸","Naruto"],["Luffy","🏴‍☠️","One Piece"],["Zoro","⚔️","One Piece"],["Ichigo","🌙","Bleach"],
+    ["Sailor Moon","🌟","Sailor Moon"],["Tanjiro","🌊","Demon Slayer"],["Nezuko","🎋","Demon Slayer"],
+    ["Gojo","👁️","Jujutsu Kaisen"],["Levi","🗡️","Attack on Titan"],["Mikasa","🧣","Attack on Titan"],
+    ["Edward Elric","⚗️","Fullmetal Alchemist"],["Pikachu","⚡","Pokémon"],["Ash Ketchum","🧢","Pokémon"],
+    ["Deku","💚","My Hero Academia"],["All Might","💪","My Hero Academia"],["Saitama","👊","One Punch Man"],
+    ["Yusuke","👻","Yu Yu Hakusho"],["Kurama","🦊","Yu Yu Hakusho"],["Inuyasha","🐺","Inuyasha"],["Kagome","🏹","Inuyasha"]
+  ],
+  "Heróis": [
+    ["Homem-Aranha","🕷️","Marvel"],["Batman","🦇","DC"],["Superman","🦸","DC"],["Mulher-Maravilha","⭐","DC"],
+    ["Homem de Ferro","🤖","Marvel"],["Capitão América","🛡️","Marvel"],["Thor","🔨","Marvel"],["Hulk","💥","Marvel"],
+    ["Flash","🏃","DC"],["Aquaman","🔱","DC"],["Lanterna Verde","🟢","DC"],["Wolverine","🐾","Marvel"],
+    ["Deadpool","🔴","Marvel"],["Pantera Negra","🐈‍⬛","Marvel"],["Doutor Estranho","🔮","Marvel"],
+    ["Viúva Negra","🕸️","Marvel"],["Gavião Arqueiro","🎯","Marvel"],["Shazam","🌩️","DC"],["Coringa","🃏","DC"],
+    ["Arlequina","♦️","DC"],["Lex Luthor","💼","DC"],["Thanos","🧤","Marvel"],["Loki","🐍","Marvel"],["Feiticeira Escarlate","🔺","Marvel"]
+  ],
+  "Novelas": [
+    ["Carminha","💄","Avenida Brasil"],["Nazaré Tedesco","✂️","Senhora do Destino"],["Odete Roitman","🥂","Vale Tudo"],
+    ["Tieta","🌴","Tieta"],["Gabriela","🌺","Gabriela"],["Maria do Bairro","🌹","Maria do Bairro"],
+    ["Soraya Montenegro","👠","Maria do Bairro"],["Félix Khoury","😏","Amor à Vida"],["Flora","🦂","A Favorita"],
+    ["Donatela","💎","A Favorita"],["Maya","🕌","Caminho das Índias"],["Raj","🪔","Caminho das Índias"],
+    ["Jade","💃","O Clone"],["Lucas","🐎","O Clone"],["Zé Leôncio","🤠","Pantanal"],["Juma","🐆","Pantanal"],
+    ["Jove","🛶","Pantanal"],["Filó","🍲","Pantanal"],["Nina","📸","Avenida Brasil"],["Max","💸","Avenida Brasil"],
+    ["Jorginho","⚽","Avenida Brasil"],["Monalisa","💇","Avenida Brasil"],["Bruaca","🧹","Pantanal"],["Alcides","🔧","Pantanal"]
+  ],
+  "Games": [
+    ["Mario","🍄","Super Mario"],["Luigi","🟩","Super Mario"],["Link","🧝","Zelda"],["Zelda","👸","Zelda"],
+    ["Sonic","🦔","Sonic"],["Pac-Man","🟡","Pac-Man"],["Kratos","🪓","God of War"],["Lara Croft","🏺","Tomb Raider"],
+    ["Geralt","🐺","The Witcher"],["Master Chief","🪖","Halo"],["Samus","🚀","Metroid"],["Kirby","🩷","Kirby"],
+    ["Donkey Kong","🦍","Donkey Kong"],["Chun-Li","🥋","Street Fighter"],["Ryu","🥊","Street Fighter"],
+    ["Scorpion","🔥","Mortal Kombat"],["Sub-Zero","❄️","Mortal Kombat"],["CJ","🚗","GTA San Andreas"],
+    ["Trevor","🤪","GTA V"],["Ellie","🎸","The Last of Us"],["Joel","🧔","The Last of Us"],["Aloy","🦕","Horizon"],
+    ["Bayonetta","🦋","Bayonetta"],["Dante","😈","Devil May Cry"]
+  ],
+  "Filmes e Séries": [
+    ["Darth Vader","🌌","Star Wars"],["Luke Skywalker","✨","Star Wars"],["Hermione","📖","Harry Potter"],
+    ["Harry Potter","🪄","Harry Potter"],["Gandalf","🧙","O Senhor dos Anéis"],["Frodo","💍","O Senhor dos Anéis"],
+    ["Jack Sparrow","⚓","Piratas do Caribe"],["Walter White","🧪","Breaking Bad"],["Eleven","🧇","Stranger Things"],
+    ["Wednesday","🖤","Wednesday"],["Sherlock","🔍","Sherlock Holmes"],["Jon Snow","❄️","Game of Thrones"],
+    ["Daenerys","🔥","Game of Thrones"],["Indiana Jones","🗺️","Indiana Jones"],["James Bond","🍸","007"],
+    ["Ethan Hunt","🕶️","Missão Impossível"],["Neo","💊","Matrix"],["Trinity","💻","Matrix"],["Morpheus","🔴","Matrix"],
+    ["Katniss","🏹","Jogos Vorazes"],["Peeta","🍞","Jogos Vorazes"],["Edward Cullen","🩸","Crepúsculo"],
+    ["Forrest Gump","🍫","Forrest Gump"],["Rocky Balboa","🥊","Rocky"]
+  ],
+  "Lendas": [
+    ["Zeus","🌩️","Mitologia Grega"],["Hércules","🏛️","Mitologia Grega"],["Aquiles","🏹","Mitologia Grega"],
+    ["Medusa","🐍","Mitologia Grega"],["Poseidon","🌊","Mitologia Grega"],["Atena","🦉","Mitologia Grega"],
+    ["Hades","💀","Mitologia Grega"],["Odin","🦅","Mitologia Nórdica"],["Saci","🌪️","Folclore Brasileiro"],
+    ["Curupira","🌿","Folclore Brasileiro"],["Iara","🧜","Folclore Brasileiro"],["Boitatá","🔥","Folclore Brasileiro"],
+    ["Mula sem Cabeça","🐴","Folclore Brasileiro"],["Lobisomem","🌕","Folclore Brasileiro"],["Boto","🐬","Folclore Brasileiro"],
+    ["Cuca","🐊","Folclore Brasileiro"],["Negrinho do Pastoreio","🕯️","Folclore Brasileiro"],
+    ["Vitória-Régia","🪷","Folclore Brasileiro"],["Anhangá","👹","Folclore Brasileiro"],["Papai Noel","🎅","Lendas do Mundo"],
+    ["Fada Madrinha","🧚","Contos de Fadas"],["Chapeuzinho Vermelho","🧺","Contos de Fadas"],["Lobo Mau","🐺","Contos de Fadas"],
+    ["Cinderela","👠","Contos de Fadas"]
+  ]
+};
+const CORES = ["#8b5cf6","#ec4899","#22d3ee","#f59e0b","#10b981","#ef4444","#3b82f6","#a855f7","#f97316","#14b8a6"];
+const corDoNome = nome => CORES[[...nome].reduce((a, c) => a + c.charCodeAt(0), 0) % CORES.length];
+
+/* ---------- estado + criptografia ---------- */
+const CHAVE_ESTADO = "persona_estado_v1";
+const CHAVE_SEGREDO = "persona_segredo_aparelho";
+let estado = null;      // {usuarios: [], posts: []}
+let eu = null;          // usuário logado
+let opsCripto = 0, rotacoes = 0;
+let personagemEscolhido = null;
+let categoriaAtual = "Anime";
+let midiaPendente = null; // {tipo, dados}
+
+const enc = new TextEncoder(), dec = new TextDecoder();
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const deB64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+
+async function sha256Hex(texto) {
+  return hex(await crypto.subtle.digest("SHA-256", enc.encode(texto)));
+}
+async function derivarChave(segredo, sal) {
+  const material = await crypto.subtle.importKey("raw", enc.encode(segredo), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey(
+    {name: "PBKDF2", salt: sal, iterations: 210000, hash: "SHA-256"},
+    material, {name: "AES-GCM", length: 256}, false, ["encrypt", "decrypt"]);
+}
+function segredoAparelho() {
+  let s = localStorage.getItem(CHAVE_SEGREDO);
+  if (!s) {
+    s = b64(crypto.getRandomValues(new Uint8Array(32)));
+    localStorage.setItem(CHAVE_SEGREDO, s);
+  }
+  return s;
+}
+async function salvarEstado() {
+  const sal = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const chave = await derivarChave(segredoAparelho(), sal);
+  const cifrado = await crypto.subtle.encrypt({name: "AES-GCM", iv}, chave, enc.encode(JSON.stringify(estado)));
+  opsCripto++;
+  localStorage.setItem(CHAVE_ESTADO, JSON.stringify({sal: b64(sal), iv: b64(iv), dados: b64(cifrado)}));
+  atualizarPainelCripto();
+}
+async function carregarEstado() {
+  const bruto = localStorage.getItem(CHAVE_ESTADO);
+  if (!bruto) { estado = estadoInicial(); await salvarEstado(); return; }
+  try {
+    const {sal, iv, dados} = JSON.parse(bruto);
+    const chave = await derivarChave(segredoAparelho(), deB64(sal));
+    const aberto = await crypto.subtle.decrypt({name: "AES-GCM", iv: deB64(iv)}, chave, deB64(dados));
+    opsCripto++;
+    estado = JSON.parse(dec.decode(aberto));
+  } catch (e) {
+    estado = estadoInicial();
+    await salvarEstado();
+  }
+}
+/* Rotação periódica: recifra o cofre com sal e IV novos. */
+setInterval(async () => {
+  if (!estado) return;
+  rotacoes++;
+  await salvarEstado();
+}, 60000);
+function atualizarPainelCripto() {
+  const r = $("cripto-rotacoes"), o = $("cripto-ops");
+  if (r) r.textContent = fmt(rotacoes);
+  if (o) o.textContent = fmt(opsCripto);
+}
+
+function estadoInicial() {
+  const agora = Date.now();
+  const sementes = [
+    ["Goku","🐉","Dragon Ball","Treinando para superar meus limites. Sempre."],
+    ["Homem-Aranha","🕷️","Marvel","Seu amigo da vizinhança."],
+    ["Carminha","💄","Avenida Brasil","Eu não sou má, sou justa."],
+    ["Mario","🍄","Super Mario","It's-a me! Pulando de fase em fase."],
+    ["Hermione","📖","Harry Potter","É LeviOsa, não LeviosÁ."],
+    ["Saci","🌪️","Folclore Brasileiro","Uma perna só e mil travessuras."],
+    ["Batman","🦇","DC","Eu sou a noite."],
+    ["Nazaré Tedesco","✂️","Senhora do Destino","Matemática é comigo mesma."],
+    ["Pikachu","⚡","Pokémon","Pika pika!"],
+    ["Wednesday","🖤","Wednesday","Não faço amigos. Faço exceções raras."]
+  ];
+  const usuarios = sementes.map(([personagem, emoji, universo, bio], i) => ({
+    username: "persona_" + personagem.toLowerCase().replace(/[^a-z0-9]+/g, "_"),
+    telefoneHash: "semente", salTelefone: "semente",
+    personagem, emoji, universo, bio, semente: true, criadoEm: agora - (i + 2) * 86400000
+  }));
+  const posts = [
+    [0, "Acabei de chegar na PERSONA e já gostei: ninguém sabe quem eu sou de verdade, só conhecem meu personagem. Liberdade total para ser quem eu quiser. Quem mais está por aqui? 🐉", 52, 431, [
+      [1, "Bem-vindo! Aqui a máscara é a identidade."],
+      [5, "Cheguei girando e já fiz três travessuras. Rede boa é assim."]
+    ]],
+    [2, "Dizem que eu sou vilã. Eu digo que sou protagonista da minha própria história. Nesta rede, pelo menos, ninguém finge ser bonzinho. 💄 #SemFiltro", 38, 892, [
+      [7, "Carminha, minha querida, vilã que é vilã não pede desculpa."],
+      [6, "Estou de olho em você."]
+    ]],
+    [3, "Nova fase desbloqueada: postar vídeo, áudio e texto sem ninguém saber meu nome real. Coletei todas as moedas da privacidade. 🍄", 27, 356, [
+      [8, "Pika!"]
+    ]],
+    [4, "Estudei o protocolo desta rede: telefone só em hash, dados cifrados em AES-256, personagem único. Nota dez em Defesa Contra as Artes das Trevas digitais. 📖", 19, 512, [
+      [9, "Finalmente uma rede que entende o valor do silêncio sobre si mesmo."]
+    ]],
+    [9, "Não gosto de redes sociais. Mas uma onde ninguém sabe quem eu sou e cada um é um personagem sombrio… admito, tem seu charme. 🖤", 9, 1204, [
+      [2, "Wednesday, querida, você e eu vamos nos dar muito bem."],
+      [0, "Ela sorriu? Acho que ela sorriu!"]
+    ]],
+    [6, "Gotham dorme. A PERSONA acorda. Aqui, até eu posso tirar a máscara — porque a máscara é quem eu sou. 🦇", 4, 978, []]
+  ].map(([autorIdx, texto, horasAtras, curtidas, comentarios], i) => ({
+    id: "seed" + i, autor: usuarios[autorIdx].username, texto, midia: null,
+    ts: agora - horasAtras * 3600000, curtidas, curtidoPor: [],
+    comentarios: comentarios.map(([cIdx, cTexto], j) => ({
+      autor: usuarios[cIdx].username, texto: cTexto, ts: agora - horasAtras * 3600000 + (j + 1) * 600000
+    })),
+    repostDe: null, compartilhamentos: Math.floor(curtidas / 9)
+  }));
+  return {usuarios, posts};
+}
+
+/* ---------- utilidades ---------- */
+const usuarioPorUsername = u => estado.usuarios.find(x => x.username === u);
+const personagemOcupado = nome => estado.usuarios.some(u => u.personagem === nome);
+function tempoRelativo(ts) {
+  const min = Math.floor((Date.now() - ts) / 60000);
+  if (min < 1) return "agora";
+  if (min < 60) return `há ${min} min`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return `há ${h} h`;
+  return `há ${Math.floor(h / 24)} d`;
+}
+let timerToast = null;
+function toast(texto) {
+  const t = $("toast");
+  t.textContent = texto;
+  t.classList.remove("oculto");
+  clearTimeout(timerToast);
+  timerToast = setTimeout(() => t.classList.add("oculto"), 3400);
+}
+function avatarHTML(u, tamanho) {
+  return `<div class="avatar" style="width:${tamanho}px;height:${tamanho}px;font-size:${Math.round(tamanho * .52)}px;background:${corDoNome(u.personagem)}">${u.emoji}</div>`;
+}
+
+/* ---------- cadastro / entrada ---------- */
+function montarCategorias() {
+  $("categorias").innerHTML = Object.keys(CATALOGO).map(cat =>
+    `<button class="cat ${cat === categoriaAtual ? "ativa" : ""}" data-cat="${cat}">${cat}</button>`).join("");
+  document.querySelectorAll(".cat").forEach(b => b.onclick = () => {
+    categoriaAtual = b.dataset.cat;
+    montarCategorias(); montarPersonagens();
+  });
+}
+function montarPersonagens() {
+  $("grade-personagens").innerHTML = CATALOGO[categoriaAtual].map(([nome, emoji, universo]) => {
+    const ocupado = personagemOcupado(nome);
+    const sel = personagemEscolhido && personagemEscolhido.nome === nome;
+    return `<button class="personagem ${ocupado ? "ocupado" : ""} ${sel ? "selecionado" : ""}"
+      data-nome="${escapar(nome)}" data-emoji="${emoji}" data-universo="${escapar(universo)}" ${ocupado ? "disabled" : ""}>
+      <div class="emoji">${emoji}</div><div class="nome-p">${escapar(nome)}</div><div class="universo">${escapar(universo)}</div>
+    </button>`;
+  }).join("");
+  document.querySelectorAll(".personagem:not(.ocupado)").forEach(b => b.onclick = () => {
+    personagemEscolhido = {nome: b.dataset.nome, emoji: b.dataset.emoji, universo: b.dataset.universo};
+    montarPersonagens();
+  });
+}
+async function hashTelefone(telefone, sal) {
+  const digitos = telefone.replace(/\D/g, "");
+  return sha256Hex(sal + ":" + digitos);
+}
+async function cadastrar() {
+  const username = $("cad-username").value.trim().toLowerCase();
+  const telefone = $("cad-telefone").value.trim();
+  if (!/^[a-z0-9_.]{3,24}$/.test(username)) { toast("Username: 3 a 24 caracteres (letras, números, _ ou .)."); return; }
+  if (telefone.replace(/\D/g, "").length < 10) { toast("Informe um telefone válido com DDD."); return; }
+  if (!personagemEscolhido) { toast("Escolha seu personagem."); return; }
+  if (usuarioPorUsername(username)) { toast("Esse username já existe. Escolha outro."); return; }
+  if (personagemOcupado(personagemEscolhido.nome)) { toast("Esse personagem acabou de ser escolhido. Pegue outro."); montarPersonagens(); return; }
+  const btn = $("btn-cadastrar");
+  btn.disabled = true; btn.textContent = "Criando sua identidade privada…";
+  const salTelefone = b64(crypto.getRandomValues(new Uint8Array(16)));
+  const novo = {
+    username, salTelefone,
+    telefoneHash: await hashTelefone(telefone, salTelefone),
+    personagem: personagemEscolhido.nome, emoji: personagemEscolhido.emoji,
+    universo: personagemEscolhido.universo, bio: "", semente: false, criadoEm: Date.now()
+  };
+  estado.usuarios.push(novo);
+  await salvarEstado();
+  btn.disabled = false; btn.textContent = "Criar minha conta";
+  entrarComo(novo);
+  toast(`Bem-vindo(a), ${novo.personagem}! Sua identidade real está protegida.`);
+}
+async function entrar() {
+  const username = $("ent-username").value.trim().toLowerCase();
+  const telefone = $("ent-telefone").value.trim();
+  const u = usuarioPorUsername(username);
+  if (!u || u.semente) { toast("Username não encontrado."); return; }
+  const hash = await hashTelefone(telefone, u.salTelefone);
+  if (hash !== u.telefoneHash) { toast("Telefone não confere com o cadastro."); return; }
+  entrarComo(u);
+  toast(`De volta, ${u.personagem}!`);
+}
+function entrarComo(u) {
+  eu = u;
+  $("auth").classList.add("oculto");
+  $("app").classList.remove("oculto");
+  $("avatar-topo").textContent = u.emoji;
+  $("avatar-topo").style.background = corDoNome(u.personagem);
+  $("avatar-composer").textContent = u.emoji;
+  $("avatar-composer").style.background = corDoNome(u.personagem);
+  $("texto-post").placeholder = `O que ${u.personagem} quer dizer ao mundo?`;
+  renderizarFeed();
+  renderizarTendencias();
+  atualizarPainelCripto();
+}
+function sair() {
+  eu = null;
+  $("app").classList.add("oculto");
+  $("auth").classList.remove("oculto");
+  montarPersonagens();
+}
+
+/* ---------- feed ---------- */
+function cartaoPost(post) {
+  const autor = usuarioPorUsername(post.autor) || {personagem: post.autor, emoji: "🎭", universo: ""};
+  const curtido = eu && post.curtidoPor.includes(eu.username);
+  const div = document.createElement("article");
+  div.className = "post";
+  let midiaHTML = "";
+  if (post.midia) {
+    if (post.midia.tipo === "imagem") midiaHTML = `<div class="midia"><img src="${post.midia.dados}" alt="Imagem publicada por ${escapar(autor.personagem)}"></div>`;
+    else if (post.midia.tipo === "video") midiaHTML = `<div class="midia"><video src="${post.midia.dados}" controls playsinline></video></div>`;
+    else if (post.midia.tipo === "audio") midiaHTML = `<div class="midia"><audio src="${post.midia.dados}" controls></audio></div>`;
+  }
+  div.innerHTML = `
+    ${post.repostDe ? `<div class="repost-de">🔁 republicado de ${escapar(post.repostDe)}</div>` : ""}
+    <div class="cab">${avatarHTML(autor, 50)}
+      <div>
+        <div class="nome">${escapar(autor.personagem)}</div>
+        <div class="meta">@${escapar(post.autor)} · ${escapar(autor.universo)} · ${tempoRelativo(post.ts)}</div>
+      </div>
+    </div>
+    ${post.texto ? `<p class="texto">${escapar(post.texto)}</p>` : ""}
+    ${midiaHTML}
+    <div class="acoes">
+      <button class="acao ${curtido ? "curtido" : ""}" data-acao="curtir">❤️ ${fmt(post.curtidas)}</button>
+      <button class="acao" data-acao="comentar">💬 ${fmt(post.comentarios.length)}</button>
+      <button class="acao" data-acao="republicar">🔁 Republicar</button>
+      <button class="acao" data-acao="compartilhar">↗️ ${fmt(post.compartilhamentos || 0)}</button>
+    </div>
+    <div class="comentarios oculto">
+      <div class="lista-comentarios"></div>
+      <div class="comentar-linha">
+        <input maxlength="500" placeholder="Comentar como ${escapar(eu ? eu.personagem : "")}…">
+        <button>Enviar</button>
+      </div>
+    </div>`;
+  const lista = div.querySelector(".lista-comentarios");
+  const desenharComentarios = () => {
+    lista.innerHTML = post.comentarios.map(c => {
+      const ca = usuarioPorUsername(c.autor) || {personagem: c.autor, emoji: "🎭"};
+      return `<div class="comentario">${avatarHTML(ca, 34)}
+        <div class="balao"><b>${escapar(ca.personagem)}</b>${escapar(c.texto)}</div></div>`;
+    }).join("");
+  };
+  desenharComentarios();
+  div.querySelector('[data-acao="curtir"]').onclick = async e => {
+    const i = post.curtidoPor.indexOf(eu.username);
+    if (i >= 0) { post.curtidoPor.splice(i, 1); post.curtidas--; }
+    else { post.curtidoPor.push(eu.username); post.curtidas++; }
+    e.currentTarget.classList.toggle("curtido", i < 0);
+    e.currentTarget.textContent = "❤️ " + fmt(post.curtidas);
+    await salvarEstado();
+  };
+  div.querySelector('[data-acao="comentar"]').onclick = () => {
+    div.querySelector(".comentarios").classList.toggle("oculto");
+  };
+  const inputComentario = div.querySelector(".comentar-linha input");
+  const enviarComentario = async () => {
+    const texto = inputComentario.value.trim();
+    if (!texto) return;
+    post.comentarios.push({autor: eu.username, texto, ts: Date.now()});
+    inputComentario.value = "";
+    desenharComentarios();
+    div.querySelector('[data-acao="comentar"]').textContent = "💬 " + fmt(post.comentarios.length);
+    await salvarEstado();
+  };
+  div.querySelector(".comentar-linha button").onclick = enviarComentario;
+  inputComentario.addEventListener("keydown", e => { if (e.key === "Enter") enviarComentario(); });
+  div.querySelector('[data-acao="republicar"]').onclick = async () => {
+    estado.posts.unshift({
+      id: "p" + Date.now(), autor: eu.username, texto: post.texto, midia: post.midia,
+      ts: Date.now(), curtidas: 0, curtidoPor: [], comentarios: [],
+      repostDe: autor.personagem, compartilhamentos: 0
+    });
+    await salvarEstado();
+    renderizarFeed();
+    toast("Republicado no seu perfil 🔁");
+    window.scrollTo({top: 0, behavior: "smooth"});
+  };
+  div.querySelector('[data-acao="compartilhar"]').onclick = async e => {
+    post.compartilhamentos = (post.compartilhamentos || 0) + 1;
+    e.currentTarget.textContent = "↗️ " + fmt(post.compartilhamentos);
+    const texto = `${autor.personagem} na PERSONA: "${post.texto}"`;
+    if (navigator.share) {
+      try { await navigator.share({title: "PERSONA", text: texto, url: location.href}); } catch (err) {}
+    } else {
+      try { await navigator.clipboard.writeText(texto + " " + location.href); toast("Link copiado para compartilhar 📋"); }
+      catch (err) { toast("Não foi possível compartilhar agora."); }
+    }
+    await salvarEstado();
+  };
+  return div;
+}
+function renderizarFeed(filtro) {
+  const feed = $("feed");
+  feed.innerHTML = "";
+  let posts = [...estado.posts].sort((a, b) => b.ts - a.ts);
+  if (filtro) {
+    const f = filtro.toLowerCase();
+    posts = posts.filter(p => {
+      const autor = usuarioPorUsername(p.autor);
+      return p.texto.toLowerCase().includes(f) ||
+        (autor && autor.personagem.toLowerCase().includes(f));
+    });
+    if (!posts.length) feed.innerHTML = "<div class='post'>Nada encontrado para essa busca.</div>";
+  }
+  posts.forEach(p => feed.appendChild(cartaoPost(p)));
+}
+function renderizarTendencias() {
+  const tags = {};
+  estado.posts.forEach(p => {
+    (p.texto.match(/#[\p{L}0-9_]+/gu) || []).forEach(t => tags[t] = (tags[t] || 0) + 1);
+  });
+  const base = [["#IdentidadePrivada", 12840], ["#SemFiltro", 8930], ["#PersonagemÚnico", 6210], ["#Persona", 15420]];
+  base.forEach(([t, n]) => tags[t] = (tags[t] || 0) + n);
+  $("tendencias").innerHTML = Object.entries(tags)
+    .sort((a, b) => b[1] - a[1]).slice(0, 5)
+    .map(([t, n]) => `<div class="tendencia"><div class="tag">${escapar(t)}</div><div class="qtd">${fmt(n)} postagens</div></div>`)
+    .join("");
+}
+function renderizarPerfil() {
+  const meus = estado.posts.filter(p => p.autor === eu.username);
+  const curtidas = meus.reduce((a, p) => a + p.curtidas, 0);
+  $("perfil-topo").innerHTML = `
+    ${avatarHTML(eu, 104)}
+    <h2>${escapar(eu.personagem)}</h2>
+    <div class="meta">@${escapar(eu.username)} · ${escapar(eu.universo)}</div>
+    <p class="bio">${escapar(eu.bio || "Identidade privada. Só o personagem fala por mim.")}</p>
+    <div class="nums">
+      <div><b>${fmt(meus.length)}</b><span>postagens</span></div>
+      <div><b>${fmt(curtidas)}</b><span>curtidas</span></div>
+      <div><b>🔒</b><span>identidade privada</span></div>
+    </div>`;
+  const lista = $("meus-posts");
+  lista.innerHTML = meus.length ? "" : "<div class='post'>Você ainda não publicou nada. Volte ao início e faça sua estreia 🎭</div>";
+  [...meus].sort((a, b) => b.ts - a.ts).forEach(p => lista.appendChild(cartaoPost(p)));
+}
+function renderizarPersonagens() {
+  const todos = [];
+  Object.entries(CATALOGO).forEach(([cat, lista]) =>
+    lista.forEach(([nome, emoji, universo]) => todos.push({nome, emoji, universo, cat})));
+  $("lista-personagens").innerHTML = todos.map(p => {
+    const dono = estado.usuarios.find(u => u.personagem === p.nome);
+    return `<div class="post" style="padding:14px 18px">
+      <div class="cab">
+        <div class="avatar" style="width:46px;height:46px;font-size:24px;background:${corDoNome(p.nome)}">${p.emoji}</div>
+        <div style="flex:1">
+          <div class="nome">${escapar(p.nome)}</div>
+          <div class="meta">${escapar(p.universo)} · ${escapar(p.cat)}</div>
+        </div>
+        <div style="font-size:13px;color:${dono ? "var(--rosa)" : "var(--ciano)"}">${dono ? "em uso" : "livre"}</div>
+      </div>
+    </div>`;
+  }).join("");
+}
+function navegar(tela) {
+  ["feed", "perfil", "personagens"].forEach(t =>
+    $("tela-" + t).classList.toggle("oculto", t !== tela));
+  document.querySelectorAll("[data-nav]").forEach(b =>
+    b.classList.toggle("ativo", b.dataset.nav === tela));
+  if (tela === "perfil") renderizarPerfil();
+  if (tela === "personagens") renderizarPersonagens();
+  if (tela === "feed") renderizarFeed($("busca").value.trim());
+  window.scrollTo({top: 0});
+}
+
+/* ---------- publicar + mídia ---------- */
+function mostrarPrevia() {
+  const caixa = $("previa-midia");
+  if (!midiaPendente) { caixa.classList.add("oculto"); caixa.innerHTML = ""; return; }
+  caixa.classList.remove("oculto");
+  if (midiaPendente.tipo === "imagem") caixa.innerHTML = `<img src="${midiaPendente.dados}" alt="Prévia">`;
+  else if (midiaPendente.tipo === "video") caixa.innerHTML = `<video src="${midiaPendente.dados}" controls playsinline></video>`;
+  else caixa.innerHTML = `<audio src="${midiaPendente.dados}" controls></audio>`;
+}
+function arquivoParaMidia(arquivo, tipo) {
+  if (!arquivo) return;
+  if (tipo === "imagem") {
+    const img = new Image();
+    img.onload = () => {
+      const escala = Math.min(1, 1080 / Math.max(img.width, img.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * escala);
+      canvas.height = Math.round(img.height * escala);
+      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+      midiaPendente = {tipo, dados: canvas.toDataURL("image/jpeg", 0.82)};
+      mostrarPrevia();
+      URL.revokeObjectURL(img.src);
+    };
+    img.src = URL.createObjectURL(arquivo);
+    return;
+  }
+  if (arquivo.size > 3.5 * 1024 * 1024) {
+    toast("Vídeo acima de 3,5 MB não cabe no cofre cifrado deste aparelho.");
+    return;
+  }
+  const leitor = new FileReader();
+  leitor.onload = () => { midiaPendente = {tipo, dados: leitor.result}; mostrarPrevia(); };
+  leitor.readAsDataURL(arquivo);
+}
+let gravador = null, pedacosAudio = [];
+async function alternarGravacao() {
+  const btn = $("btn-audio");
+  if (gravador && gravador.state === "recording") { gravador.stop(); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+    pedacosAudio = [];
+    gravador = new MediaRecorder(stream);
+    gravador.ondataavailable = e => pedacosAudio.push(e.data);
+    gravador.onstop = () => {
+      stream.getTracks().forEach(t => t.stop());
+      btn.classList.remove("gravando");
+      btn.textContent = "🎤 Áudio";
+      const blob = new Blob(pedacosAudio, {type: gravador.mimeType || "audio/webm"});
+      const leitor = new FileReader();
+      leitor.onload = () => { midiaPendente = {tipo: "audio", dados: leitor.result}; mostrarPrevia(); };
+      leitor.readAsDataURL(blob);
+    };
+    gravador.start();
+    btn.classList.add("gravando");
+    btn.textContent = "⏹️ Parar";
+    toast("Gravando… toque em Parar quando terminar.");
+  } catch (e) {
+    toast("Microfone não autorizado neste aparelho.");
+  }
+}
+async function publicar() {
+  const texto = $("texto-post").value.trim();
+  if (!texto && !midiaPendente) { toast("Escreva algo ou anexe uma mídia."); return; }
+  estado.posts.unshift({
+    id: "p" + Date.now(), autor: eu.username, texto, midia: midiaPendente,
+    ts: Date.now(), curtidas: 0, curtidoPor: [], comentarios: [],
+    repostDe: null, compartilhamentos: 0
+  });
+  try {
+    await salvarEstado();
+  } catch (e) {
+    estado.posts.shift();
+    toast("Espaço do cofre cheio. Publique sem mídia ou apague dados do navegador.");
+    return;
+  }
+  $("texto-post").value = "";
+  midiaPendente = null;
+  mostrarPrevia();
+  renderizarFeed();
+  renderizarTendencias();
+  toast("Publicado 🎭");
+}
+
+/* ---------- ligações ---------- */
+$("aba-cadastro").onclick = () => {
+  $("aba-cadastro").classList.add("ativa"); $("aba-entrar").classList.remove("ativa");
+  $("form-cadastro").classList.remove("oculto"); $("form-entrar").classList.add("oculto");
+};
+$("aba-entrar").onclick = () => {
+  $("aba-entrar").classList.add("ativa"); $("aba-cadastro").classList.remove("ativa");
+  $("form-entrar").classList.remove("oculto"); $("form-cadastro").classList.add("oculto");
+};
+$("btn-cadastrar").onclick = cadastrar;
+$("btn-entrar").onclick = entrar;
+$("btn-publicar").onclick = publicar;
+$("btn-foto").onclick = () => $("arquivo-foto").click();
+$("btn-video").onclick = () => $("arquivo-video").click();
+$("arquivo-foto").onchange = e => arquivoParaMidia(e.target.files[0], "imagem");
+$("arquivo-video").onchange = e => arquivoParaMidia(e.target.files[0], "video");
+$("btn-audio").onclick = alternarGravacao;
+$("btn-sair").onclick = sair;
+$("btn-sair-mobile").onclick = sair;
+$("avatar-topo").onclick = () => navegar("perfil");
+document.querySelectorAll("[data-nav]").forEach(b => b.onclick = () => navegar(b.dataset.nav));
+$("busca").addEventListener("input", e => { navegar("feed"); renderizarFeed(e.target.value.trim()); });
+
+(async () => {
+  await carregarEstado();
+  montarCategorias();
+  montarPersonagens();
+})();
+</script>
+</body>
+</html>
