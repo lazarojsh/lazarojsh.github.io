@@ -57,3 +57,14 @@ que muda a cada conversa.
 
 Publicado via GitHub Pages em:
 **https://lazarojsh.github.io/tradutor/**
+
+## Conversas salvas
+
+Contatos e histórico ficam salvos **neste aparelho** (localStorage):
+depois da primeira conversa, basta tocar nela na tela inicial para
+continuar, sem convidar de novo. A identidade anônima também é
+persistente, para o contato reconhecer você. A tela inicial mostra
+quem está online e mensagens não lidas enquanto a Ponte está aberta.
+Apagar uma conversa apaga o histórico dela. Para trocar mensagens
+novas, os dois precisam estar com a Ponte aberta ao mesmo tempo —
+não há servidor guardando mensagens offline.
