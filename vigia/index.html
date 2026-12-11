@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>VIGIA — Monitor das Minhas Câmeras no Wi-Fi</title>
+<meta name="description" content="VIGIA é o monitor das suas câmeras IP no Wi-Fi: cadastre suas câmeras, veja todas ao vivo em grade, em tela cheia, no celular ou computador. Para câmeras suas, na sua rede.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://lazarojsh.github.io/vigia/">
+<meta name="theme-color" content="#0a0f14">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  :root { --fundo:#0a0f14; --painel:rgba(255,255,255,.05); --borda:rgba(52,211,153,.25);
+          --texto:#e8f5ee; --muted:#93a89c; --verde:#34d399; --vermelho:#f87171; }
+  body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:radial-gradient(800px 450px at 15% -5%,rgba(52,211,153,.13),transparent 60%),var(--fundo);
+    color:var(--texto); min-height:100vh; }
+  .wrap { max-width:1180px; margin:0 auto; padding:0 14px 60px; }
+  header { text-align:center; padding:34px 0 8px; }
+  .logo { font-size:clamp(38px,9vw,60px); font-weight:900; letter-spacing:6px;
+    background:linear-gradient(90deg,var(--verde),#22d3ee); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .slogan { color:var(--muted); margin-top:8px; line-height:1.55; font-size:15.5px; }
+  .painel { background:var(--painel); border:1px solid var(--borda); border-radius:18px; padding:20px; margin-top:22px; }
+  .painel h2 { font-size:18px; margin-bottom:6px; }
+  .painel p, .painel li { color:var(--muted); font-size:14.5px; line-height:1.65; }
+  .painel li { margin-left:18px; margin-bottom:5px; }
+  .painel b { color:var(--texto); }
+  label.rotulo { display:block; color:var(--muted); font-size:13px; margin:14px 0 6px; }
+  .campo { width:100%; background:rgba(255,255,255,.07); color:var(--texto); border:1px solid var(--borda);
+    border-radius:12px; padding:13px 14px; font-size:15.5px; outline:none; font-family:inherit; }
+  .linha-form { display:grid; grid-template-columns:1fr; gap:0; }
+  @media (min-width:760px){ .linha-form{ grid-template-columns:1fr 2fr; gap:14px; } }
+  .btn { width:100%; margin-top:18px; background:linear-gradient(90deg,#059669,#0891b2); color:#fff; border:none;
+    font-size:16.5px; font-weight:700; border-radius:999px; padding:15px; cursor:pointer; font-family:inherit; }
+  .grade { display:grid; grid-template-columns:1fr; gap:14px; margin-top:22px; }
+  @media (min-width:700px){ .grade{ grid-template-columns:1fr 1fr; } }
+  @media (min-width:1024px){ .grade{ grid-template-columns:1fr 1fr 1fr; } }
+  .camera { background:#000; border:1px solid var(--borda); border-radius:16px; overflow:hidden; position:relative; }
+  .camera .tela { aspect-ratio:16/9; background:#05080a; display:flex; align-items:center; justify-content:center; }
+  .camera img { width:100%; height:100%; object-fit:cover; display:block; }
+  .camera .sem-sinal { color:var(--muted); text-align:center; font-size:14px; line-height:1.6; padding:20px; }
+  .camera .barra { display:flex; align-items:center; gap:10px; padding:11px 14px; background:rgba(255,255,255,.04); }
+  .camera .nome { font-weight:700; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .status { font-size:12px; color:var(--muted); display:inline-flex; align-items:center; gap:6px; }
+  .ponto { width:9px; height:9px; border-radius:50%; background:var(--vermelho); }
+  .ponto.on { background:var(--verde); animation:pulso 1.6s infinite; }
+  @keyframes pulso { 50%{opacity:.35} }
+  .btn-mini { background:rgba(255,255,255,.08); border:1px solid var(--borda); color:var(--texto);
+    border-radius:999px; padding:7px 13px; font-size:13px; cursor:pointer; font-family:inherit; }
+  .vazio { text-align:center; color:var(--muted); padding:44px 20px; line-height:1.7; }
+  code { font-family:ui-monospace,Menlo,monospace; font-size:13px; background:rgba(0,0,0,.4);
+    padding:2px 7px; border-radius:6px; word-break:break-all; }
+  .aviso { background:rgba(248,113,113,.09); border:1px solid rgba(248,113,113,.35); border-radius:14px;
+    padding:13px 16px; font-size:14px; line-height:1.6; color:#f6d5d5; margin-top:22px; }
+  #toast { position:fixed; left:50%; bottom:30px; transform:translateX(-50%); background:#12241c; color:var(--texto);
+    border:1px solid var(--borda); padding:12px 20px; border-radius:999px; font-size:14px; z-index:60; white-space:nowrap; }
+  .oculto { display:none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">VIGIA</div>
+    <p class="slogan">Monitor das <b>suas</b> câmeras no Wi-Fi.<br>
+    Conectou na sua rede, cadastrou suas câmeras, vê todas ao vivo — no celular ou no computador.</p>
+  </header>
+
+  <section class="painel">
+    <h2>➕ Adicionar minha câmera</h2>
+    <p>Informe o endereço de vídeo da <b>sua</b> câmera na rede local (foto instantânea ou MJPEG). Exemplos comuns:
+    <code>http://192.168.1.50/snapshot.jpg</code> · <code>http://192.168.1.50:8080/video</code> ·
+    <code>http://192.168.1.50/cgi-bin/snapshot.cgi</code></p>
+    <div class="linha-form">
+      <div>
+        <label class="rotulo">Nome da câmera</label>
+        <input class="campo" id="nome" placeholder="Ex.: Portão, Sala, Garagem">
+      </div>
+      <div>
+        <label class="rotulo">Endereço de vídeo (URL na sua rede)</label>
+        <input class="campo" id="url" placeholder="http://192.168.1.50/snapshot.jpg">
+      </div>
+    </div>
+    <button class="btn" id="btn-adicionar">Adicionar e assistir</button>
+    <p style="margin-top:14px">Não sabe o endereço das suas câmeras? Rode o programa <b>descobrir_cameras.py</b> que acompanha este projeto no GitHub: conectado no seu Wi-Fi, ele encontra as câmeras da sua rede que se anunciam pelo protocolo ONVIF e mostra os endereços delas.</p>
+  </section>
+
+  <section id="grade" class="grade"></section>
+  <div id="vazio" class="vazio">📷 Nenhuma câmera cadastrada ainda.<br>Adicione a primeira acima para começar a vigiar.</div>
+
+  <section class="painel">
+    <h2>🔎 Como descobrir minhas câmeras no Wi-Fi</h2>
+    <ul>
+      <li>Baixe o <b>descobrir_cameras.py</b> do repositório e rode no computador conectado no <b>seu</b> Wi-Fi: <code>python3 descobrir_cameras.py</code></li>
+      <li>Ele pergunta à rede, pelo protocolo oficial <b>ONVIF</b>, quais câmeras estão presentes — só responde quem se anuncia.</li>
+      <li>Com o IP descoberto, monte o endereço de vídeo e cadastre aqui, ou abra o fluxo RTSP no VLC usando <b>seu usuário e sua senha</b> da câmera.</li>
+      <li>Endereços RTSP comuns das suas câmeras: <code>rtsp://usuario:senha@IP:554/onvif1</code> (Intelbras/Dahua), <code>rtsp://usuario:senha@IP:554/Streaming/Channels/101</code> (Hikvision), <code>rtsp://usuario:senha@IP:554/cam/realmonitor?channel=1&amp;subtype=0</code> (Dahua).</li>
+    </ul>
+  </section>
+
+  <div class="aviso">⚠️ <b>Uso responsável:</b> o VIGIA é para câmeras <b>suas</b> ou que você tem autorização para assistir. Ele não quebra senhas, não testa senhas padrão e não invade rede de ninguém. Acessar câmera alheia sem autorização é crime (Lei 12.737/2012 e LGPD). Se a página estiver em HTTPS e sua câmera for HTTP local, o navegador pode bloquear o vídeo por segurança — nesse caso, abra este arquivo localmente ou use o programa em Python.</div>
+</div>
+<div id="toast" class="oculto"></div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const escapar = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const CHAVE = "vigia_cameras_v1";
+let cameras = [];
+try { cameras = JSON.parse(localStorage.getItem(CHAVE) || "[]"); } catch (e) { cameras = []; }
+
+function salvar() { localStorage.setItem(CHAVE, JSON.stringify(cameras)); }
+
+function cartaoCamera(cam, indice) {
+  const div = document.createElement("div");
+  div.className = "camera";
+  const ehMjpeg = /video|mjpeg|stream/i.test(cam.url);
+  div.innerHTML = `
+    <div class="tela">
+      <img alt="Vídeo da câmera ${escapar(cam.nome)}">
+      <div class="sem-sinal oculto">📡 Sem sinal<br><small>Confira se você está no mesmo Wi-Fi da câmera<br>e se o endereço está certo.</small></div>
+    </div>
+    <div class="barra">
+      <span class="status"><span class="ponto"></span><span class="status-txt">conectando…</span></span>
+      <span class="nome">${escapar(cam.nome)}</span>
+      <button class="btn-mini" data-acao="tela-cheia">⛶</button>
+      <button class="btn-mini" data-acao="remover">✕</button>
+    </div>`;
+  const img = div.querySelector("img");
+  const semSinal = div.querySelector(".sem-sinal");
+  const ponto = div.querySelector(".ponto");
+  const statusTxt = div.querySelector(".status-txt");
+  let timer = null, falhas = 0;
+
+  function carregar() {
+    const separador = cam.url.includes("?") ? "&" : "?";
+    img.src = ehMjpeg ? cam.url : cam.url + separador + "t=" + Date.now();
+  }
+  img.onload = () => {
+    falhas = 0;
+    img.classList.remove("oculto");
+    semSinal.classList.add("oculto");
+    ponto.classList.add("on");
+    statusTxt.textContent = "ao vivo";
+    if (!ehMjpeg) timer = setTimeout(carregar, 1000);
+  };
+  img.onerror = () => {
+    falhas++;
+    ponto.classList.remove("on");
+    statusTxt.textContent = "sem sinal";
+    if (falhas >= 2) { img.classList.add("oculto"); semSinal.classList.remove("oculto"); }
+    timer = setTimeout(carregar, 4000);
+  };
+  carregar();
+
+  div.querySelector('[data-acao="tela-cheia"]').onclick = () => {
+    if (div.requestFullscreen) div.requestFullscreen();
+  };
+  div.querySelector('[data-acao="remover"]').onclick = () => {
+    clearTimeout(timer);
+    cameras.splice(indice, 1);
+    salvar(); renderizar();
+    toast("Câmera removida.");
+  };
+  return div;
+}
+
+function renderizar() {
+  const grade = $("grade");
+  grade.innerHTML = "";
+  cameras.forEach((cam, i) => grade.appendChild(cartaoCamera(cam, i)));
+  $("vazio").classList.toggle("oculto", cameras.length > 0);
+}
+
+let timerToast = null;
+function toast(texto) {
+  const t = $("toast");
+  t.textContent = texto;
+  t.classList.remove("oculto");
+  clearTimeout(timerToast);
+  timerToast = setTimeout(() => t.classList.add("oculto"), 3400);
+}
+
+$("btn-adicionar").onclick = () => {
+  const nome = $("nome").value.trim() || "Câmera " + (cameras.length + 1);
+  const url = $("url").value.trim();
+  if (!/^https?:\/\//i.test(url)) { toast("Informe o endereço completo, começando com http://"); return; }
+  cameras.push({nome, url});
+  salvar(); renderizar();
+  $("nome").value = ""; $("url").value = "";
+  toast("Câmera adicionada 📷");
+};
+renderizar();
+</script>
+</body>
+</html>
