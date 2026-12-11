@@ -169,6 +169,14 @@
   }
   .folha .btn-principal { margin-top: 14px; }
   .btn-fechar { background: none; color: var(--muted); font-size: 15px; padding: 12px; width: 100%; }
+  #modal-notif {
+    position: fixed; inset: 0; background: rgba(0,0,0,.7); display: flex;
+    align-items: center; justify-content: center; z-index: 90; padding: 18px;
+  }
+  #modal-notif .folha { border-radius: 22px; max-width: 430px; }
+  #modal-notif .sino { font-size: 56px; }
+  #modal-notif ul { text-align: left; color: var(--muted); font-size: 14.5px; line-height: 1.65; margin: 14px 0 4px 20px; }
+  #modal-notif ul b { color: var(--texto); }
   /* ---------- Login sigiloso ---------- */
   #login {
     position: fixed; inset: 0; z-index: 80; overflow-y: auto;
@@ -337,6 +345,24 @@
     <div class="link-caixa" id="link-convite"></div>
     <button class="btn-principal" id="btn-compartilhar">Compartilhar convite</button>
     <button class="btn-fechar" id="btn-fechar-modal">Fechar</button>
+  </div>
+</div>
+
+<!-- ================= PERMISSÃO DE NOTIFICAÇÃO ================= -->
+<div id="modal-notif" class="oculto">
+  <div class="folha">
+    <div class="sino">🔔</div>
+    <h2>Receber notificações no celular?</h2>
+    <p>Aceite para ser avisado quando a outra pessoa mandar mensagem, mesmo com a Mysteria em segundo plano.</p>
+    <ul>
+      <li>🔔 <b>Aviso na tela</b> do celular, com a mensagem já traduzida</li>
+      <li>🔊 <b>Som e vibração</b> a cada mensagem nova</li>
+      <li>👆 Tocar no aviso <b>abre a conversa</b> direto</li>
+      <li>🔒 Sem e-mail, sem telefone: a permissão é só do navegador</li>
+    </ul>
+    <p id="notif-ios" class="oculto" style="margin-top:10px">No iPhone, primeiro toque em <b>Compartilhar → Adicionar à Tela de Início</b> e abra a Mysteria pelo ícone. Depois a permissão aparece aqui.</p>
+    <button class="btn-principal" id="btn-aceitar-notif">Aceitar e ativar notificações</button>
+    <button class="btn-fechar" id="btn-depois-notif">Agora não</button>
   </div>
 </div>
 
@@ -849,6 +875,50 @@ function atualizarTituloAba() {
 }
 document.addEventListener("visibilitychange", atualizarTituloAba);
 
+/* tela de permissão: a pessoa aceita para receber no celular */
+function talvezPedirPermissaoNotificacao() {
+  if (!("Notification" in window)) {
+    const ehIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+    if (ehIOS && estado.notifConsentimento !== "depois") {
+      $("notif-ios").classList.remove("oculto");
+      $("btn-aceitar-notif").classList.add("oculto");
+      $("modal-notif").classList.remove("oculto");
+    }
+    return;
+  }
+  if (Notification.permission !== "default") return;
+  if (estado.notifConsentimento === "aceitou") return;
+  if (estado.notifConsentimento === "depois" &&
+      Date.now() - (estado.notifConsentimentoTs || 0) < 3 * 24 * 3600 * 1000) return;
+  $("modal-notif").classList.remove("oculto");
+}
+async function aceitarPermissaoNotificacao() {
+  $("modal-notif").classList.add("oculto");
+  if (!("Notification" in window)) return;
+  const permissao = await Notification.requestPermission();
+  if (permissao === "granted") {
+    estado.notificacoes = true;
+    estado.notifConsentimento = "aceitou";
+    persistirEstado();
+    atualizarBotaoNotificacoes();
+    tocarAviso();
+    mostrarNotificacao("🔮 Mysteria", "Permissão aceita! Você será avisado quando chegar mensagem.", null);
+    toast("Notificações ativadas 🔔");
+  } else {
+    estado.notifConsentimento = "depois";
+    estado.notifConsentimentoTs = Date.now();
+    persistirEstado();
+    atualizarBotaoNotificacoes();
+    toast("Permissão não concedida. Você pode ativar depois no botão 🔔.");
+  }
+}
+function adiarPermissaoNotificacao() {
+  $("modal-notif").classList.add("oculto");
+  estado.notifConsentimento = "depois";
+  estado.notifConsentimentoTs = Date.now();
+  persistirEstado();
+}
+
 /* ================= lobby: presença e mensagens das salvas ================= */
 function pararLobby() {
   clearInterval(timerLobby);
@@ -1230,7 +1300,7 @@ function ajustarEntrada() {
 
 /* ================= início: primeiro o login sigiloso ================= */
 function iniciarApp() {
-  prepararNotificacoes();
+  prepararNotificacoes().then(() => setTimeout(talvezPedirPermissaoNotificacao, 900));
   montarIdiomas();
   mostrarIdentidade();
   montarMicrofone();
@@ -1264,6 +1334,8 @@ $("btn-recuperar-conta").onclick = recuperarContaMysteria;
 if (localStorage.getItem("mysteria_conta_v1")) $("aba-entrar-conta").click();
 
 $("btn-notificacoes").onclick = alternarNotificacoes;
+$("btn-aceitar-notif").onclick = aceitarPermissaoNotificacao;
+$("btn-depois-notif").onclick = adiarPermissaoNotificacao;
 $("btn-trocar").onclick = () => {
   if (confirm("Trancar a Mysteria? Para voltar, só com sua frase-senha.")) location.reload();
 };
