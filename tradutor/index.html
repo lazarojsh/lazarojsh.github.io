@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0b141a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Ponte — Chat Tradutor Anônimo</title>
+<meta name="description" content="Converse com qualquer pessoa, em qualquer idioma, sem revelar quem você é. Você digita no seu idioma, a outra pessoa recebe no idioma dela.">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --fundo: #0b141a; --painel: #1f2c34; --painel2: #2a3942;
+    --texto: #e9edef; --muted: #8696a0; --verde: #00a884; --verde2: #005c4b;
+    --bolha-eu: #005c4b; --bolha-outro: #1f2c34; --borda: #2a3942;
+  }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--fundo); color: var(--texto);
+    display: flex; flex-direction: column; height: 100dvh; overflow: hidden;
+  }
+  button { font-family: inherit; cursor: pointer; border: none; }
+  input, select { font-family: inherit; }
+  .oculto { display: none !important; }
+
+  /* ---------- Tela inicial ---------- */
+  #inicio { flex: 1; overflow-y: auto; padding: 28px 20px 40px; max-width: 520px; width: 100%; margin: 0 auto; }
+  .logo { text-align: center; margin-bottom: 8px; }
+  .logo .icone { font-size: 56px; line-height: 1; }
+  .logo h1 { font-size: 34px; letter-spacing: .5px; margin-top: 6px; }
+  .logo h1 span { color: var(--verde); }
+  .logo p { color: var(--muted); margin-top: 6px; font-size: 15px; line-height: 1.45; }
+  .cartao { background: var(--painel); border-radius: 16px; padding: 18px; margin-top: 18px; }
+  .cartao h2 { font-size: 16px; margin-bottom: 12px; }
+  .linha { display: flex; align-items: center; gap: 12px; }
+  .avatar {
+    width: 52px; height: 52px; border-radius: 50%; flex: none;
+    display: flex; align-items: center; justify-content: center; font-size: 26px;
+  }
+  .apelido { font-size: 18px; font-weight: 600; }
+  .sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .btn-trocar { margin-left: auto; background: var(--painel2); color: var(--texto); border-radius: 999px; padding: 8px 14px; font-size: 13px; }
+  label.rotulo { display: block; color: var(--muted); font-size: 13px; margin: 16px 0 6px; }
+  select, .campo {
+    width: 100%; background: var(--painel2); color: var(--texto); border: 1px solid var(--borda);
+    border-radius: 12px; padding: 13px 14px; font-size: 16px; outline: none;
+  }
+  .btn-principal {
+    width: 100%; background: var(--verde); color: #fff; font-size: 17px; font-weight: 600;
+    border-radius: 999px; padding: 15px; margin-top: 20px;
+  }
+  .btn-principal:active { filter: brightness(1.15); }
+  .ou { text-align: center; color: var(--muted); margin: 18px 0 4px; font-size: 13px; }
+  .entrar-linha { display: flex; gap: 10px; margin-top: 10px; }
+  .entrar-linha .campo { text-transform: uppercase; letter-spacing: 3px; text-align: center; font-weight: 700; }
+  .btn-entrar { background: var(--painel2); color: var(--texto); border-radius: 12px; padding: 0 22px; font-size: 16px; font-weight: 600; }
+  .como { margin-top: 22px; color: var(--muted); font-size: 14px; line-height: 1.6; }
+  .como b { color: var(--texto); }
+  .como li { margin-left: 18px; margin-bottom: 6px; }
+  .aviso {
+    margin-top: 16px; background: rgba(0,168,132,.12); border: 1px solid rgba(0,168,132,.35);
+    border-radius: 12px; padding: 12px 14px; font-size: 13px; line-height: 1.55; color: #c8e6dd;
+  }
+
+  /* ---------- Chat ---------- */
+  #chat { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  header {
+    background: var(--painel); padding: 10px 14px; display: flex; align-items: center; gap: 12px;
+    padding-top: calc(10px + env(safe-area-inset-top));
+  }
+  header .avatar { width: 42px; height: 42px; font-size: 21px; }
+  .cab-info { flex: 1; min-width: 0; }
+  .cab-titulo { font-weight: 600; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cab-status { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cab-status .on { color: var(--verde); }
+  .btn-icone {
+    background: var(--painel2); color: var(--texto); width: 42px; height: 42px; border-radius: 50%;
+    font-size: 19px; display: flex; align-items: center; justify-content: center; flex: none;
+  }
+  #mensagens {
+    flex: 1; overflow-y: auto; padding: 16px 12px 8px;
+    background:
+      radial-gradient(circle at 15% 20%, rgba(0,168,132,.06), transparent 40%),
+      radial-gradient(circle at 85% 80%, rgba(0,168,132,.05), transparent 40%),
+      var(--fundo);
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .sistema {
+    align-self: center; background: var(--painel); color: var(--muted); font-size: 12.5px;
+    border-radius: 10px; padding: 7px 12px; text-align: center; max-width: 92%; line-height: 1.45;
+  }
+  .msg { max-width: 82%; padding: 8px 11px 6px; border-radius: 12px; position: relative; word-wrap: break-word; }
+  .msg.eu { align-self: flex-end; background: var(--bolha-eu); border-bottom-right-radius: 4px; }
+  .msg.outro { align-self: flex-start; background: var(--bolha-outro); border-bottom-left-radius: 4px; }
+  .msg .quem { font-size: 12.5px; font-weight: 700; margin-bottom: 3px; }
+  .msg .texto { font-size: 16px; line-height: 1.42; white-space: pre-wrap; }
+  .msg .original { font-size: 13px; color: var(--muted); margin-top: 5px; padding-top: 5px; border-top: 1px solid rgba(255,255,255,.08); line-height: 1.4; }
+  .msg .rodape { display: flex; align-items: center; gap: 8px; justify-content: flex-end; margin-top: 4px; }
+  .msg .hora { font-size: 11px; color: rgba(233,237,239,.55); }
+  .msg .ouvir { background: none; color: rgba(233,237,239,.75); font-size: 14px; padding: 2px; }
+  .msg .traduzindo { font-size: 13px; color: var(--muted); font-style: italic; }
+  #digitando { padding: 4px 16px; color: var(--verde); font-size: 13px; min-height: 22px; }
+  #frases { display: flex; gap: 8px; padding: 6px 12px; overflow-x: auto; scrollbar-width: none; }
+  #frases::-webkit-scrollbar { display: none; }
+  .frase {
+    flex: none; background: var(--painel); color: var(--texto); border: 1px solid var(--borda);
+    border-radius: 999px; padding: 8px 14px; font-size: 14px;
+  }
+  #composer {
+    display: flex; gap: 8px; align-items: flex-end; padding: 8px 10px;
+    padding-bottom: calc(10px + env(safe-area-inset-bottom));
+  }
+  #entrada {
+    flex: 1; background: var(--painel); color: var(--texto); border: none; border-radius: 24px;
+    padding: 13px 16px; font-size: 16px; outline: none; resize: none; max-height: 120px; line-height: 1.35;
+  }
+  .btn-redondo {
+    width: 48px; height: 48px; border-radius: 50%; flex: none; font-size: 20px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #btn-mic { background: var(--painel); color: var(--texto); }
+  #btn-mic.gravando { background: #d32f2f; color: #fff; animation: pulso 1s infinite; }
+  @keyframes pulso { 50% { transform: scale(1.08); } }
+  #btn-enviar { background: var(--verde); color: #fff; }
+
+  /* ---------- Modal convite ---------- */
+  #modal {
+    position: fixed; inset: 0; background: rgba(0,0,0,.65); display: flex;
+    align-items: flex-end; justify-content: center; z-index: 50;
+  }
+  .folha {
+    background: var(--painel); width: 100%; max-width: 520px; border-radius: 20px 20px 0 0;
+    padding: 22px 20px calc(22px + env(safe-area-inset-bottom)); text-align: center;
+  }
+  .folha h2 { font-size: 19px; margin-bottom: 6px; }
+  .folha p { color: var(--muted); font-size: 14px; line-height: 1.5; }
+  .folha img.qr { width: 210px; height: 210px; border-radius: 14px; margin: 16px auto 6px; background: #fff; padding: 8px; }
+  .codigo { font-size: 26px; font-weight: 800; letter-spacing: 6px; margin: 8px 0 2px; }
+  .link-caixa {
+    background: var(--painel2); border-radius: 12px; padding: 12px; font-size: 13px; color: var(--muted);
+    word-break: break-all; margin-top: 12px; text-align: left;
+  }
+  .folha .btn-principal { margin-top: 14px; }
+  .btn-fechar { background: none; color: var(--muted); font-size: 15px; padding: 12px; width: 100%; }
+  #toast {
+    position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%);
+    background: #233138; color: var(--texto); padding: 11px 18px; border-radius: 999px;
+    font-size: 14px; z-index: 60; box-shadow: 0 6px 24px rgba(0,0,0,.45); white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= TELA INICIAL ================= -->
+<main id="inicio">
+  <div class="logo">
+    <div class="icone">🌉</div>
+    <h1>Pon<span>te</span></h1>
+    <p>Chat tradutor anônimo. Você digita no seu idioma,<br>a outra pessoa recebe no idioma dela. E vice-versa.</p>
+  </div>
+
+  <section class="cartao">
+    <h2>Sua identidade anônima</h2>
+    <div class="linha">
+      <div class="avatar" id="meu-avatar">🦊</div>
+      <div>
+        <div class="apelido" id="meu-apelido">—</div>
+        <div class="sub">Ninguém sabe quem você é. Nem você sabe quem é a outra pessoa.</div>
+      </div>
+      <button class="btn-trocar" id="btn-trocar">Trocar</button>
+    </div>
+
+    <label class="rotulo" for="meu-idioma">Meu idioma</label>
+    <select id="meu-idioma"></select>
+
+    <button class="btn-principal" id="btn-criar">Criar conversa e convidar</button>
+
+    <div class="ou">— ou entre com um código —</div>
+    <div class="entrar-linha">
+      <input class="campo" id="campo-codigo" maxlength="6" placeholder="CÓDIGO" autocomplete="off">
+      <button class="btn-entrar" id="btn-entrar">Entrar</button>
+    </div>
+  </section>
+
+  <section class="como">
+    <b>Como funciona</b>
+    <ul>
+      <li>Você cria a conversa e manda o <b>link de convite</b> (ou o QR Code) para a pessoa.</li>
+      <li>Cada um escolhe o <b>próprio idioma</b>. As mensagens são traduzidas na hora, nos dois sentidos.</li>
+      <li>Sem cadastro, sem nome, sem foto, sem número. Só um apelido sorteado.</li>
+      <li>As mensagens <b>não ficam salvas</b>: fechou a página, a conversa some.</li>
+      <li>Dá para conversar em grupo: quem tiver o link, entra.</li>
+      <li>Toque no 🔊 de uma mensagem para ouvir a tradução em voz alta. No microfone, você fala e vira texto.</li>
+    </ul>
+    <div class="aviso">🔒 <b>Privacidade:</b> quem tiver o link da conversa consegue entrar, então compartilhe só com quem você quer conversar. Não envie dados pessoais, senhas ou documentos — o anonimato protege você, mas só se você não se revelar.</div>
+  </section>
+</main>
+
+<!-- ================= CHAT ================= -->
+<section id="chat" class="oculto">
+  <header>
+    <div class="avatar" id="cab-avatar">🌉</div>
+    <div class="cab-info">
+      <div class="cab-titulo" id="cab-titulo">Conversa anônima</div>
+      <div class="cab-status" id="cab-status">conectando…</div>
+    </div>
+    <button class="btn-icone" id="btn-convite" title="Convidar">🔗</button>
+    <button class="btn-icone" id="btn-sair" title="Sair">✕</button>
+  </header>
+
+  <div id="mensagens"></div>
+  <div id="digitando"></div>
+  <div id="frases"></div>
+
+  <div id="composer">
+    <button class="btn-redondo oculto" id="btn-mic" title="Falar">🎤</button>
+    <textarea id="entrada" rows="1" placeholder="Digite no seu idioma…"></textarea>
+    <button class="btn-redondo" id="btn-enviar" title="Enviar">➤</button>
+  </div>
+</section>
+
+<!-- ================= MODAL CONVITE ================= -->
+<div id="modal" class="oculto">
+  <div class="folha">
+    <h2>Convidar para conversar</h2>
+    <p>Mande o link ou mostre o QR Code. A pessoa entra direto, sem cadastro, e escolhe o idioma dela.</p>
+    <img class="qr" id="qr" alt="QR Code do convite">
+    <div class="codigo" id="codigo-sala">------</div>
+    <p>código da conversa</p>
+    <div class="link-caixa" id="link-convite"></div>
+    <button class="btn-principal" id="btn-compartilhar">Compartilhar convite</button>
+    <button class="btn-fechar" id="btn-fechar-modal">Fechar</button>
+  </div>
+</div>
+
+<div id="toast" class="oculto"></div>
+
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>
+"use strict";
+/* ============================================================
+   PONTE — Chat tradutor anônimo
+   - Sem servidor próprio: mensagens via broker MQTT público (WebSocket)
+   - Tradução gratuita no aparelho de quem recebe
+   - Nada é armazenado: histórico vive só na memória da página
+   ============================================================ */
+
+const IDIOMAS = [
+  ["pt","🇧🇷 Português"],["en","🇺🇸 English"],["es","🇪🇸 Español"],["fr","🇫🇷 Français"],
+  ["de","🇩🇪 Deutsch"],["it","🇮🇹 Italiano"],["ja","🇯🇵 日本語"],["ko","🇰🇷 한국어"],
+  ["zh-CN","🇨🇳 中文"],["ru","🇷🇺 Русский"],["ar","🇸🇦 العربية"],["hi","🇮🇳 हिन्दी"],
+  ["nl","🇳🇱 Nederlands"],["pl","🇵🇱 Polski"],["tr","🇹🇷 Türkçe"],["sv","🇸🇪 Svenska"],
+  ["da","🇩🇰 Dansk"],["no","🇳🇴 Norsk"],["fi","🇫🇮 Suomi"],["el","🇬🇷 Ελληνικά"],
+  ["he","🇮🇱 עברית"],["id","🇮🇩 Bahasa Indonesia"],["vi","🇻🇳 Tiếng Việt"],["th","🇹🇭 ไทย"],
+  ["uk","🇺🇦 Українська"],["cs","🇨🇿 Čeština"],["ro","🇷🇴 Română"],["hu","🇭🇺 Magyar"],
+  ["fa","🇮🇷 فارسی"],["ur","🇵🇰 اردو"],["bn","🇧🇩 বাংলা"],["sw","🇰🇪 Kiswahili"],
+  ["fil","🇵🇭 Filipino"],["ms","🇲🇾 Bahasa Melayu"]
+];
+const FRASES = ["Olá! 👋","Tudo bem?","Obrigado(a)! 🙏","Não entendi, pode repetir?","Um momento, por favor.","Que legal! 😄","Tchau! 👋"];
+const ANIMAIS = [["🦊","Raposa"],["🦉","Coruja"],["🐺","Lobo"],["🐯","Tigre"],["🦁","Leão"],["🐼","Panda"],["🦅","Águia"],["🐬","Golfinho"],["🦋","Borboleta"],["🐢","Tartaruga"],["🦜","Papagaio"],["🐙","Polvo"]];
+const CORES = [["Azul","#1d6fb8"],["Verde","#0e8a5f"],["Roxo","#7b4bb7"],["Laranja","#d97a16"],["Rosa","#c94f7c"],["Turquesa","#0e8a8a"],["Vermelho","#c0392b"],["Dourado","#b8860b"]];
+const BROKERS = ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt"];
+
+const $ = id => document.getElementById(id);
+const escapar = s => s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const aleatorio = arr => arr[Math.floor(Math.random() * arr.length)];
+
+let eu = null;          // {id, apelido, emoji, cor, idioma}
+let sala = null;
+let cliente = null;
+let brokerIdx = 0;
+let pares = new Map();  // id -> {apelido, emoji, cor, idioma, digitando, visto}
+let cacheTraducao = new Map();
+let timerPresenca = null;
+let estouDigitando = false, timerDigitando = null;
+
+/* ---------- identidade anônima ---------- */
+function novaIdentidade() {
+  const [emoji, animal] = aleatorio(ANIMAIS);
+  const [nomeCor, cor] = aleatorio(CORES);
+  const numero = Math.floor(10 + Math.random() * 90);
+  return {
+    id: Math.random().toString(36).slice(2, 10),
+    apelido: `${animal} ${nomeCor} ${numero}`,
+    emoji, cor
+  };
+}
+function mostrarIdentidade() {
+  $("meu-avatar").textContent = eu.emoji;
+  $("meu-avatar").style.background = eu.cor;
+  $("meu-apelido").textContent = eu.apelido;
+}
+
+/* ---------- idiomas ---------- */
+function montarIdiomas() {
+  const sel = $("meu-idioma");
+  sel.innerHTML = IDIOMAS.map(([cod, nome]) => `<option value="${cod}">${nome}</option>`).join("");
+  const nav = (navigator.language || "pt").toLowerCase();
+  const achado = IDIOMAS.find(([cod]) => nav.startsWith(cod.toLowerCase().split("-")[0]));
+  sel.value = achado ? achado[0] : "pt";
+}
+const nomeIdioma = cod => (IDIOMAS.find(([c]) => c === cod) || [cod, cod])[1];
+
+/* ---------- tradução ---------- */
+async function traduzir(texto, de, para) {
+  if (!texto.trim() || de === para) return texto;
+  const chave = de + ">" + para + ":" + texto;
+  if (cacheTraducao.has(chave)) return cacheTraducao.get(chave);
+  let resultado = null;
+  // Motor 1: Google Translate (endpoint gratuito)
+  try {
+    const url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=" +
+      encodeURIComponent(de) + "&tl=" + encodeURIComponent(para) + "&dt=t&q=" + encodeURIComponent(texto);
+    const r = await fetch(url);
+    if (r.ok) {
+      const dados = await r.json();
+      resultado = dados[0].map(parte => parte[0]).join("");
+    }
+  } catch (e) { /* tenta o próximo */ }
+  // Motor 2: MyMemory (gratuito, reserva)
+  if (!resultado) {
+    try {
+      const url = "https://api.mymemory.translated.net/get?q=" + encodeURIComponent(texto) +
+        "&langpair=" + encodeURIComponent(de + "|" + para);
+      const r = await fetch(url);
+      if (r.ok) {
+        const dados = await r.json();
+        const t = dados && dados.responseData && dados.responseData.translatedText;
+        if (t && !/MYMEMORY WARNING/i.test(t)) resultado = t;
+      }
+    } catch (e) { /* sem tradução */ }
+  }
+  resultado = resultado || texto;
+  cacheTraducao.set(chave, resultado);
+  return resultado;
+}
+
+/* ---------- sala ---------- */
+function gerarCodigo() {
+  const letras = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // sem caracteres confusos
+  return Array.from({length: 6}, () => letras[Math.floor(Math.random() * letras.length)]).join("");
+}
+function linkConvite() {
+  return location.origin + location.pathname + "#sala=" + sala;
+}
+function codigoDaUrl() {
+  const m = location.hash.match(/sala=([A-Za-z0-9]{4,10})/);
+  return m ? m[1].toUpperCase() : null;
+}
+
+/* ---------- conexão ---------- */
+function conectar() {
+  const topicoMsg = `ponte/v1/${sala}/msg`;
+  const topicoPres = `ponte/v1/${sala}/presenca`;
+  cliente = mqtt.connect(BROKERS[brokerIdx], {
+    clientId: "ponte_" + eu.id + "_" + Math.random().toString(36).slice(2, 6),
+    clean: true, connectTimeout: 8000, reconnectPeriod: 3000,
+    will: { topic: topicoPres, payload: JSON.stringify({id: eu.id, saiu: true}), qos: 0 }
+  });
+  cliente.on("connect", () => {
+    cliente.subscribe([topicoMsg, topicoPres]);
+    anunciarPresenca();
+    clearInterval(timerPresenca);
+    timerPresenca = setInterval(() => { anunciarPresenca(); limparPares(); }, 5000);
+    atualizarStatus();
+  });
+  cliente.on("message", (topico, payload) => {
+    let dados;
+    try { dados = JSON.parse(payload.toString()); } catch (e) { return; }
+    if (dados.id === eu.id) return;
+    if (topico === topicoPres) receberPresenca(dados);
+    else receberMensagem(dados);
+  });
+  cliente.on("error", () => {
+    if (brokerIdx < BROKERS.length - 1) {
+      brokerIdx++;
+      try { cliente.end(true); } catch (e) {}
+      conectar();
+    }
+  });
+  cliente.on("close", atualizarStatus);
+  cliente.on("offline", atualizarStatus);
+}
+function anunciarPresenca() {
+  if (!cliente || !cliente.connected) return;
+  cliente.publish(`ponte/v1/${sala}/presenca`, JSON.stringify({
+    id: eu.id, apelido: eu.apelido, emoji: eu.emoji, cor: eu.cor,
+    idioma: eu.idioma, digitando: estouDigitando
+  }));
+}
+function receberPresenca(d) {
+  if (d.saiu) {
+    const p = pares.get(d.id);
+    if (p) { pares.delete(d.id); sistema(`${p.emoji} ${p.apelido} saiu da conversa.`); }
+  } else {
+    const novo = !pares.has(d.id);
+    pares.set(d.id, {...d, visto: Date.now()});
+    if (novo) sistema(`${d.emoji} ${d.apelido} entrou · idioma: ${nomeIdioma(d.idioma)}`);
+  }
+  atualizarStatus();
+}
+function limparPares() {
+  const agora = Date.now();
+  for (const [id, p] of pares) if (agora - p.visto > 14000) pares.delete(id);
+  atualizarStatus();
+}
+function atualizarStatus() {
+  const el = $("cab-status");
+  if (!cliente || !cliente.connected) { el.textContent = "conectando…"; return; }
+  const quem = [...pares.values()];
+  if (quem.length === 0) {
+    el.innerHTML = `<span class="on">●</span> só você por aqui · compartilhe o convite 🔗`;
+  } else {
+    const lista = quem.map(p => `${p.emoji} ${p.apelido} (${nomeIdioma(p.idioma).split(" ").slice(1).join(" ")})`).join(", ");
+    el.innerHTML = `<span class="on">●</span> ${quem.length + 1} na conversa · ${escapar(lista)}`;
+  }
+  const digitando = quem.filter(p => p.digitando);
+  $("digitando").textContent = digitando.length
+    ? digitando.map(p => `${p.emoji} ${p.apelido}`).join(", ") + " está digitando…"
+    : "";
+}
+
+/* ---------- mensagens ---------- */
+function rolar() {
+  const m = $("mensagens");
+  m.scrollTop = m.scrollHeight;
+}
+function sistema(texto) {
+  const div = document.createElement("div");
+  div.className = "sistema";
+  div.textContent = texto;
+  $("mensagens").appendChild(div);
+  rolar();
+}
+function hora(ts) {
+  return new Date(ts).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"});
+}
+function bolha({minha, quem, cor, texto, original, ts, idiomaFala}) {
+  const div = document.createElement("div");
+  div.className = "msg " + (minha ? "eu" : "outro");
+  div.innerHTML =
+    (minha ? "" : `<div class="quem" style="color:${cor}">${escapar(quem)}</div>`) +
+    `<div class="texto">${escapar(texto)}</div>` +
+    (original ? `<div class="original">${escapar(original)}</div>` : "") +
+    `<div class="rodape"><button class="ouvir" title="Ouvir">🔊</button><span class="hora">${hora(ts)}</span></div>`;
+  div.querySelector(".ouvir").onclick = () => falar(texto, idiomaFala);
+  $("mensagens").appendChild(div);
+  rolar();
+  return div;
+}
+function enviar(texto) {
+  texto = texto.trim();
+  if (!texto) return;
+  const msg = {
+    id: eu.id, apelido: eu.apelido, emoji: eu.emoji, cor: eu.cor,
+    idioma: eu.idioma, texto, ts: Date.now()
+  };
+  if (cliente && cliente.connected) {
+    cliente.publish(`ponte/v1/${sala}/msg`, JSON.stringify(msg));
+  } else {
+    toast("Sem conexão no momento. Tente de novo em instantes.");
+    return;
+  }
+  bolha({minha: true, texto, ts: msg.ts, idiomaFala: eu.idioma});
+}
+async function receberMensagem(d) {
+  const precisaTraduzir = d.idioma !== eu.idioma;
+  const div = bolha({
+    minha: false, quem: `${d.emoji} ${d.apelido}`, cor: d.cor,
+    texto: precisaTraduzir ? "…" : d.texto, ts: d.ts, idiomaFala: eu.idioma
+  });
+  if (precisaTraduzir) {
+    const traduzido = await traduzir(d.texto, d.idioma, eu.idioma);
+    div.querySelector(".texto").textContent = traduzido;
+    if (traduzido !== d.texto) {
+      const orig = document.createElement("div");
+      orig.className = "original";
+      orig.textContent = d.texto;
+      div.insertBefore(orig, div.querySelector(".rodape"));
+    }
+    div.querySelector(".ouvir").onclick = () => falar(traduzido, eu.idioma);
+    rolar();
+  }
+}
+function falar(texto, idioma) {
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(texto);
+    u.lang = idioma === "pt" ? "pt-BR" : idioma;
+    speechSynthesis.speak(u);
+  } catch (e) { toast("Voz não disponível neste aparelho."); }
+}
+
+/* ---------- entrar / sair ---------- */
+function entrarNaSala(codigo) {
+  sala = codigo;
+  eu.idioma = $("meu-idioma").value;
+  history.replaceState(null, "", "#sala=" + sala);
+  $("inicio").classList.add("oculto");
+  $("chat").classList.remove("oculto");
+  $("cab-avatar").textContent = eu.emoji;
+  $("cab-avatar").style.background = eu.cor;
+  $("cab-titulo").textContent = `Você é ${eu.apelido}`;
+  $("mensagens").innerHTML = "";
+  sistema(`Conversa ${sala} · você entrou como ${eu.emoji} ${eu.apelido} · seu idioma: ${nomeIdioma(eu.idioma)}`);
+  sistema("Digite no seu idioma. A outra pessoa recebe traduzido no idioma dela. 🔗 convida mais gente.");
+  montarFrases();
+  conectar();
+  $("entrada").focus();
+}
+function sair() {
+  if (cliente) {
+    try {
+      cliente.publish(`ponte/v1/${sala}/presenca`, JSON.stringify({id: eu.id, saiu: true}));
+      cliente.end(true);
+    } catch (e) {}
+    cliente = null;
+  }
+  clearInterval(timerPresenca);
+  pares.clear();
+  sala = null;
+  history.replaceState(null, "", location.pathname);
+  $("chat").classList.add("oculto");
+  $("inicio").classList.remove("oculto");
+  eu = {...novaIdentidade(), idioma: eu.idioma}; // nova identidade a cada conversa
+  mostrarIdentidade();
+}
+
+/* ---------- convite ---------- */
+function abrirConvite() {
+  const link = linkConvite();
+  $("codigo-sala").textContent = sala;
+  $("link-convite").textContent = link;
+  $("qr").src = "https://api.qrserver.com/v1/create-qr-code/?size=420x420&margin=8&data=" + encodeURIComponent(link);
+  $("modal").classList.remove("oculto");
+}
+async function compartilhar() {
+  const link = linkConvite();
+  const texto = "Converse comigo de forma anônima, cada um no seu idioma, com tradução automática:";
+  if (navigator.share) {
+    try { await navigator.share({title: "Ponte — Chat Tradutor Anônimo", text: texto, url: link}); return; }
+    catch (e) { if (e.name === "AbortError") return; }
+  }
+  try {
+    await navigator.clipboard.writeText(link);
+    toast("Link de convite copiado! 📋");
+  } catch (e) { toast("Copie o link acima para convidar."); }
+}
+
+/* ---------- frases rápidas e voz ---------- */
+function montarFrases() {
+  $("frases").innerHTML = "";
+  FRASES.forEach(f => {
+    const b = document.createElement("button");
+    b.className = "frase";
+    b.textContent = f;
+    b.onclick = async () => {
+      const noMeuIdioma = eu.idioma === "pt" ? f : await traduzir(f, "pt", eu.idioma);
+      enviar(noMeuIdioma);
+    };
+    $("frases").appendChild(b);
+  });
+}
+function montarMicrofone() {
+  const Reconhecimento = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Reconhecimento) return;
+  const btn = $("btn-mic");
+  btn.classList.remove("oculto");
+  let rec = null;
+  btn.onclick = () => {
+    if (rec) { rec.stop(); return; }
+    rec = new Reconhecimento();
+    rec.lang = eu && eu.idioma === "pt" ? "pt-BR" : (eu ? eu.idioma : "pt-BR");
+    rec.interimResults = false;
+    btn.classList.add("gravando");
+    rec.onresult = e => {
+      const texto = e.results[0][0].transcript;
+      $("entrada").value = ($("entrada").value + " " + texto).trim();
+      ajustarEntrada();
+    };
+    rec.onend = () => { btn.classList.remove("gravando"); rec = null; };
+    rec.onerror = () => { btn.classList.remove("gravando"); rec = null; toast("Não consegui ouvir. Tente de novo."); };
+    rec.start();
+  };
+}
+
+/* ---------- utilidades de tela ---------- */
+let timerToast = null;
+function toast(texto) {
+  const t = $("toast");
+  t.textContent = texto;
+  t.classList.remove("oculto");
+  clearTimeout(timerToast);
+  timerToast = setTimeout(() => t.classList.add("oculto"), 3200);
+}
+function ajustarEntrada() {
+  const e = $("entrada");
+  e.style.height = "auto";
+  e.style.height = Math.min(e.scrollHeight, 120) + "px";
+}
+
+/* ---------- início ---------- */
+eu = novaIdentidade();
+montarIdiomas();
+mostrarIdentidade();
+montarMicrofone();
+
+$("btn-trocar").onclick = () => { eu = novaIdentidade(); mostrarIdentidade(); };
+$("btn-criar").onclick = () => { entrarNaSala(gerarCodigo()); abrirConvite(); };
+$("btn-entrar").onclick = () => {
+  const codigo = $("campo-codigo").value.trim().toUpperCase();
+  if (codigo.length < 4) { toast("Digite o código da conversa."); return; }
+  entrarNaSala(codigo);
+};
+$("campo-codigo").addEventListener("keydown", e => { if (e.key === "Enter") $("btn-entrar").click(); });
+$("btn-convite").onclick = abrirConvite;
+$("btn-compartilhar").onclick = compartilhar;
+$("btn-fechar-modal").onclick = () => $("modal").classList.add("oculto");
+$("modal").addEventListener("click", e => { if (e.target === $("modal")) $("modal").classList.add("oculto"); });
+$("btn-sair").onclick = sair;
+
+$("btn-enviar").onclick = () => {
+  enviar($("entrada").value);
+  $("entrada").value = "";
+  ajustarEntrada();
+  estouDigitando = false; anunciarPresenca();
+  $("entrada").focus();
+};
+$("entrada").addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("btn-enviar").click(); }
+});
+$("entrada").addEventListener("input", () => {
+  ajustarEntrada();
+  if (!estouDigitando) { estouDigitando = true; anunciarPresenca(); }
+  clearTimeout(timerDigitando);
+  timerDigitando = setTimeout(() => { estouDigitando = false; anunciarPresenca(); }, 2500);
+});
+
+/* chegou por link de convite: entra direto */
+const codigoUrl = codigoDaUrl();
+if (codigoUrl) entrarNaSala(codigoUrl);
+</script>
+</body>
+</html>
