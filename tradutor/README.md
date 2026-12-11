@@ -89,3 +89,16 @@ A Mysteria agora abre com uma tela de login:
   criação da primeira conta, e o texto puro é apagado.
 - Limite: perder frase-senha e chave de recuperação = conta perdida.
   A conta vive neste aparelho/navegador.
+
+## Notificações
+
+- Botão **🔔 Ativar notificações** na tela inicial pede a permissão do
+  navegador. Cada pessoa ativa no próprio aparelho.
+- Quando a outra pessoa manda mensagem: **notificação do sistema**
+  (via service worker `sw.js`, tocar abre a conversa certa), **som**,
+  **vibração** e **contador de não lidas no título da aba**.
+- Funciona com a Mysteria aberta, mesmo em segundo plano/minimizada,
+  e nas conversas salvas da tela inicial.
+- Limite honesto: sem servidor próprio não há push com o navegador
+  totalmente fechado; a página precisa estar aberta (pode ficar em
+  segundo plano).

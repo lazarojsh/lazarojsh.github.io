@@ -276,6 +276,8 @@
     <label class="rotulo" for="meu-idioma">Meu idioma</label>
     <select id="meu-idioma"></select>
     <div class="sub" id="status-traducao" style="margin-top:8px">Testando a tradução…</div>
+    <button class="btn-fechar" id="btn-notificacoes" style="text-align:left;padding-left:0">🔔 Ativar notificações</button>
+    <div class="sub">Com as notificações ativadas, quando a outra pessoa mandar mensagem você recebe o aviso do celular, com som e vibração, mesmo com a Mysteria em segundo plano. A outra pessoa também precisa ativar no aparelho dela.</div>
 
     <button class="btn-principal" id="btn-criar">Criar conversa e convidar</button>
 
@@ -700,6 +702,7 @@ function quandoTexto(ts) {
   return d.toLocaleDateString([], {day: "2-digit", month: "2-digit"});
 }
 function renderizarSalvas() {
+  atualizarTituloAba();
   const lista = conversasSalvas();
   $("secao-salvas").classList.toggle("oculto", lista.length === 0);
   const caixa = $("lista-salvas");
@@ -734,6 +737,117 @@ function renderizarSalvas() {
     caixa.appendChild(btn);
   });
 }
+
+/* ================= notificações =================
+   Quando a outra pessoa manda mensagem: aviso do sistema (com a
+   Mysteria aberta, mesmo em segundo plano), som, vibração e
+   contador no título da aba. Sem servidor, não há push com o
+   navegador totalmente fechado. */
+let registroSW = null;
+const ICONE_NOTIF = "data:image/svg+xml," + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">🔮</text></svg>');
+
+async function prepararNotificacoes() {
+  if ("serviceWorker" in navigator) {
+    try {
+      registroSW = await navigator.serviceWorker.register("sw.js");
+      navigator.serviceWorker.addEventListener("message", e => {
+        if (e.data && e.data.tipo === "abrir-sala" && e.data.sala && conta) {
+          entrarNaSala(e.data.sala);
+        }
+      });
+    } catch (e) { /* sem service worker, usa Notification direto */ }
+  }
+  atualizarBotaoNotificacoes();
+  atualizarTituloAba();
+}
+function atualizarBotaoNotificacoes() {
+  const btn = $("btn-notificacoes");
+  if (!("Notification" in window)) {
+    btn.textContent = "🔕 Notificações não suportadas neste navegador";
+    btn.disabled = true;
+    return;
+  }
+  if (Notification.permission === "denied") {
+    btn.textContent = "🔕 Notificações bloqueadas · libere nas configurações do navegador";
+  } else if (Notification.permission === "granted" && estado.notificacoes !== false) {
+    btn.textContent = "🔔 Notificações ativadas · toque para desligar";
+  } else {
+    btn.textContent = "🔔 Ativar notificações";
+  }
+}
+async function alternarNotificacoes() {
+  if (!("Notification" in window)) return;
+  if (Notification.permission === "denied") {
+    toast("Notificações bloqueadas. Libere nas configurações do navegador para este site.");
+    return;
+  }
+  if (Notification.permission === "granted" && estado.notificacoes !== false) {
+    estado.notificacoes = false;
+    persistirEstado();
+    atualizarBotaoNotificacoes();
+    toast("Notificações desligadas.");
+    return;
+  }
+  const permissao = Notification.permission === "granted"
+    ? "granted" : await Notification.requestPermission();
+  if (permissao !== "granted") {
+    atualizarBotaoNotificacoes();
+    toast("Permissão de notificação não concedida.");
+    return;
+  }
+  estado.notificacoes = true;
+  persistirEstado();
+  atualizarBotaoNotificacoes();
+  toast("Notificações ativadas 🔔");
+  mostrarNotificacao("🔮 Mysteria", "Pronto! Você será avisado quando chegar mensagem.", null);
+}
+function tocarAviso() {
+  try { if (navigator.vibrate) navigator.vibrate([80, 40, 80]); } catch (e) {}
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator(), ganho = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(880, ctx.currentTime);
+    osc.frequency.setValueAtTime(1174, ctx.currentTime + 0.12);
+    ganho.gain.setValueAtTime(0.12, ctx.currentTime);
+    ganho.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+    osc.connect(ganho).connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.36);
+  } catch (e) { /* sem som */ }
+}
+async function mostrarNotificacao(titulo, corpo, codigo) {
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+  const opcoes = {
+    body: corpo, icon: ICONE_NOTIF, badge: ICONE_NOTIF,
+    tag: codigo ? "mysteria-" + codigo : "mysteria",
+    renotify: true, vibrate: [80, 40, 80],
+    data: {sala: codigo}
+  };
+  try {
+    if (registroSW) await registroSW.showNotification(titulo, opcoes);
+    else {
+      const n = new Notification(titulo, opcoes);
+      n.onclick = () => { window.focus(); if (codigo && conta) entrarNaSala(codigo); n.close(); };
+    }
+  } catch (e) { /* notificação indisponível */ }
+}
+function notificarMensagem(codigo, dados, textoTraduzido) {
+  atualizarTituloAba();
+  if (estado.notificacoes === false) return;
+  if (sala === codigo && !document.hidden) return; // já está vendo a conversa
+  tocarAviso();
+  const corpo = (textoTraduzido || dados.texto || "Nova mensagem").slice(0, 120);
+  mostrarNotificacao(`🔮 ${dados.emoji} ${dados.apelido}`, corpo, codigo);
+}
+function atualizarTituloAba() {
+  const total = conversasSalvas().reduce((soma, c) => soma + (c.naoLidas || 0), 0);
+  document.title = total > 0
+    ? `(${total}) Mysteria — Chat Tradutor Anônimo`
+    : "Mysteria — Chat Tradutor Anônimo e Oculto";
+}
+document.addEventListener("visibilitychange", atualizarTituloAba);
 
 /* ================= lobby: presença e mensagens das salvas ================= */
 function pararLobby() {
@@ -782,6 +896,7 @@ function reiniciarLobby() {
       registrarConversa(codigo, dados, traduzido || dados.texto, dados.ts, true);
       renderizarSalvas();
       toast(`💬 ${dados.emoji} ${dados.apelido} mandou mensagem`);
+      notificarMensagem(codigo, dados, traduzido);
     }
   });
   clienteLobby.on("error", () => {
@@ -973,6 +1088,7 @@ async function receberMensagem(d) {
   salvarNoHistorico(sala, {de: "outro", apelido: d.apelido, emoji: d.emoji, cor: d.cor,
     texto: d.texto, traducao: traducaoFinal, idioma: d.idioma, ts: d.ts});
   registrarConversa(sala, d, traducaoFinal, d.ts, false);
+  notificarMensagem(sala, d, traducaoFinal);
 }
 function falar(texto, idioma) {
   try {
@@ -1114,6 +1230,7 @@ function ajustarEntrada() {
 
 /* ================= início: primeiro o login sigiloso ================= */
 function iniciarApp() {
+  prepararNotificacoes();
   montarIdiomas();
   mostrarIdentidade();
   montarMicrofone();
@@ -1146,6 +1263,7 @@ $("btn-mostrar-recuperacao").onclick = () => $("area-recuperacao").classList.tog
 $("btn-recuperar-conta").onclick = recuperarContaMysteria;
 if (localStorage.getItem("mysteria_conta_v1")) $("aba-entrar-conta").click();
 
+$("btn-notificacoes").onclick = alternarNotificacoes;
 $("btn-trocar").onclick = () => {
   if (confirm("Trancar a Mysteria? Para voltar, só com sua frase-senha.")) location.reload();
 };
