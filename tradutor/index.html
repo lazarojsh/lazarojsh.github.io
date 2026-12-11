@@ -7,8 +7,32 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Mysteria — Chat Tradutor Anônimo e Oculto</title>
-<meta name="description" content="Converse com qualquer pessoa, em qualquer idioma, sem revelar quem você é. Você digita no seu idioma, a outra pessoa recebe no idioma dela. Conversas salvas no seu aparelho.">
+<title>Mysteria — Chat Anônimo Grátis sem Cadastro | Converse com Estranhos de Outros Países com Tradutor</title>
+<meta name="description" content="Chat anônimo grátis e sem cadastro: converse com estranhos online e pessoas de outros países, cada um no seu idioma, com tradutor em tempo real. Sem e-mail, sem número de telefone, sem instalar aplicativo. Bate-papo aleatório com anonimato total e liberdade total.">
+<meta name="keywords" content="chat anônimo, conversar com estranhos, bate-papo grátis sem cadastro, chat aleatório, conversar anonimamente, chat com estranhos online, conversar com pessoas de outros países, tradutor de conversas em tempo real, chat sem cadastro, sala de bate-papo, conhecer pessoas online, fazer amigos online, chat grátis, bate papo anônimo, conversar com estrangeiros, chat com tradutor, anonimato total">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://lazarojsh.github.io/tradutor/">
+<link rel="alternate" hreflang="pt-BR" href="https://lazarojsh.github.io/tradutor/">
+<link rel="alternate" hreflang="x-default" href="https://lazarojsh.github.io/tradutor/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Mysteria">
+<meta property="og:title" content="Mysteria — Chat Anônimo Grátis sem Cadastro, com Tradutor">
+<meta property="og:description" content="Converse com estranhos e pessoas de outros países, cada um no seu idioma. Sem e-mail, sem telefone, sem instalar nada. Anonimato total.">
+<meta property="og:url" content="https://lazarojsh.github.io/tradutor/">
+<meta property="og:locale" content="pt_BR">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Mysteria — Chat Anônimo Grátis sem Cadastro, com Tradutor">
+<meta name="twitter:description" content="Bate-papo aleatório e anônimo com tradutor em tempo real. Converse com o mundo inteiro no seu idioma.">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"Mysteria — Chat Anônimo com Tradutor","url":"https://lazarojsh.github.io/tradutor/","applicationCategory":"SocialNetworkingApplication","operatingSystem":"Web","inLanguage":"pt-BR","description":"Chat anônimo grátis sem cadastro para conversar com estranhos e pessoas de outros países, com tradutor de conversas em tempo real, sem e-mail e sem número de telefone.","offers":{"@type":"Offer","price":"0","priceCurrency":"BRL"},"featureList":["Chat anônimo sem cadastro","Conversar com estranhos online","Bate-papo aleatório","Tradutor em tempo real em 34 idiomas","Sem e-mail e sem telefone","Notificações no celular","Conversas salvas e cifradas no aparelho"]}
+</script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
+{"@type":"Question","name":"Como conversar com estranhos online grátis e sem cadastro?","acceptedAnswer":{"@type":"Answer","text":"Na Mysteria você cria uma conta sigilosa só com apelido e frase-senha, sem e-mail e sem número de telefone, entra na Praça, vê quem está online e conversa na hora, ou toca em conversa aleatória para conhecer um estranho."}},
+{"@type":"Question","name":"Dá para conversar com pessoas de outros países sem falar o idioma delas?","acceptedAnswer":{"@type":"Answer","text":"Sim. A Mysteria tem tradutor de conversas em tempo real em 34 idiomas: você digita no seu idioma e a outra pessoa recebe no idioma dela, e vice-versa."}},
+{"@type":"Question","name":"O chat é realmente anônimo?","acceptedAnswer":{"@type":"Answer","text":"Sim. Sua identidade é uma chave criptográfica com apelido. Ninguém sabe quem você é, suas conversas ficam cifradas no seu aparelho e nem o desenvolvedor tem acesso aos seus dados."}},
+{"@type":"Question","name":"Precisa instalar aplicativo para usar o bate-papo anônimo?","acceptedAnswer":{"@type":"Answer","text":"Não. A Mysteria funciona direto no navegador do celular ou do computador, grátis e sem instalar nada."}}]}
+</script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   :root {
@@ -169,12 +193,12 @@
   }
   .folha .btn-principal { margin-top: 14px; }
   .btn-fechar { background: none; color: var(--muted); font-size: 15px; padding: 12px; width: 100%; }
-  #modal-notif {
+  #modal-notif, #modal-convite-praca {
     position: fixed; inset: 0; background: rgba(0,0,0,.7); display: flex;
     align-items: center; justify-content: center; z-index: 90; padding: 18px;
   }
-  #modal-notif .folha { border-radius: 22px; max-width: 430px; }
-  #modal-notif .sino { font-size: 56px; }
+  #modal-notif .folha, #modal-convite-praca .folha { border-radius: 22px; max-width: 430px; }
+  #modal-notif .sino, #modal-convite-praca .sino { font-size: 56px; }
   #modal-notif ul { text-align: left; color: var(--muted); font-size: 14.5px; line-height: 1.65; margin: 14px 0 4px 20px; }
   #modal-notif ul b { color: var(--texto); }
   /* ---------- Login sigiloso ---------- */
@@ -262,6 +286,15 @@
     <p>O chat oculto que traduz tudo. Você digita no seu idioma,<br>a outra pessoa recebe no idioma dela. E vice-versa.</p>
   </div>
 
+  <section class="cartao" id="secao-praca">
+    <h2>🌍 Praça Mysteria — pessoas online agora</h2>
+    <p class="sub">Encontre inúmeros usuários na plataforma e converse com <b>anonimato total e liberdade total</b>. Só aparece seu apelido e idioma. Toque em alguém para convidar, ou sorteie um estranho.</p>
+    <button class="btn-principal" id="btn-aleatorio">🎲 Conversa aleatória com um estranho</button>
+    <div class="sub" id="praca-status" style="margin-top:10px">Conectando à praça…</div>
+    <div id="lista-praca"></div>
+    <button class="btn-fechar" id="btn-praca-visivel" style="text-align:left;padding-left:0">👁️ Você está visível na praça · toque para ficar invisível</button>
+  </section>
+
   <section id="secao-salvas" class="oculto">
     <div class="cartao" style="padding-bottom:8px">
       <h2>💬 Conversas salvas</h2>
@@ -306,6 +339,17 @@
       <li>Para trocar mensagens novas, os dois precisam estar com a Mysteria aberta ao mesmo tempo. O que já foi conversado fica salvo aqui para você reler.</li>
       <li>Toque no 🔊 de uma mensagem para ouvir a tradução em voz alta. No microfone, você fala e vira texto.</li>
     </ul>
+    <h2 style="margin-top:22px">Chat anônimo grátis, sem cadastro, com tradutor</h2>
+    <p style="margin-top:8px">A <b>Mysteria</b> é o <b>bate-papo anônimo</b> para <b>conversar com estranhos online</b> e <b>conhecer pessoas de outros países</b> sem revelar quem você é. É <b>grátis</b>, <b>sem cadastro</b> com e-mail ou telefone e <b>sem instalar aplicativo</b>: funciona direto no navegador do celular ou do computador.</p>
+    <h3 style="margin-top:16px">Conversar com estrangeiros no seu idioma</h3>
+    <p style="margin-top:6px">Com o <b>tradutor de conversas em tempo real</b> em 34 idiomas, você digita em português e a outra pessoa lê no idioma dela — inglês, espanhol, japonês, árabe e muito mais. Ideal para <b>fazer amigos online</b>, praticar outro idioma e conhecer culturas sem barreira de língua.</p>
+    <h3 style="margin-top:16px">Bate-papo aleatório com anonimato total</h3>
+    <p style="margin-top:6px">Na <b>Praça Mysteria</b> você vê quem está online agora e convida quem quiser, ou toca em <b>conversa aleatória</b> para ser sorteado com um estranho. Sua identidade é só um apelido com chave criptográfica: <b>anonimato total, liberdade total</b>, e suas conversas ficam cifradas no seu aparelho.</p>
+    <h3 style="margin-top:16px">Perguntas frequentes</h3>
+    <p style="margin-top:6px"><b>Preciso de e-mail ou telefone?</b> Não. A conta é sigilosa, só com apelido e frase-senha.<br>
+    <b>É grátis?</b> Sim, o chat anônimo da Mysteria é totalmente grátis.<br>
+    <b>Recebo notificação no celular?</b> Sim, aceitando a permissão de notificações você é avisado a cada mensagem nova.<br>
+    <b>Posso conversar com quem já conheço?</b> Sim, crie uma conversa e mande o link de convite ou o QR Code.</p>
     <div class="aviso">🔒 <b>Privacidade:</b> quem tiver o link da conversa consegue entrar, então compartilhe só com quem você quer conversar. O histórico salvo fica cifrado só neste aparelho — apagar a conversa apaga o histórico dela. Não envie dados pessoais, senhas ou documentos.</div>
   </section>
 </main>
@@ -363,6 +407,17 @@
     <p id="notif-ios" class="oculto" style="margin-top:10px">No iPhone, primeiro toque em <b>Compartilhar → Adicionar à Tela de Início</b> e abra a Mysteria pelo ícone. Depois a permissão aparece aqui.</p>
     <button class="btn-principal" id="btn-aceitar-notif">Aceitar e ativar notificações</button>
     <button class="btn-fechar" id="btn-depois-notif">Agora não</button>
+  </div>
+</div>
+
+<!-- ================= CONVITE DA PRAÇA ================= -->
+<div id="modal-convite-praca" class="oculto">
+  <div class="folha">
+    <div class="sino" id="convite-emoji">🔮</div>
+    <h2 id="convite-titulo">Convite para conversar</h2>
+    <p id="convite-texto">Alguém quer conversar com você.</p>
+    <button class="btn-principal" id="btn-aceitar-convite">Aceitar e conversar</button>
+    <button class="btn-fechar" id="btn-recusar-convite">Recusar</button>
   </div>
 </div>
 
@@ -870,8 +925,8 @@ function notificarMensagem(codigo, dados, textoTraduzido) {
 function atualizarTituloAba() {
   const total = conversasSalvas().reduce((soma, c) => soma + (c.naoLidas || 0), 0);
   document.title = total > 0
-    ? `(${total}) Mysteria — Chat Tradutor Anônimo`
-    : "Mysteria — Chat Tradutor Anônimo e Oculto";
+    ? `(${total}) Mysteria — Chat Anônimo Grátis sem Cadastro`
+    : "Mysteria — Chat Anônimo Grátis sem Cadastro | Converse com Estranhos de Outros Países com Tradutor";
 }
 document.addEventListener("visibilitychange", atualizarTituloAba);
 
@@ -917,6 +972,154 @@ function adiarPermissaoNotificacao() {
   estado.notifConsentimento = "depois";
   estado.notifConsentimentoTs = Date.now();
   persistirEstado();
+}
+
+/* ================= praça: encontrar usuários =================
+   Presença pública só com apelido, emoji, cor e idioma.
+   Anonimato total, liberdade total, sem filtro de conteúdo.
+   Quem não quiser aparecer, fica invisível com um toque. */
+let clientePraca = null, timerPraca = null;
+let pessoasPraca = new Map();   // id -> {apelido, emoji, cor, idioma, visto}
+let buscandoAleatorio = false, minhaSalaFila = null, timerFila = null;
+let convitePendente = null;
+
+const pracaVisivel = () => estado.pracaVisivel !== false;
+function anunciarNaPraca() {
+  if (!clientePraca || !clientePraca.connected || !pracaVisivel()) return;
+  clientePraca.publish("ponte/v1/praca/presenca", JSON.stringify({
+    id: eu.id, apelido: eu.apelido, emoji: eu.emoji, cor: eu.cor, idioma: eu.idioma
+  }));
+}
+function renderizarPraca() {
+  const agora = Date.now();
+  for (const [id, pessoa] of pessoasPraca) {
+    if (agora - pessoa.visto > 16000) pessoasPraca.delete(id);
+  }
+  const lista = [...pessoasPraca.values()]
+    .sort((a, b) => a.apelido.localeCompare(b.apelido));
+  $("praca-status").textContent = !clientePraca || !clientePraca.connected
+    ? "Conectando à praça…"
+    : lista.length
+      ? `🟢 ${lista.length} ${lista.length === 1 ? "pessoa online" : "pessoas online"} agora · toque para conversar`
+      : "Ninguém na praça neste momento. Compartilhe a Mysteria e chame gente! 🌍";
+  const caixa = $("lista-praca");
+  caixa.innerHTML = "";
+  lista.slice(0, 60).forEach(pessoa => {
+    const btn = document.createElement("button");
+    btn.className = "conversa";
+    btn.innerHTML = `
+      <div class="avatar" style="background:${pessoa.cor}">${pessoa.emoji}
+        <span class="ponto-online"></span>
+      </div>
+      <div class="info">
+        <div class="nome">${escapar(pessoa.apelido)}</div>
+        <div class="previa">fala ${escapar(nomeIdioma(pessoa.idioma))} · toque para convidar</div>
+      </div>`;
+    btn.onclick = () => convidarDaPraca(pessoa);
+    caixa.appendChild(btn);
+  });
+  $("btn-praca-visivel").textContent = pracaVisivel()
+    ? "👁️ Você está visível na praça · toque para ficar invisível"
+    : "🙈 Você está invisível na praça · toque para aparecer";
+}
+function convidarDaPraca(pessoa) {
+  if (!clientePraca || !clientePraca.connected) { toast("Praça ainda conectando…"); return; }
+  const codigo = gerarCodigo();
+  clientePraca.publish(`ponte/v1/convites/${pessoa.id}`, JSON.stringify({
+    sala: codigo, id: eu.id, apelido: eu.apelido, emoji: eu.emoji,
+    cor: eu.cor, idioma: eu.idioma, ts: Date.now()
+  }));
+  toast(`Convite enviado para ${pessoa.emoji} ${pessoa.apelido}. Aguardando aceite…`);
+  entrarNaSala(codigo);
+}
+function receberConvitePraca(d) {
+  if (sala) { toast(`💌 ${d.emoji} ${d.apelido} te convidou (você está numa conversa)`); return; }
+  convitePendente = d;
+  $("convite-emoji").textContent = d.emoji || "🔮";
+  $("convite-titulo").textContent = `${d.apelido} quer conversar`;
+  $("convite-texto").textContent =
+    `Fala ${nomeIdioma(d.idioma)}. A conversa é anônima e traduzida automaticamente.`;
+  $("modal-convite-praca").classList.remove("oculto");
+  tocarAviso();
+  mostrarNotificacao(`🔮 ${d.emoji} ${d.apelido}`, "Quer conversar com você na Mysteria.", d.sala);
+}
+function pararBuscaAleatoria(avisar) {
+  buscandoAleatorio = false;
+  minhaSalaFila = null;
+  clearInterval(timerFila);
+  $("btn-aleatorio").textContent = "🎲 Conversa aleatória com um estranho";
+  if (avisar) toast("Busca cancelada.");
+}
+function alternarBuscaAleatoria() {
+  if (buscandoAleatorio) { pararBuscaAleatoria(true); return; }
+  if (!clientePraca || !clientePraca.connected) { toast("Praça ainda conectando…"); return; }
+  buscandoAleatorio = true;
+  minhaSalaFila = gerarCodigo();
+  $("btn-aleatorio").textContent = "⏳ Procurando um estranho… toque para cancelar";
+  const anunciarFila = () => {
+    if (buscandoAleatorio && clientePraca && clientePraca.connected) {
+      clientePraca.publish("ponte/v1/fila", JSON.stringify({
+        id: eu.id, sala: minhaSalaFila, apelido: eu.apelido,
+        emoji: eu.emoji, cor: eu.cor, idioma: eu.idioma, ts: Date.now()
+      }));
+    }
+  };
+  anunciarFila();
+  clearInterval(timerFila);
+  timerFila = setInterval(anunciarFila, 3500);
+  setTimeout(() => {
+    if (buscandoAleatorio) {
+      pararBuscaAleatoria(false);
+      toast("Nenhum estranho na fila agora. Tente de novo em instantes.");
+    }
+  }, 90000);
+}
+function pararPraca() {
+  clearInterval(timerPraca);
+  pararBuscaAleatoria(false);
+  if (clientePraca) { try { clientePraca.end(true); } catch (e) {} clientePraca = null; }
+  pessoasPraca.clear();
+}
+function iniciarPraca() {
+  pararPraca();
+  if (sala || !conta) return;
+  clientePraca = mqtt.connect(BROKERS[brokerIdx], {
+    clientId: "ponte_praca_" + eu.id + "_" + Math.random().toString(36).slice(2, 6),
+    clean: true, connectTimeout: 8000, reconnectPeriod: 4000
+  });
+  clientePraca.on("connect", () => {
+    clientePraca.subscribe([
+      "ponte/v1/praca/presenca",
+      `ponte/v1/convites/${eu.id}`,
+      "ponte/v1/fila"
+    ]);
+    anunciarNaPraca();
+    renderizarPraca();
+    clearInterval(timerPraca);
+    timerPraca = setInterval(() => { anunciarNaPraca(); renderizarPraca(); }, 6000);
+  });
+  clientePraca.on("message", (topico, payload) => {
+    let dados;
+    try { dados = JSON.parse(payload.toString()); } catch (e) { return; }
+    if (dados.id === eu.id) return;
+    if (topico === "ponte/v1/praca/presenca") {
+      pessoasPraca.set(dados.id, {...dados, visto: Date.now()});
+      renderizarPraca();
+    } else if (topico === `ponte/v1/convites/${eu.id}`) {
+      receberConvitePraca(dados);
+    } else if (topico === "ponte/v1/fila" && buscandoAleatorio) {
+      /* regra simples para os dois não se cruzarem: quem tem o
+         menor ID entra na sala do outro; o outro espera e é encontrado */
+      if (eu.id < dados.id) {
+        pararBuscaAleatoria(false);
+        toast(`🎲 Estranho encontrado: ${dados.emoji} ${dados.apelido}`);
+        entrarNaSala(dados.sala);
+      }
+    }
+  });
+  clientePraca.on("error", () => {
+    if (brokerIdx < BROKERS.length - 1) { brokerIdx++; iniciarPraca(); }
+  });
 }
 
 /* ================= lobby: presença e mensagens das salvas ================= */
@@ -1187,6 +1390,7 @@ function desenharHistorico() {
 /* ================= entrar / voltar ================= */
 function entrarNaSala(codigo) {
   pararLobby();
+  pararPraca();
   sala = codigo;
   eu.idioma = $("meu-idioma").value;
   estado.idioma = eu.idioma; persistirEstado();
@@ -1223,6 +1427,7 @@ function voltar() {
   $("inicio").classList.remove("oculto");
   renderizarSalvas();
   reiniciarLobby();
+  iniciarPraca();
 }
 
 /* ================= convite ================= */
@@ -1307,7 +1512,7 @@ function iniciarApp() {
   renderizarSalvas();
   const codigoUrl = codigoDaUrl();
   if (codigoUrl) entrarNaSala(codigoUrl);
-  else reiniciarLobby();
+  else { reiniciarLobby(); iniciarPraca(); }
   traduzir("Olá", "pt", "en").then(t => {
     $("status-traducao").textContent = t
       ? "Tradução: funcionando ✓"
@@ -1334,6 +1539,23 @@ $("btn-recuperar-conta").onclick = recuperarContaMysteria;
 if (localStorage.getItem("mysteria_conta_v1")) $("aba-entrar-conta").click();
 
 $("btn-notificacoes").onclick = alternarNotificacoes;
+$("btn-aleatorio").onclick = alternarBuscaAleatoria;
+$("btn-praca-visivel").onclick = () => {
+  estado.pracaVisivel = !pracaVisivel();
+  persistirEstado();
+  if (pracaVisivel()) anunciarNaPraca();
+  renderizarPraca();
+  toast(pracaVisivel() ? "Você apareceu na praça 👁️" : "Você ficou invisível na praça 🙈");
+};
+$("btn-aceitar-convite").onclick = () => {
+  $("modal-convite-praca").classList.add("oculto");
+  if (convitePendente) entrarNaSala(convitePendente.sala);
+  convitePendente = null;
+};
+$("btn-recusar-convite").onclick = () => {
+  $("modal-convite-praca").classList.add("oculto");
+  convitePendente = null;
+};
 $("btn-aceitar-notif").onclick = aceitarPermissaoNotificacao;
 $("btn-depois-notif").onclick = adiarPermissaoNotificacao;
 $("btn-trocar").onclick = () => {

@@ -102,3 +102,25 @@ A Mysteria agora abre com uma tela de login:
 - Limite honesto: sem servidor próprio não há push com o navegador
   totalmente fechado; a página precisa estar aberta (pode ficar em
   segundo plano).
+
+## Praça Mysteria (encontrar usuários)
+
+- Lista de quem está online agora na plataforma (só apelido, emoji, cor
+  e idioma — anonimato total). Toque numa pessoa para convidar; ela
+  recebe o convite com som e notificação e aceita ou recusa.
+- **🎲 Conversa aleatória:** fila de estranhos; quem está procurando é
+  pareado automaticamente com outra pessoa procurando.
+- Liberdade total: sem filtro de conteúdo. Quem não quer aparecer toca
+  em "ficar invisível" e some da praça (continua podendo convidar).
+- Presença via tópicos MQTT `ponte/v1/praca/presenca`,
+  `ponte/v1/convites/{id}` e `ponte/v1/fila`.
+
+## SEO
+
+Página otimizada para buscas como "chat anônimo", "conversar com
+estranhos", "bate-papo grátis sem cadastro", "chat aleatório",
+"conversar com pessoas de outros países" e "tradutor de conversas em
+tempo real": título e descrição com os termos, Open Graph, Twitter
+Card, dados estruturados (WebApplication + FAQPage), conteúdo visível
+com os termos, canonical, sitemap com prioridade máxima e robots.txt
+liberando todos os rastreadores.
