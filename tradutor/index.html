@@ -281,6 +281,20 @@
     margin: 0 auto 10px; box-shadow: 0 10px 34px rgba(124,58,237,.4);
   }
   .logo-img-pequena { width: 46px; height: 46px; object-fit: cover; border-radius: 12px; }
+  .chips-descoberta { display: flex; gap: 8px; overflow-x: auto; padding: 10px 0 2px; }
+  .chip-descoberta {
+    flex: 0 0 auto; background: var(--painel2); color: var(--texto);
+    border: 1px solid var(--borda, #3a2d63); border-radius: 999px;
+    padding: 8px 14px; font-size: 14px; cursor: pointer;
+  }
+  .chip-descoberta.ativo { background: var(--destaque, #7c3aed); color: #fff; border-color: transparent; }
+  .salas-publicas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .sala-publica {
+    background: var(--painel2); color: var(--texto); border-radius: 16px;
+    padding: 14px; text-align: left; cursor: pointer; border: 1px solid transparent;
+  }
+  .sala-publica .nome-sala { font-weight: 700; font-size: 15.5px; }
+  .sala-publica .info-sala { color: var(--muted, #b7a8d9); font-size: 13px; margin-top: 3px; }
   #toast {
     position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%);
     background: #2a2145; color: var(--texto); padding: 11px 18px; border-radius: 999px;
@@ -359,9 +373,20 @@
       <select id="filtro-pais" style="flex:1"></select>
       <select id="filtro-idioma" style="flex:1"></select>
     </div>
+    <div class="chips-descoberta" id="chips-descoberta">
+      <button class="chip-descoberta ativo" data-filtro="todos">🌍 Todos</button>
+      <button class="chip-descoberta" data-filtro="online">🟢 Online agora</button>
+      <button class="chip-descoberta" data-filtro="idioma">🗣️ Meu idioma</button>
+      <button class="chip-descoberta" data-filtro="pais">🏳️ Meu país</button>
+      <button class="chip-descoberta" data-filtro="novos">✨ Novos aqui</button>
+    </div>
     <div id="lista-praca"></div>
+    <h3 style="margin:20px 0 4px">🚪 Salas públicas — entre sem convite</h3>
+    <p class="sub">Salas abertas para todo mundo, com tradução automática. Toque e entre conversando com quem estiver lá.</p>
+    <div class="salas-publicas" id="salas-publicas"></div>
+    <button class="btn-fechar" id="btn-meu-perfil" style="text-align:left;padding-left:0">🔗 Compartilhar meu perfil (link direto para me acharem)</button>
     <button class="btn-fechar" id="btn-praca-visivel" style="text-align:left;padding-left:0">👁️ Você está visível na praça · toque para ficar invisível</button>
-    <div class="sub" style="opacity:.55">Lazarus Private v2.9</div>
+    <div class="sub" style="opacity:.55">Lazarus Private v3.0</div>
   </section>
 
   <section id="secao-salvas" class="oculto">
@@ -1175,7 +1200,8 @@ function publicarDiretorio() {
   if (pracaVisivel()) {
     publicarEm(clientesPraca, `ponte/v1/usuarios/${eu.id}`, JSON.stringify({
       id: eu.id, apelido: eu.apelido, emoji: eu.emoji, cor: eu.cor,
-      idioma: eu.idioma, pais: eu.pais, visto: Date.now()
+      idioma: eu.idioma, pais: eu.pais, visto: Date.now(),
+      criadoEm: estado.criadoEm || (estado.criadoEm = Date.now(), persistirEstado(), estado.criadoEm)
     }), 1, true);
   } else {
     publicarEm(clientesPraca, `ponte/v1/usuarios/${eu.id}`, "", 1, true);
@@ -1219,12 +1245,21 @@ function renderizarPraca() {
   const lista = todas
     .filter(pessoa =>
       (!busca || pessoa.apelido.toLowerCase().includes(busca) ||
-        nomePais(pessoa.pais).toLowerCase().includes(busca)) &&
+        nomePais(pessoa.pais).toLowerCase().includes(busca) ||
+        nomeIdioma(pessoa.idioma).toLowerCase().includes(busca)) &&
       (!filtroPais || pessoa.pais === filtroPais) &&
-      (!filtroIdioma || pessoa.idioma === filtroIdioma))
+      (!filtroIdioma || pessoa.idioma === filtroIdioma) &&
+      (filtroDescoberta === "todos" ||
+        (filtroDescoberta === "online" && pessoa.online) ||
+        (filtroDescoberta === "idioma" && pessoa.idioma === eu.idioma) ||
+        (filtroDescoberta === "pais" && pessoa.pais === eu.pais) ||
+        (filtroDescoberta === "novos" &&
+          (pessoa.criadoEm || 0) > Date.now() - 7 * 24 * 3600 * 1000)))
     .sort((a, b) =>
       (b.online - a.online) ||
       (b.idioma === eu.idioma) - (a.idioma === eu.idioma) ||
+      (b.pais === eu.pais) - (a.pais === eu.pais) ||
+      (b.visto || 0) - (a.visto || 0) ||
       a.apelido.localeCompare(b.apelido));
   const paisesOnline = new Set(todas.map(pessoa => pessoa.pais).filter(Boolean));
   const idiomasOnline = new Set(todas.map(pessoa => pessoa.idioma).filter(Boolean));
@@ -1249,7 +1284,7 @@ function renderizarPraca() {
         ${pessoa.online ? '<span class="ponto-online"></span>' : ""}
       </div>
       <div class="info">
-        <div class="nome">${escapar(pessoa.apelido)}</div>
+        <div class="nome">${escapar(pessoa.apelido)}${(pessoa.criadoEm || 0) > Date.now() - 7 * 24 * 3600 * 1000 ? " ✨" : ""}</div>
         <div class="previa">${bandeira(pessoa.pais)} ${escapar(nomePais(pessoa.pais))} · fala ${escapar(nomeIdioma(pessoa.idioma))} · ${pessoa.online ? "🟢 online agora" : vistoTexto(pessoa.visto)}</div>
       </div>`;
     btn.onclick = () => convidarDaPraca(pessoa);
@@ -1315,6 +1350,8 @@ function iniciarPraca() {
     cli.subscribe({
       "ponte/v1/praca/presenca": 0,
       "ponte/v1/usuarios/+": 1,
+      ...Object.fromEntries(SALAS_PUBLICAS.map(sp =>
+        [`ponte/v1/${sp.codigo}/presenca`, 0])),
       [`ponte/v1/convites/${eu.id}`]: 1,
       [`ponte/v1/convites/${eu.id}/aceite`]: 1,
       [`ponte/v1/convites-retidos/${eu.id}`]: 1
@@ -1322,12 +1359,16 @@ function iniciarPraca() {
     anunciarNaPraca();
     publicarDiretorio();
     renderizarPraca();
+    renderizarSalasPublicas();
+    if (!pracaCarregadaEm) pracaCarregadaEm = Date.now();
     clearInterval(timerPraca);
     let voltas = 0;
     timerPraca = setInterval(() => {
       anunciarNaPraca();
       if (++voltas % 10 === 0) publicarDiretorio();
       renderizarPraca();
+      renderizarSalasPublicas();
+      procurarPerfilDoLink();
     }, 6000);
   }, (topico, payload) => {
     if (topico.startsWith("ponte/v1/usuarios/")) {
@@ -1340,7 +1381,14 @@ function iniciarPraca() {
         if (!atual || (registro.visto || 0) >= (atual.visto || 0)) {
           diretorio.set(registro.id, registro);
         }
+        if (!atual && pracaCarregadaEm &&
+            Date.now() - pracaCarregadaEm > 12000 &&
+            (registro.criadoEm || 0) > Date.now() - 10 * 60 * 1000) {
+          toast(`✨ ${registro.emoji} ${registro.apelido} acabou de entrar no Lazarus Private!`);
+          tocarAviso();
+        }
         renderizarPraca();
+        procurarPerfilDoLink();
       }
       return;
     }
@@ -1353,6 +1401,11 @@ function iniciarPraca() {
     } else if (topico === "ponte/v1/praca/presenca") {
       pessoasPraca.set(dados.id, {...dados, visto: Date.now()});
       renderizarPraca();
+    } else if (SALAS_PUBLICAS.some(sp => topico === `ponte/v1/${sp.codigo}/presenca`)) {
+      const codigoSala = topico.split("/")[2];
+      if (!ocupacaoSalas.has(codigoSala)) ocupacaoSalas.set(codigoSala, new Map());
+      ocupacaoSalas.get(codigoSala).set(dados.id, Date.now());
+      renderizarSalasPublicas();
     } else if (topico === `ponte/v1/convites/${eu.id}/aceite`) {
       if (!jaVi("aceite:" + dados.id + ":" + dados.sala)) {
         toast(`✅ ${dados.emoji} ${dados.apelido} aceitou o convite!`);
@@ -1362,6 +1415,77 @@ function iniciarPraca() {
     }
   });
 }
+
+
+/* ================= descoberta: achar pessoas sem convite ================= */
+let filtroDescoberta = "todos";
+let pracaCarregadaEm = 0;
+const SALAS_PUBLICAS = [
+  {codigo: "AMIGOS", emoji: "🤝", nome: "Amizade", desc: "Conhecer gente nova"},
+  {codigo: "IDIOMA", emoji: "🗣️", nome: "Idiomas", desc: "Praticar outro idioma"},
+  {codigo: "MUSICA", emoji: "🎵", nome: "Música", desc: "Sons do mundo todo"},
+  {codigo: "FUTEBL", emoji: "⚽", nome: "Futebol", desc: "Torcer e discutir"},
+  {codigo: "LIVROS", emoji: "📚", nome: "Livros", desc: "Leitura e ideias"},
+  {codigo: "MUNDO1", emoji: "🌍", nome: "Mundo", desc: "Culturas e viagens"}
+];
+let ocupacaoSalas = new Map(); // codigo -> Map(id -> visto)
+function renderizarSalasPublicas() {
+  const caixa = $("salas-publicas");
+  if (!caixa) return;
+  caixa.innerHTML = "";
+  const agora = Date.now();
+  SALAS_PUBLICAS.forEach(salaPublica => {
+    const presentes = ocupacaoSalas.get(salaPublica.codigo) || new Map();
+    for (const [id, visto] of presentes) {
+      if (agora - visto > 20000) presentes.delete(id);
+    }
+    const btn = document.createElement("button");
+    btn.className = "sala-publica";
+    btn.innerHTML =
+      `<div class="nome-sala">${salaPublica.emoji} ${salaPublica.nome}</div>` +
+      `<div class="info-sala">${salaPublica.desc} · ` +
+      (presentes.size ? `🟢 ${presentes.size} lá agora` : "sala livre, seja o primeiro") +
+      `</div>`;
+    btn.onclick = () => entrarNaSala(salaPublica.codigo);
+    caixa.appendChild(btn);
+  });
+}
+document.querySelectorAll(".chip-descoberta").forEach(chip => {
+  chip.onclick = () => {
+    filtroDescoberta = chip.dataset.filtro;
+    document.querySelectorAll(".chip-descoberta").forEach(c =>
+      c.classList.toggle("ativo", c === chip));
+    renderizarPraca();
+  };
+});
+$("btn-meu-perfil").onclick = async () => {
+  const link = location.origin + location.pathname + "#usuario=" + eu.id;
+  const texto = `🕵️ Me ache no Lazarus Private: sou ${eu.emoji} ${eu.apelido}. ` +
+    `Toque no link, crie sua conta sigilosa e fale comigo com tradução automática: ${link}`;
+  try {
+    if (navigator.share) { await navigator.share({title: "Lazarus Private", text: texto}); return; }
+    throw new Error("sem share");
+  } catch (e) {
+    try { await navigator.clipboard.writeText(texto); toast("Link do seu perfil copiado! 🔗"); }
+    catch (e2) { toast(link); }
+  }
+};
+let perfilProcurado = (location.hash.match(/usuario=([A-Za-z0-9]{8,32})/) || [])[1] || null;
+function procurarPerfilDoLink() {
+  if (!perfilProcurado || perfilProcurado === eu.id) return;
+  const pessoa = diretorio.get(perfilProcurado) || pessoasPraca.get(perfilProcurado);
+  if (pessoa) {
+    perfilProcurado = null;
+    toast(`Achamos ${pessoa.emoji} ${pessoa.apelido}! Enviando convite…`);
+    convidarDaPraca({...pessoa, online: pessoasPraca.has(pessoa.id)});
+  }
+}
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && clientesPraca.length) {
+    anunciarNaPraca();
+    publicarDiretorio();
+  }
+});
 
 /* ================= lobby: presença e mensagens das salvas ================= */
 function pararLobby() {
