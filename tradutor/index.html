@@ -220,6 +220,50 @@
     font-family: ui-monospace, Menlo, monospace; font-size: 14.5px; word-break: break-all;
     line-height: 1.8; text-align: center; letter-spacing: 1px; margin: 12px 0;
   }
+  .msg .midia { max-width: 100%; border-radius: 12px; display: block; margin-bottom: 4px; }
+  .msg .midia-audio { width: 230px; max-width: 100%; display: block; }
+  #folha-anexo, #modal-chamada {
+    position: fixed; inset: 0; background: rgba(0,0,0,.7); display: flex;
+    align-items: flex-end; justify-content: center; z-index: 85;
+  }
+  #modal-chamada { align-items: center; padding: 18px; z-index: 95; }
+  #modal-chamada .folha { border-radius: 22px; max-width: 430px; }
+  .opcao-anexo {
+    display: flex; align-items: center; gap: 14px; width: 100%; text-align: left;
+    background: var(--painel2); color: var(--texto); border-radius: 14px;
+    padding: 15px 16px; font-size: 16px; margin-top: 10px;
+  }
+  .opcao-anexo .icone-opcao { font-size: 26px; }
+  #barra-gravacao {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    background: #3a1020; color: #ffd7e0; padding: 10px 16px; font-size: 15px;
+  }
+  #barra-gravacao button {
+    background: #d32f2f; color: #fff; border-radius: 999px; padding: 9px 16px; font-size: 14.5px;
+  }
+  #chamada {
+    position: fixed; inset: 0; background: #000; z-index: 96;
+    display: flex; flex-direction: column;
+  }
+  #video-remoto { flex: 1; width: 100%; object-fit: cover; background: #111; }
+  #video-local {
+    position: absolute; right: 14px; top: 14px; width: 110px; height: 150px;
+    object-fit: cover; border-radius: 14px; border: 2px solid rgba(255,255,255,.5);
+    background: #222;
+  }
+  #chamada-status {
+    position: absolute; left: 0; right: 0; top: 18px; text-align: center;
+    color: #fff; font-size: 16px; text-shadow: 0 1px 6px rgba(0,0,0,.8);
+  }
+  #chamada-botoes {
+    display: flex; justify-content: center; gap: 18px; padding: 18px;
+    background: rgba(0,0,0,.85);
+  }
+  #chamada-botoes button {
+    width: 60px; height: 60px; border-radius: 50%; font-size: 26px;
+    background: #2e2450; color: #fff;
+  }
+  #btn-desligar { background: #d32f2f !important; }
   #toast {
     position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%);
     background: #2a2145; color: var(--texto); padding: 11px 18px; border-radius: 999px;
@@ -300,7 +344,7 @@
     </div>
     <div id="lista-praca"></div>
     <button class="btn-fechar" id="btn-praca-visivel" style="text-align:left;padding-left:0">👁️ Você está visível na praça · toque para ficar invisível</button>
-    <div class="sub" style="opacity:.55">Mysteria v2.5</div>
+    <div class="sub" style="opacity:.55">Mysteria v2.6</div>
   </section>
 
   <section id="secao-salvas" class="oculto">
@@ -374,6 +418,7 @@
       <div class="cab-status" id="cab-status">conectando…</div>
     </div>
     <select id="idioma-chat" title="Meu idioma"></select>
+    <button class="btn-icone" id="btn-chamada" title="Ligação por vídeo">📹</button>
     <button class="btn-icone" id="btn-convite" title="Convidar">🔗</button>
   </header>
 
@@ -381,7 +426,12 @@
   <div id="digitando"></div>
   <div id="frases"></div>
 
+  <div id="barra-gravacao" class="oculto">
+    <span id="tempo-gravacao">🔴 Gravando áudio… 0:00</span>
+    <button id="btn-parar-gravacao">Parar e enviar</button>
+  </div>
   <div id="composer">
+    <button class="btn-redondo" id="btn-anexo" title="Foto, vídeo ou áudio">📎</button>
     <button class="btn-redondo oculto" id="btn-mic" title="Falar">🎤</button>
     <textarea id="entrada" rows="1" placeholder="Digite no seu idioma…"></textarea>
     <button class="btn-redondo" id="btn-enviar" title="Enviar">➤</button>
@@ -430,6 +480,44 @@
     <button class="btn-fechar" id="btn-recusar-convite">Recusar</button>
   </div>
 </div>
+
+<!-- ================= ANEXO: FOTO / VÍDEO / ÁUDIO ================= -->
+<div id="folha-anexo" class="oculto">
+  <div class="folha">
+    <h2>Enviar mídia</h2>
+    <button class="opcao-anexo" id="op-tirar-foto"><span class="icone-opcao">📷</span> Tirar foto</button>
+    <button class="opcao-anexo" id="op-foto-galeria"><span class="icone-opcao">🖼️</span> Foto da galeria</button>
+    <button class="opcao-anexo" id="op-gravar-video"><span class="icone-opcao">🎥</span> Gravar vídeo</button>
+    <button class="opcao-anexo" id="op-video-galeria"><span class="icone-opcao">🎬</span> Vídeo da galeria</button>
+    <button class="opcao-anexo" id="op-gravar-audio"><span class="icone-opcao">🎙️</span> Gravar áudio</button>
+    <button class="btn-fechar" id="btn-fechar-anexo">Cancelar</button>
+  </div>
+</div>
+<input type="file" id="arquivo-foto-camera" accept="image/*" capture="environment" class="oculto">
+<input type="file" id="arquivo-foto-galeria" accept="image/*" class="oculto">
+<input type="file" id="arquivo-video-camera" accept="video/*" capture="environment" class="oculto">
+<input type="file" id="arquivo-video-galeria" accept="video/*" class="oculto">
+
+<!-- ================= CHAMADA DE VÍDEO ================= -->
+<div id="modal-chamada" class="oculto">
+  <div class="folha">
+    <div class="sino">📹</div>
+    <h2 id="chamada-quem">Chamada de vídeo</h2>
+    <p>Você vai conversar vendo e escutando a pessoa, e ela também.</p>
+    <button class="btn-principal" id="btn-aceitar-chamada">Aceitar chamada</button>
+    <button class="btn-fechar" id="btn-recusar-chamada">Recusar</button>
+  </div>
+</div>
+<section id="chamada" class="oculto">
+  <video id="video-remoto" autoplay playsinline></video>
+  <video id="video-local" autoplay playsinline muted></video>
+  <div id="chamada-status">Chamando…</div>
+  <div id="chamada-botoes">
+    <button id="btn-mudo" title="Silenciar">🎤</button>
+    <button id="btn-camera" title="Desligar câmera">📷</button>
+    <button id="btn-desligar" title="Desligar">📞</button>
+  </div>
+</section>
 
 <div id="toast" class="oculto"></div>
 
@@ -1319,7 +1407,8 @@ function conectar() {
   }, cli => {
     cli.subscribe([topicoMsg, topicoPres,
       `ponte/v1/convites/${eu.id}/aceite`,
-      `ponte/v1/${sala}/msg-retida/+`]);
+      `ponte/v1/${sala}/msg-retida/+`,
+      `ponte/v1/${sala}/chamada`]);
     anunciarPresenca();
     clearInterval(timerPresenca);
     timerPresenca = setInterval(() => { anunciarPresenca(); limparPares(); }, 5000);
@@ -1328,7 +1417,13 @@ function conectar() {
     let dados;
     try { dados = JSON.parse(payload.toString()); } catch (e) { return; }
     if (dados.id === eu.id) return;
-    if (topico === topicoPres) receberPresenca(dados);
+    if (topico.endsWith("/chamada")) {
+      if (dados.de !== eu.id && !jaVi("chamada:" + dados.de + ":" + dados.tipo + ":" + dados.ts)) {
+        sinalChamadaRecebido(dados);
+      }
+    }
+    else if (dados.midia) receberMidia(dados);
+    else if (topico === topicoPres) receberPresenca(dados);
     else if (topico.endsWith("/aceite")) {
       if (!jaVi("aceite:" + dados.id + ":" + dados.sala)) {
         sistema(`✅ ${dados.emoji} ${dados.apelido} aceitou o convite e está entrando…`);
@@ -1509,8 +1604,13 @@ function desenharHistorico() {
   if (!hist.length) return;
   sistema("— histórico salvo neste aparelho —");
   hist.forEach(item => {
-    if (item.de === "eu") {
+    if (item.de === "eu" && item.tipoMidia && item.midia) {
+      bolhaMidia({minha: true, tipoMidia: item.tipoMidia, url: item.midia, ts: item.ts});
+    } else if (item.de === "eu") {
       bolha({minha: true, texto: item.texto, ts: item.ts, idiomaFala: item.idioma});
+    } else if (item.tipoMidia && item.midia) {
+      bolhaMidia({minha: false, quem: `${item.emoji} ${item.apelido}`, cor: item.cor,
+        tipoMidia: item.tipoMidia, url: item.midia, ts: item.ts});
     } else {
       const mostrar = item.traducao && item.traducao !== item.texto ? item.traducao : item.texto;
       bolha({minha: false, quem: `${item.emoji} ${item.apelido}`, cor: item.cor,
@@ -1518,6 +1618,267 @@ function desenharHistorico() {
         ts: item.ts, idiomaFala: eu.idioma});
     }
   });
+}
+
+/* ================= mídia: foto, vídeo e áudio =================
+   Arquivos vão em pedaços de 48 KB pelos servidores de mensagens,
+   com deduplicação. Foto é comprimida antes de enviar. */
+const TAMANHO_PEDACO = 48000;
+let transferencias = new Map(); // transferId -> {partes, total, meta, bolha}
+
+function bolhaMidia({minha, quem, cor, tipoMidia, url, ts, legenda}) {
+  const div = document.createElement("div");
+  div.className = "msg " + (minha ? "eu" : "outro");
+  let midia = "";
+  if (tipoMidia === "foto") {
+    midia = `<img class="midia" src="${url}" alt="Foto" onclick="window.open(this.src)">`;
+  } else if (tipoMidia === "video") {
+    midia = `<video class="midia" src="${url}" controls playsinline></video>`;
+  } else if (tipoMidia === "audio") {
+    midia = `<audio class="midia-audio" src="${url}" controls></audio>`;
+  }
+  div.innerHTML =
+    (minha ? "" : `<div class="quem" style="color:${cor}">${escapar(quem)}</div>`) +
+    midia +
+    (legenda ? `<div class="texto">${escapar(legenda)}</div>` : "") +
+    `<div class="rodape"><span class="hora">${hora(ts)}</span></div>`;
+  $("mensagens").appendChild(div);
+  rolar();
+  return div;
+}
+async function comprimirFoto(arquivo) {
+  const bitmap = await createImageBitmap(arquivo);
+  const escala = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * escala);
+  canvas.height = Math.round(bitmap.height * escala);
+  canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return new Promise(res => canvas.toBlob(res, "image/jpeg", 0.72));
+}
+async function enviarMidia(blob, tipoMidia) {
+  if (!algumConectado(clientesChat)) { toast("Sem conexão no momento."); return; }
+  if (blob.size > 12 * 1024 * 1024) {
+    toast("Arquivo muito grande (máximo 12 MB). Grave um vídeo mais curto.");
+    return;
+  }
+  const urlLocal = URL.createObjectURL(blob);
+  const div = bolhaMidia({minha: true, tipoMidia, url: urlLocal, ts: Date.now(),
+    legenda: "enviando… 0%"});
+  const base64 = await new Promise(res => {
+    const leitor = new FileReader();
+    leitor.onload = () => res(String(leitor.result).split(",")[1]);
+    leitor.readAsDataURL(blob);
+  });
+  const total = Math.ceil(base64.length / TAMANHO_PEDACO);
+  const transferId = eu.id + "-" + Date.now();
+  const ts = Date.now();
+  for (let indice = 0; indice < total; indice++) {
+    publicarEm(clientesChat, `ponte/v1/${sala}/msg`, JSON.stringify({
+      id: eu.id, apelido: eu.apelido, emoji: eu.emoji, cor: eu.cor,
+      idioma: eu.idioma, pais: eu.pais, ts,
+      midia: {
+        transferId, tipoMidia, mime: blob.type || "application/octet-stream",
+        total, indice, dados: base64.slice(indice * TAMANHO_PEDACO, (indice + 1) * TAMANHO_PEDACO)
+      }
+    }), 0);
+    div.querySelector(".texto").textContent =
+      `enviando… ${Math.round((indice + 1) / total * 100)}%`;
+    if (indice % 4 === 3) await new Promise(r => setTimeout(r, 60));
+  }
+  div.querySelector(".texto").textContent = "";
+  const rotulo = tipoMidia === "foto" ? "📷 Foto" : tipoMidia === "video" ? "🎥 Vídeo" : "🎙️ Áudio";
+  salvarNoHistorico(sala, {de: "eu", apelido: eu.apelido, emoji: eu.emoji, cor: eu.cor,
+    texto: rotulo, traducao: rotulo, idioma: eu.idioma, ts,
+    tipoMidia, midia: base64.length < 600000
+      ? `data:${blob.type};base64,${base64}` : null});
+  registrarConversa(sala, null, "Você: " + rotulo, ts, false);
+}
+function receberMidia(d) {
+  const m = d.midia;
+  let transf = transferencias.get(m.transferId);
+  if (!transf) {
+    transf = {partes: new Array(m.total), recebidas: 0, total: m.total, meta: d,
+      div: bolhaMidia({minha: false, quem: `${d.emoji} ${d.apelido}`, cor: d.cor,
+        tipoMidia: m.tipoMidia, url: "", ts: d.ts, legenda: "recebendo… 0%"})};
+    transf.div.querySelector(".midia, .midia-audio")?.remove();
+    transferencias.set(m.transferId, transf);
+  }
+  if (!transf.partes[m.indice]) {
+    transf.partes[m.indice] = m.dados;
+    transf.recebidas++;
+  }
+  const legenda = transf.div.querySelector(".texto");
+  if (legenda) {
+    legenda.textContent =
+      `recebendo… ${Math.round(transf.recebidas / transf.total * 100)}%`;
+  }
+  if (transf.recebidas < transf.total) return;
+  transferencias.delete(m.transferId);
+  const base64 = transf.partes.join("");
+  const url = `data:${m.mime};base64,${base64}`;
+  const nova = bolhaMidia({minha: false, quem: `${d.emoji} ${d.apelido}`, cor: d.cor,
+    tipoMidia: m.tipoMidia, url, ts: d.ts});
+  transf.div.replaceWith(nova);
+  const rotulo = m.tipoMidia === "foto" ? "📷 Foto" : m.tipoMidia === "video" ? "🎥 Vídeo" : "🎙️ Áudio";
+  salvarNoHistorico(sala, {de: "outro", apelido: d.apelido, emoji: d.emoji, cor: d.cor,
+    texto: rotulo, traducao: rotulo, idioma: d.idioma, ts: d.ts,
+    tipoMidia: m.tipoMidia, midia: base64.length < 600000 ? url : null});
+  registrarConversa(sala, d, rotulo, d.ts, false);
+  notificarMensagem(sala, d, rotulo);
+}
+async function tratarArquivo(arquivo, tipoMidia) {
+  if (!arquivo) return;
+  try {
+    if (tipoMidia === "foto") {
+      toast("Preparando a foto…");
+      const comprimida = await comprimirFoto(arquivo);
+      await enviarMidia(comprimida, "foto");
+    } else {
+      await enviarMidia(arquivo, tipoMidia);
+    }
+  } catch (e) {
+    toast("Não consegui enviar esse arquivo.");
+  }
+}
+
+/* gravação de áudio */
+let gravadorAudio = null, pedacosAudio = [], timerGravacao = null, inicioGravacao = 0;
+async function alternarGravacaoAudio() {
+  if (gravadorAudio) { gravadorAudio.stop(); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+    pedacosAudio = [];
+    gravadorAudio = new MediaRecorder(stream);
+    gravadorAudio.ondataavailable = e => pedacosAudio.push(e.data);
+    gravadorAudio.onstop = async () => {
+      stream.getTracks().forEach(t => t.stop());
+      clearInterval(timerGravacao);
+      $("barra-gravacao").classList.add("oculto");
+      const blob = new Blob(pedacosAudio, {type: gravadorAudio.mimeType || "audio/webm"});
+      gravadorAudio = null;
+      if (blob.size > 2000) await enviarMidia(blob, "audio");
+    };
+    gravadorAudio.start();
+    inicioGravacao = Date.now();
+    $("barra-gravacao").classList.remove("oculto");
+    timerGravacao = setInterval(() => {
+      const seg = Math.floor((Date.now() - inicioGravacao) / 1000);
+      $("tempo-gravacao").textContent =
+        `🔴 Gravando áudio… ${Math.floor(seg / 60)}:${String(seg % 60).padStart(2, "0")}`;
+      if (seg >= 120) alternarGravacaoAudio();
+    }, 500);
+  } catch (e) {
+    toast("Permita o microfone para gravar áudio.");
+  }
+}
+
+/* ================= chamada de vídeo (WebRTC) ================= */
+let pc = null, streamLocal = null, emChamada = false, souQuemLigou = false;
+const SERVIDORES_ICE = {iceServers: [
+  {urls: "stun:stun.l.google.com:19302"},
+  {urls: "stun:stun1.l.google.com:19302"}
+]};
+function sinalChamada(tipo, extra) {
+  publicarEm(clientesChat, `ponte/v1/${sala}/chamada`, JSON.stringify({
+    de: eu.id, apelido: eu.apelido, emoji: eu.emoji, tipo, ts: Date.now(), ...(extra || {})
+  }), 1);
+}
+async function prepararMidiaChamada() {
+  streamLocal = await navigator.mediaDevices.getUserMedia({video: true, audio: true});
+  $("video-local").srcObject = streamLocal;
+}
+function criarPC() {
+  pc = new RTCPeerConnection(SERVIDORES_ICE);
+  streamLocal.getTracks().forEach(t => pc.addTrack(t, streamLocal));
+  pc.ontrack = e => { $("video-remoto").srcObject = e.streams[0]; };
+  pc.onicecandidate = e => {
+    if (e.candidate) sinalChamada("ice", {candidato: e.candidate.toJSON()});
+  };
+  pc.onconnectionstatechange = () => {
+    if (["disconnected", "failed", "closed"].includes(pc.connectionState) && emChamada) {
+      encerrarChamada(false);
+      toast("Chamada encerrada.");
+    }
+  };
+}
+function mostrarTelaChamada(status) {
+  $("chamada").classList.remove("oculto");
+  $("chamada-status").textContent = status;
+}
+async function ligarVideo() {
+  if (emChamada) return;
+  if (!pares.size) { toast("A outra pessoa precisa estar online na conversa."); return; }
+  try {
+    await prepararMidiaChamada();
+  } catch (e) {
+    toast("Permita câmera e microfone para ligar.");
+    return;
+  }
+  emChamada = true;
+  souQuemLigou = true;
+  mostrarTelaChamada("Chamando… aguardando a pessoa aceitar");
+  sinalChamada("convite");
+}
+async function aceitarChamada() {
+  $("modal-chamada").classList.add("oculto");
+  try {
+    await prepararMidiaChamada();
+  } catch (e) {
+    toast("Permita câmera e microfone para atender.");
+    sinalChamada("recusada");
+    return;
+  }
+  emChamada = true;
+  souQuemLigou = false;
+  mostrarTelaChamada("Conectando…");
+  criarPC();
+  sinalChamada("aceita");
+}
+function encerrarChamada(avisar) {
+  if (avisar && emChamada) sinalChamada("fim");
+  emChamada = false;
+  souQuemLigou = false;
+  if (pc) { try { pc.close(); } catch (e) {} pc = null; }
+  if (streamLocal) {
+    streamLocal.getTracks().forEach(t => t.stop());
+    streamLocal = null;
+  }
+  $("video-remoto").srcObject = null;
+  $("video-local").srcObject = null;
+  $("chamada").classList.add("oculto");
+  $("modal-chamada").classList.add("oculto");
+}
+async function sinalChamadaRecebido(d) {
+  if (d.tipo === "convite") {
+    if (emChamada) { sinalChamada("recusada"); return; }
+    $("chamada-quem").textContent = `${d.emoji} ${d.apelido} está ligando por vídeo`;
+    $("modal-chamada").classList.remove("oculto");
+    tocarAviso();
+    mostrarNotificacao(`📹 ${d.emoji} ${d.apelido}`, "Chamada de vídeo na Mysteria.", sala);
+  } else if (d.tipo === "aceita" && souQuemLigou && emChamada) {
+    mostrarTelaChamada("Conectando…");
+    criarPC();
+    const oferta = await pc.createOffer();
+    await pc.setLocalDescription(oferta);
+    sinalChamada("oferta", {sdp: oferta});
+  } else if (d.tipo === "oferta" && emChamada && pc) {
+    await pc.setRemoteDescription(d.sdp);
+    const resposta = await pc.createAnswer();
+    await pc.setLocalDescription(resposta);
+    sinalChamada("resposta", {sdp: resposta});
+    mostrarTelaChamada("Em chamada 📹");
+  } else if (d.tipo === "resposta" && emChamada && pc) {
+    await pc.setRemoteDescription(d.sdp);
+    mostrarTelaChamada("Em chamada 📹");
+  } else if (d.tipo === "ice" && pc) {
+    try { await pc.addIceCandidate(d.candidato); } catch (e) {}
+  } else if (d.tipo === "recusada") {
+    toast("A pessoa recusou a chamada.");
+    encerrarChamada(false);
+  } else if (d.tipo === "fim") {
+    toast("A pessoa encerrou a chamada.");
+    encerrarChamada(false);
+  }
 }
 
 /* ================= entrar / voltar ================= */
@@ -1545,6 +1906,7 @@ function entrarNaSala(codigo) {
   $("entrada").focus();
 }
 function voltar() {
+  encerrarChamada(true);
   publicarEm(clientesChat, `ponte/v1/${sala}/presenca`,
     JSON.stringify({id: eu.id, saiu: true}));
   clientesChat = encerrarClientes(clientesChat);
@@ -1730,6 +2092,51 @@ $("idioma-chat").addEventListener("change", () => {
   sistema(`Seu idioma agora é ${nomeIdioma(eu.idioma)}. As próximas mensagens que chegarem serão traduzidas para ele.`);
 });
 $("btn-convite").onclick = abrirConvite;
+$("btn-chamada").onclick = ligarVideo;
+$("btn-aceitar-chamada").onclick = aceitarChamada;
+$("btn-recusar-chamada").onclick = () => {
+  $("modal-chamada").classList.add("oculto");
+  sinalChamada("recusada");
+};
+$("btn-desligar").onclick = () => encerrarChamada(true);
+$("btn-mudo").onclick = () => {
+  if (!streamLocal) return;
+  const faixa = streamLocal.getAudioTracks()[0];
+  if (faixa) {
+    faixa.enabled = !faixa.enabled;
+    $("btn-mudo").textContent = faixa.enabled ? "🎤" : "🔇";
+  }
+};
+$("btn-camera").onclick = () => {
+  if (!streamLocal) return;
+  const faixa = streamLocal.getVideoTracks()[0];
+  if (faixa) {
+    faixa.enabled = !faixa.enabled;
+    $("btn-camera").textContent = faixa.enabled ? "📷" : "🚫";
+  }
+};
+$("btn-anexo").onclick = () => $("folha-anexo").classList.remove("oculto");
+$("btn-fechar-anexo").onclick = () => $("folha-anexo").classList.add("oculto");
+$("folha-anexo").addEventListener("click", e => {
+  if (e.target === $("folha-anexo")) $("folha-anexo").classList.add("oculto");
+});
+const abrirArquivo = id => {
+  $("folha-anexo").classList.add("oculto");
+  $(id).click();
+};
+$("op-tirar-foto").onclick = () => abrirArquivo("arquivo-foto-camera");
+$("op-foto-galeria").onclick = () => abrirArquivo("arquivo-foto-galeria");
+$("op-gravar-video").onclick = () => abrirArquivo("arquivo-video-camera");
+$("op-video-galeria").onclick = () => abrirArquivo("arquivo-video-galeria");
+$("op-gravar-audio").onclick = () => {
+  $("folha-anexo").classList.add("oculto");
+  alternarGravacaoAudio();
+};
+$("btn-parar-gravacao").onclick = alternarGravacaoAudio;
+$("arquivo-foto-camera").addEventListener("change", e => tratarArquivo(e.target.files[0], "foto"));
+$("arquivo-foto-galeria").addEventListener("change", e => tratarArquivo(e.target.files[0], "foto"));
+$("arquivo-video-camera").addEventListener("change", e => tratarArquivo(e.target.files[0], "video"));
+$("arquivo-video-galeria").addEventListener("change", e => tratarArquivo(e.target.files[0], "video"));
 $("btn-compartilhar").onclick = compartilhar;
 $("btn-fechar-modal").onclick = () => $("modal").classList.add("oculto");
 $("modal").addEventListener("click", e => { if (e.target === $("modal")) $("modal").classList.add("oculto"); });
