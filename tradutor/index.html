@@ -264,6 +264,18 @@
     background: #2e2450; color: #fff;
   }
   #btn-desligar { background: #d32f2f !important; }
+  #legenda-chamada {
+    position: absolute; left: 12px; right: 12px; bottom: 104px; text-align: center;
+    color: #fff; font-size: 19px; line-height: 1.45; font-weight: 600;
+    text-shadow: 0 1px 8px rgba(0,0,0,.95); pointer-events: none;
+  }
+  #legenda-chamada .original-legenda {
+    display: block; font-size: 13.5px; font-weight: 400; opacity: .75; margin-top: 3px;
+  }
+  #minha-legenda {
+    position: absolute; left: 12px; right: 130px; top: 52px; color: #ddd0ff;
+    font-size: 14px; text-shadow: 0 1px 6px rgba(0,0,0,.9); pointer-events: none;
+  }
   #toast {
     position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%);
     background: #2a2145; color: var(--texto); padding: 11px 18px; border-radius: 999px;
@@ -344,7 +356,7 @@
     </div>
     <div id="lista-praca"></div>
     <button class="btn-fechar" id="btn-praca-visivel" style="text-align:left;padding-left:0">👁️ Você está visível na praça · toque para ficar invisível</button>
-    <div class="sub" style="opacity:.55">Mysteria v2.6</div>
+    <div class="sub" style="opacity:.55">Mysteria v2.7</div>
   </section>
 
   <section id="secao-salvas" class="oculto">
@@ -512,8 +524,12 @@
   <video id="video-remoto" autoplay playsinline></video>
   <video id="video-local" autoplay playsinline muted></video>
   <div id="chamada-status">Chamando…</div>
+  <div id="minha-legenda"></div>
+  <div id="legenda-chamada"></div>
   <div id="chamada-botoes">
     <button id="btn-mudo" title="Silenciar">🎤</button>
+    <button id="btn-legenda" title="Tradução simultânea">🌍</button>
+    <button id="btn-voz-traduzida" title="Ouvir voz traduzida">🔊</button>
     <button id="btn-camera" title="Desligar câmera">📷</button>
     <button id="btn-desligar" title="Desligar">📞</button>
   </div>
@@ -1817,6 +1833,7 @@ async function ligarVideo() {
   emChamada = true;
   souQuemLigou = true;
   mostrarTelaChamada("Chamando… aguardando a pessoa aceitar");
+  iniciarLegendas();
   sinalChamada("convite");
 }
 async function aceitarChamada() {
@@ -1831,12 +1848,15 @@ async function aceitarChamada() {
   emChamada = true;
   souQuemLigou = false;
   mostrarTelaChamada("Conectando…");
+  iniciarLegendas();
   criarPC();
   sinalChamada("aceita");
 }
 function encerrarChamada(avisar) {
   if (avisar && emChamada) sinalChamada("fim");
   emChamada = false;
+  pararLegendas();
+  try { speechSynthesis.cancel(); } catch (e) {}
   souQuemLigou = false;
   if (pc) { try { pc.close(); } catch (e) {} pc = null; }
   if (streamLocal) {
@@ -1848,8 +1868,85 @@ function encerrarChamada(avisar) {
   $("chamada").classList.add("oculto");
   $("modal-chamada").classList.add("oculto");
 }
+
+/* ================= tradução simultânea na chamada =================
+   Cada aparelho transcreve a própria voz, manda o texto para o
+   outro, que traduz na hora: legenda na tela e, se quiser,
+   voz traduzida falada no idioma de quem recebe. */
+let reconhecimento = null, legendasAtivas = true, vozTraduzidaAtiva = false;
+let ultimoEnvioLegenda = 0, ultimaLegendaEnviada = "";
+const CODIGO_FALA = {pt:"pt-BR", en:"en-US", es:"es-ES", fr:"fr-FR", de:"de-DE",
+  it:"it-IT", ja:"ja-JP", ko:"ko-KR", "zh-CN":"zh-CN", ru:"ru-RU", ar:"ar-SA",
+  hi:"hi-IN", nl:"nl-NL", pl:"pl-PL", tr:"tr-TR", sv:"sv-SE", da:"da-DK",
+  no:"nb-NO", fi:"fi-FI", el:"el-GR", he:"he-IL", id:"id-ID", vi:"vi-VN",
+  th:"th-TH", uk:"uk-UA", cs:"cs-CZ", ro:"ro-RO", hu:"hu-HU", fa:"fa-IR",
+  ur:"ur-PK", bn:"bn-BD", sw:"sw-KE", fil:"fil-PH", ms:"ms-MY"};
+function iniciarLegendas() {
+  const Reconhecimento = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Reconhecimento) {
+    $("minha-legenda").textContent =
+      "⚠ Este navegador não transcreve voz; a tradução simultânea fica indisponível.";
+    return;
+  }
+  pararLegendas();
+  reconhecimento = new Reconhecimento();
+  reconhecimento.lang = CODIGO_FALA[eu.idioma] || eu.idioma;
+  reconhecimento.continuous = true;
+  reconhecimento.interimResults = true;
+  reconhecimento.onresult = e => {
+    let texto = "", final = false;
+    for (const resultado of e.results) {
+      texto += resultado[0].transcript;
+      if (resultado.isFinal) final = true;
+    }
+    texto = texto.trim();
+    if (!texto) return;
+    $("minha-legenda").textContent = "🗣️ " + texto;
+    const agora = Date.now();
+    if (legendasAtivas && texto !== ultimaLegendaEnviada &&
+        (final || agora - ultimoEnvioLegenda > 900)) {
+      ultimaLegendaEnviada = texto;
+      ultimoEnvioLegenda = agora;
+      sinalChamada("legenda", {texto, idioma: eu.idioma, final});
+    }
+    if (final) ultimaLegendaEnviada = "";
+  };
+  reconhecimento.onend = () => {
+    if (emChamada && legendasAtivas) {
+      try { reconhecimento.start(); } catch (e) {}
+    }
+  };
+  reconhecimento.onerror = () => {};
+  try { reconhecimento.start(); } catch (e) {}
+}
+function pararLegendas() {
+  if (reconhecimento) {
+    reconhecimento.onend = null;
+    try { reconhecimento.stop(); } catch (e) {}
+    reconhecimento = null;
+  }
+  $("minha-legenda").textContent = "";
+  $("legenda-chamada").innerHTML = "";
+}
+let timerLegenda = null;
+async function legendaRecebida(d) {
+  if (!legendasAtivas) return;
+  const traduzido = d.idioma !== eu.idioma
+    ? await traduzir(d.texto, d.idioma, eu.idioma) : d.texto;
+  const mostrar = traduzido || d.texto;
+  $("legenda-chamada").innerHTML =
+    escapar(mostrar) +
+    (mostrar !== d.texto
+      ? `<span class="original-legenda">${escapar(d.texto)}</span>` : "");
+  clearTimeout(timerLegenda);
+  timerLegenda = setTimeout(() => { $("legenda-chamada").innerHTML = ""; }, 6000);
+  if (vozTraduzidaAtiva && d.final) falar(mostrar, eu.idioma);
+}
+
 async function sinalChamadaRecebido(d) {
-  if (d.tipo === "convite") {
+  if (d.tipo === "legenda") {
+    legendaRecebida(d);
+  } else if (d.tipo === "convite") {
     if (emChamada) { sinalChamada("recusada"); return; }
     $("chamada-quem").textContent = `${d.emoji} ${d.apelido} está ligando por vídeo`;
     $("modal-chamada").classList.remove("oculto");
@@ -2099,6 +2196,20 @@ $("btn-recusar-chamada").onclick = () => {
   sinalChamada("recusada");
 };
 $("btn-desligar").onclick = () => encerrarChamada(true);
+$("btn-legenda").onclick = () => {
+  legendasAtivas = !legendasAtivas;
+  $("btn-legenda").textContent = legendasAtivas ? "🌍" : "🚫";
+  if (legendasAtivas) iniciarLegendas();
+  else { pararLegendas(); toast("Tradução simultânea desligada."); }
+  if (legendasAtivas) toast("Tradução simultânea ligada 🌍");
+};
+$("btn-voz-traduzida").onclick = () => {
+  vozTraduzidaAtiva = !vozTraduzidaAtiva;
+  $("btn-voz-traduzida").textContent = vozTraduzidaAtiva ? "🔊" : "🔇";
+  toast(vozTraduzidaAtiva
+    ? "Voz traduzida ligada. Use fone de ouvido para não dar eco 🎧"
+    : "Voz traduzida desligada. Só legendas.");
+};
 $("btn-mudo").onclick = () => {
   if (!streamLocal) return;
   const faixa = streamLocal.getAudioTracks()[0];
