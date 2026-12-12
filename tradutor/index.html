@@ -293,6 +293,7 @@
     <div class="sub" id="praca-status" style="margin-top:10px">Conectando à praça…</div>
     <div id="lista-praca"></div>
     <button class="btn-fechar" id="btn-praca-visivel" style="text-align:left;padding-left:0">👁️ Você está visível na praça · toque para ficar invisível</button>
+    <div class="sub" style="opacity:.55">Mysteria v2.2</div>
   </section>
 
   <section id="secao-salvas" class="oculto">
@@ -458,11 +459,13 @@ let sala = null;          // sala aberta no chat
 let clientesChat = [];    // clientes MQTT do chat (dois servidores)
 let clientesLobby = [];   // clientes MQTT da tela inicial (presença + não lidas)
 const algumConectado = clientes => clientes.some(c => c.connected);
-function publicarEm(clientes, topico, payload) {
-  clientes.forEach(c => { try { if (c.connected) c.publish(topico, payload); } catch (e) {} });
+function publicarEm(clientes, topico, payload, qos) {
+  clientes.forEach(c => {
+    try { if (c.connected) c.publish(topico, payload, {qos: qos || 0}); } catch (e) {}
+  });
 }
 function encerrarClientes(clientes) {
-  clientes.forEach(c => { try { c.end(true); } catch (e) {} });
+  clientes.forEach(c => { try { c.end(false); } catch (e) {} });
   return [];
 }
 function conectarDuplo(prefixo, opcoesExtras, aoConectar, aoMensagem) {
@@ -1026,11 +1029,12 @@ function renderizarPraca() {
   }
   const lista = [...pessoasPraca.values()]
     .sort((a, b) => a.apelido.localeCompare(b.apelido));
-  $("praca-status").textContent = !algumConectado(clientesPraca)
+  const servidores = clientesPraca.filter(c => c.connected).length;
+  $("praca-status").textContent = !servidores
     ? "Conectando à praça…"
     : lista.length
       ? `🟢 ${lista.length} ${lista.length === 1 ? "pessoa online" : "pessoas online"} agora · toque para conversar`
-      : "Ninguém na praça neste momento. Compartilhe a Mysteria e chame gente! 🌍";
+      : `Ninguém na praça neste momento (conectado em ${servidores} servidor${servidores > 1 ? "es" : ""}). Compartilhe a Mysteria e chame gente! 🌍`;
   const caixa = $("lista-praca");
   caixa.innerHTML = "";
   lista.slice(0, 60).forEach(pessoa => {
@@ -1054,12 +1058,16 @@ function renderizarPraca() {
 function convidarDaPraca(pessoa) {
   if (!algumConectado(clientesPraca)) { toast("Praça ainda conectando…"); return; }
   const codigo = gerarCodigo();
-  publicarEm(clientesPraca, `ponte/v1/convites/${pessoa.id}`, JSON.stringify({
+  const convite = JSON.stringify({
     sala: codigo, id: eu.id, apelido: eu.apelido, emoji: eu.emoji,
     cor: eu.cor, idioma: eu.idioma, ts: Date.now()
-  }));
+  });
+  const clientes = clientesPraca;
+  publicarEm(clientes, `ponte/v1/convites/${pessoa.id}`, convite, 1);
+  setTimeout(() => publicarEm(clientes, `ponte/v1/convites/${pessoa.id}`, convite, 1), 700);
+  setTimeout(() => publicarEm(clientes, `ponte/v1/convites/${pessoa.id}`, convite, 1), 1500);
   toast(`Convite enviado para ${pessoa.emoji} ${pessoa.apelido}. Aguardando aceite…`);
-  entrarNaSala(codigo);
+  setTimeout(() => entrarNaSala(codigo), 600);
 }
 function receberConvitePraca(d) {
   if (sala) { toast(`💌 ${d.emoji} ${d.apelido} te convidou (você está numa conversa)`); return; }
@@ -1112,18 +1120,20 @@ function alternarBuscaAleatoria() {
 function pararPraca() {
   clearInterval(timerPraca);
   pararBuscaAleatoria(false);
-  clientesPraca = encerrarClientes(clientesPraca);
+  const antigos = clientesPraca;
+  clientesPraca = [];
+  setTimeout(() => encerrarClientes(antigos), 3000);
   pessoasPraca.clear();
 }
 function iniciarPraca() {
   pararPraca();
   if (sala || !conta) return;
   clientesPraca = conectarDuplo("ponte_praca_", null, cli => {
-    cli.subscribe([
-      "ponte/v1/praca/presenca",
-      `ponte/v1/convites/${eu.id}`,
-      "ponte/v1/fila"
-    ]);
+    cli.subscribe({
+      "ponte/v1/praca/presenca": 0,
+      [`ponte/v1/convites/${eu.id}`]: 1,
+      "ponte/v1/fila": 0
+    });
     anunciarNaPraca();
     renderizarPraca();
     clearInterval(timerPraca);
