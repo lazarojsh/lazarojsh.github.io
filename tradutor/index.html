@@ -246,6 +246,8 @@
       <div id="form-criar-conta">
         <label class="rotulo" for="conta-apelido">Apelido (opcional)</label>
         <input class="campo" id="conta-apelido" maxlength="30" placeholder="Ex.: Sombra Azul">
+        <label class="rotulo" for="conta-pais">País de residência</label>
+        <select class="campo" id="conta-pais"></select>
         <label class="rotulo" for="conta-senha">Frase-senha (é a única chave da conta)</label>
         <input class="campo" id="conta-senha" type="password" placeholder="Uma frase longa que só você sabe">
         <label class="rotulo" for="conta-senha2">Repita a frase-senha</label>
@@ -288,18 +290,17 @@
 
   <section class="cartao" id="secao-praca">
     <h2>🌍 Praça Mysteria — pessoas online agora</h2>
-    <p class="sub">Encontre inúmeros usuários na plataforma e converse com <b>anonimato total e liberdade total</b>. Só aparece seu apelido e idioma. Toque em alguém para convidar, ou sorteie um estranho.</p>
-    <button class="btn-principal" id="btn-aleatorio">🎲 Conversa aleatória com um estranho</button>
+    <p class="sub">Pesquise usuários <b>por nome ou por país</b> e converse com <b>anonimato total e liberdade total</b>. Toque numa pessoa para entrar e mandar mensagem; ela recebe o convite e pode responder.</p>
     <div class="sub" id="praca-status" style="margin-top:10px">Conectando à praça…</div>
     <div class="sub" id="praca-resumo" style="margin-top:4px"></div>
-    <input class="campo" id="busca-praca" placeholder="🔎 Buscar por apelido…" style="margin-top:12px">
+    <input class="campo" id="busca-praca" placeholder="🔎 Buscar usuário por nome ou país… (ex.: Maria, Brasil, Japão)" style="margin-top:12px">
     <div style="display:flex;gap:8px;margin-top:8px">
       <select id="filtro-pais" style="flex:1"></select>
       <select id="filtro-idioma" style="flex:1"></select>
     </div>
     <div id="lista-praca"></div>
     <button class="btn-fechar" id="btn-praca-visivel" style="text-align:left;padding-left:0">👁️ Você está visível na praça · toque para ficar invisível</button>
-    <div class="sub" style="opacity:.55">Mysteria v2.3</div>
+    <div class="sub" style="opacity:.55">Mysteria v2.4</div>
   </section>
 
   <section id="secao-salvas" class="oculto">
@@ -323,7 +324,7 @@
 
     <label class="rotulo" for="meu-idioma">Meu idioma</label>
     <select id="meu-idioma"></select>
-    <label class="rotulo" for="meu-pais">Meu país (aparece na praça, se você quiser)</label>
+    <label class="rotulo" for="meu-pais">Meu país de residência (registrado na conta)</label>
     <select id="meu-pais"></select>
     <div class="sub" id="status-traducao" style="margin-top:8px">Testando a tradução…</div>
     <button class="btn-fechar" id="btn-notificacoes" style="text-align:left;padding-left:0">🔔 Ativar notificações</button>
@@ -456,7 +457,12 @@ const IDIOMAS = [
 const FRASES = ["Olá! 👋","Tudo bem?","Obrigado(a)! 🙏","Não entendi, pode repetir?","Um momento, por favor.","Que legal! 😄","Tchau! 👋"];
 const ANIMAIS = [["🦊","Raposa"],["🦉","Coruja"],["🐺","Lobo"],["🐯","Tigre"],["🦁","Leão"],["🐼","Panda"],["🦅","Águia"],["🐬","Golfinho"],["🦋","Borboleta"],["🐢","Tartaruga"],["🦜","Papagaio"],["🐙","Polvo"]];
 const CORES = [["Azul","#1d6fb8"],["Verde","#0e8a5f"],["Roxo","#7b4bb7"],["Laranja","#d97a16"],["Rosa","#c94f7c"],["Turquesa","#0e8a8a"],["Vermelho","#c0392b"],["Dourado","#b8860b"]];
-const BROKERS = ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt"];
+const BROKERS = [
+  "wss://broker.emqx.io:8084/mqtt",
+  "wss://broker.hivemq.com:8884/mqtt",
+  "wss://test.mosquitto.org:8081/mqtt",
+  "wss://mqtt.eclipseprojects.io:443/mqtt"
+];
 
 const $ = id => document.getElementById(id);
 const escapar = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -599,10 +605,11 @@ async function desbloquear(segredo) {
   estado.apelido = segredo.apelido;
   estado.emoji = segredo.emoji;
   estado.cor = segredo.cor;
+  if (!estado.pais && segredo.pais) estado.pais = segredo.pais;
   persistirEstado();
   eu = {id: segredo.id, apelido: segredo.apelido, emoji: segredo.emoji,
         cor: segredo.cor, idioma: estado.idioma,
-        pais: estado.pais || detectarPais()};
+        pais: estado.pais || segredo.pais || detectarPais()};
   $("login").classList.add("oculto");
   iniciarApp();
 }
@@ -624,6 +631,7 @@ async function criarContaMysteria() {
       id, algoritmo: par.algoritmo,
       apelido: $("conta-apelido").value.trim() || visual.apelido,
       emoji: visual.emoji, cor: visual.cor,
+      pais: $("conta-pais").value || detectarPais(),
       chavePrivada: b64(pkcs8), chavePublica: b64(spki)
     };
     localStorage.removeItem("mysteria_dados_v1");
@@ -774,9 +782,11 @@ function montarPaises() {
     .map(([cod, nome]) => `<option value="${cod}">${bandeira(cod)} ${nome}</option>`)
     .join("");
   $("meu-pais").innerHTML = opcoes;
-  $("meu-pais").value = eu.pais || detectarPais();
+  $("meu-pais").value = (eu && eu.pais) || detectarPais();
   $("filtro-pais").innerHTML =
     `<option value="">🌍 Todos os países</option>` + opcoes;
+  $("conta-pais").innerHTML = opcoes;
+  $("conta-pais").value = detectarPais();
   $("filtro-idioma").innerHTML =
     `<option value="">🗣️ Todos os idiomas</option>` +
     IDIOMAS.map(([cod, nome]) => `<option value="${cod}">${nome}</option>`).join("");
@@ -1048,7 +1058,6 @@ function adiarPermissaoNotificacao() {
    Quem não quiser aparecer, fica invisível com um toque. */
 let clientesPraca = [], timerPraca = null;
 let pessoasPraca = new Map();   // id -> {apelido, emoji, cor, idioma, visto}
-let buscandoAleatorio = false, minhaSalaFila = null, timerFila = null;
 let convitePendente = null;
 let conviteEnviado = null;   // {pessoa, codigo, timer} aguardando aceite
 
@@ -1070,7 +1079,8 @@ function renderizarPraca() {
   const filtroIdioma = $("filtro-idioma").value;
   const lista = todas
     .filter(pessoa =>
-      (!busca || pessoa.apelido.toLowerCase().includes(busca)) &&
+      (!busca || pessoa.apelido.toLowerCase().includes(busca) ||
+        nomePais(pessoa.pais).toLowerCase().includes(busca)) &&
       (!filtroPais || pessoa.pais === filtroPais) &&
       (!filtroIdioma || pessoa.idioma === filtroIdioma))
     .sort((a, b) =>
@@ -1135,6 +1145,8 @@ function convidarDaPraca(pessoa) {
   }, 600);
 }
 function receberConvitePraca(d) {
+  registrarConversa(d.sala, d, null, null, false);
+  reiniciarLobby();
   if (sala) { toast(`💌 ${d.emoji} ${d.apelido} te convidou (você está numa conversa)`); return; }
   convitePendente = d;
   $("convite-emoji").textContent = d.emoji || "🔮";
@@ -1145,46 +1157,8 @@ function receberConvitePraca(d) {
   tocarAviso();
   mostrarNotificacao(`🔮 ${d.emoji} ${d.apelido}`, "Quer conversar com você na Mysteria.", d.sala);
 }
-function pararBuscaAleatoria(avisar) {
-  buscandoAleatorio = false;
-  minhaSalaFila = null;
-  clearInterval(timerFila);
-  $("btn-aleatorio").textContent = "🎲 Conversa aleatória com um estranho";
-  if (avisar) toast("Busca cancelada.");
-}
-function alternarBuscaAleatoria() {
-  if (buscandoAleatorio) { pararBuscaAleatoria(true); return; }
-  if (!algumConectado(clientesPraca)) { toast("Praça ainda conectando…"); return; }
-  if (!pracaVisivel()) {
-    estado.pracaVisivel = true;
-    persistirEstado();
-    anunciarNaPraca();
-    renderizarPraca();
-  }
-  buscandoAleatorio = true;
-  minhaSalaFila = gerarCodigo();
-  $("btn-aleatorio").textContent = "⏳ Procurando um estranho… toque para cancelar";
-  const anunciarFila = () => {
-    if (buscandoAleatorio) {
-      publicarEm(clientesPraca, "ponte/v1/fila", JSON.stringify({
-        id: eu.id, sala: minhaSalaFila, apelido: eu.apelido,
-        emoji: eu.emoji, cor: eu.cor, idioma: eu.idioma, pais: eu.pais, ts: Date.now()
-      }));
-    }
-  };
-  anunciarFila();
-  clearInterval(timerFila);
-  timerFila = setInterval(anunciarFila, 3500);
-  setTimeout(() => {
-    if (buscandoAleatorio) {
-      pararBuscaAleatoria(false);
-      toast("Nenhum estranho na fila agora. Tente de novo em instantes.");
-    }
-  }, 90000);
-}
 function pararPraca() {
   clearInterval(timerPraca);
-  pararBuscaAleatoria(false);
   const antigos = clientesPraca;
   clientesPraca = [];
   setTimeout(() => encerrarClientes(antigos), 3000);
@@ -1197,8 +1171,7 @@ function iniciarPraca() {
     cli.subscribe({
       "ponte/v1/praca/presenca": 0,
       [`ponte/v1/convites/${eu.id}`]: 1,
-      [`ponte/v1/convites/${eu.id}/aceite`]: 1,
-      "ponte/v1/fila": 0
+      [`ponte/v1/convites/${eu.id}/aceite`]: 1
     });
     anunciarNaPraca();
     renderizarPraca();
@@ -1217,14 +1190,6 @@ function iniciarPraca() {
       }
     } else if (topico === `ponte/v1/convites/${eu.id}`) {
       if (!jaVi("convite:" + dados.id + ":" + dados.sala)) receberConvitePraca(dados);
-    } else if (topico === "ponte/v1/fila" && buscandoAleatorio) {
-      /* regra simples para os dois não se cruzarem: quem tem o
-         menor ID entra na sala do outro; o outro espera e é encontrado */
-      if (eu.id < dados.id) {
-        pararBuscaAleatoria(false);
-        toast(`🎲 Estranho encontrado: ${dados.emoji} ${dados.apelido}`);
-        entrarNaSala(dados.sala);
-      }
     }
   });
 }
@@ -1629,6 +1594,7 @@ $("btn-entrar-conta").onclick = entrarContaMysteria;
 $("entrar-senha").addEventListener("keydown", e => { if (e.key === "Enter") entrarContaMysteria(); });
 $("btn-mostrar-recuperacao").onclick = () => $("area-recuperacao").classList.toggle("oculto");
 $("btn-recuperar-conta").onclick = recuperarContaMysteria;
+montarPaises();
 if (localStorage.getItem("mysteria_conta_v1")) $("aba-entrar-conta").click();
 
 $("btn-notificacoes").onclick = alternarNotificacoes;
@@ -1641,7 +1607,6 @@ $("meu-pais").addEventListener("change", () => {
 $("busca-praca").addEventListener("input", renderizarPraca);
 $("filtro-pais").addEventListener("change", renderizarPraca);
 $("filtro-idioma").addEventListener("change", renderizarPraca);
-$("btn-aleatorio").onclick = alternarBuscaAleatoria;
 $("btn-praca-visivel").onclick = () => {
   estado.pracaVisivel = !pracaVisivel();
   persistirEstado();
