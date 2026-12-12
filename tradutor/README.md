@@ -1,4 +1,4 @@
-# 🔮 Mysteria — Chat Tradutor Anônimo
+# 🔮 Lazarus Private — Chat Tradutor Anônimo
 
 Converse com qualquer pessoa, em qualquer idioma, **sem revelar quem você é**.
 
@@ -64,15 +64,15 @@ Contatos e histórico ficam salvos **neste aparelho** (localStorage):
 depois da primeira conversa, basta tocar nela na tela inicial para
 continuar, sem convidar de novo. A identidade anônima também é
 persistente, para o contato reconhecer você. A tela inicial mostra
-quem está online e mensagens não lidas enquanto a Mysteria está aberta.
+quem está online e mensagens não lidas enquanto a Lazarus Private está aberta.
 Apagar uma conversa apaga o histórico dela. Para trocar mensagens
-novas, os dois precisam estar com a Mysteria aberta ao mesmo tempo —
+novas, os dois precisam estar com a Lazarus Private aberta ao mesmo tempo —
 não há servidor guardando mensagens offline.
 
 
 ## Login sigiloso (conta sem e-mail e sem telefone)
 
-A Mysteria agora abre com uma tela de login:
+A Lazarus Private agora abre com uma tela de login:
 
 - **Criar conta:** apelido opcional + frase-senha. O aparelho gera um par
   de chaves Ed25519 (ou ECDSA P-256); o ID da conta é o SHA-256 da chave
@@ -97,13 +97,13 @@ A Mysteria agora abre com uma tela de login:
 - Quando a outra pessoa manda mensagem: **notificação do sistema**
   (via service worker `sw.js`, tocar abre a conversa certa), **som**,
   **vibração** e **contador de não lidas no título da aba**.
-- Funciona com a Mysteria aberta, mesmo em segundo plano/minimizada,
+- Funciona com a Lazarus Private aberta, mesmo em segundo plano/minimizada,
   e nas conversas salvas da tela inicial.
 - Limite honesto: sem servidor próprio não há push com o navegador
   totalmente fechado; a página precisa estar aberta (pode ficar em
   segundo plano).
 
-## Praça Mysteria (encontrar usuários)
+## Praça Lazarus Private (encontrar usuários)
 
 - Lista de quem está online agora na plataforma (só apelido, emoji, cor
   e idioma — anonimato total). Toque numa pessoa para convidar; ela
