@@ -291,9 +291,15 @@
     <p class="sub">Encontre inúmeros usuários na plataforma e converse com <b>anonimato total e liberdade total</b>. Só aparece seu apelido e idioma. Toque em alguém para convidar, ou sorteie um estranho.</p>
     <button class="btn-principal" id="btn-aleatorio">🎲 Conversa aleatória com um estranho</button>
     <div class="sub" id="praca-status" style="margin-top:10px">Conectando à praça…</div>
+    <div class="sub" id="praca-resumo" style="margin-top:4px"></div>
+    <input class="campo" id="busca-praca" placeholder="🔎 Buscar por apelido…" style="margin-top:12px">
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <select id="filtro-pais" style="flex:1"></select>
+      <select id="filtro-idioma" style="flex:1"></select>
+    </div>
     <div id="lista-praca"></div>
     <button class="btn-fechar" id="btn-praca-visivel" style="text-align:left;padding-left:0">👁️ Você está visível na praça · toque para ficar invisível</button>
-    <div class="sub" style="opacity:.55">Mysteria v2.2</div>
+    <div class="sub" style="opacity:.55">Mysteria v2.3</div>
   </section>
 
   <section id="secao-salvas" class="oculto">
@@ -317,6 +323,8 @@
 
     <label class="rotulo" for="meu-idioma">Meu idioma</label>
     <select id="meu-idioma"></select>
+    <label class="rotulo" for="meu-pais">Meu país (aparece na praça, se você quiser)</label>
+    <select id="meu-pais"></select>
     <div class="sub" id="status-traducao" style="margin-top:8px">Testando a tradução…</div>
     <button class="btn-fechar" id="btn-notificacoes" style="text-align:left;padding-left:0">🔔 Ativar notificações</button>
     <div class="sub">Com as notificações ativadas, quando a outra pessoa mandar mensagem você recebe o aviso do celular, com som e vibração, mesmo com a Mysteria em segundo plano. A outra pessoa também precisa ativar no aparelho dela.</div>
@@ -593,7 +601,8 @@ async function desbloquear(segredo) {
   estado.cor = segredo.cor;
   persistirEstado();
   eu = {id: segredo.id, apelido: segredo.apelido, emoji: segredo.emoji,
-        cor: segredo.cor, idioma: estado.idioma};
+        cor: segredo.cor, idioma: estado.idioma,
+        pais: estado.pais || detectarPais()};
   $("login").classList.add("oculto");
   iniciarApp();
 }
@@ -744,6 +753,33 @@ function mostrarIdentidade() {
   $("meu-avatar").style.background = eu.cor;
   $("meu-apelido").textContent = eu.apelido;
   $("meu-id").textContent = "Conta sigilosa " + eu.id + " · ninguém sabe quem você é.";
+}
+
+/* ================= países ================= */
+const PAISES = ("AF:Afeganistão,ZA:África do Sul,AL:Albânia,DE:Alemanha,AD:Andorra,AO:Angola,AI:Anguilla,AQ:Antártida,AG:Antígua e Barbuda,SA:Arábia Saudita,DZ:Argélia,AR:Argentina,AM:Armênia,AW:Aruba,AU:Austrália,AT:Áustria,AZ:Azerbaijão,BS:Bahamas,BH:Bahrein,BD:Bangladesh,BB:Barbados,BY:Bielorrússia,BE:Bélgica,BZ:Belize,BJ:Benim,BM:Bermudas,BO:Bolívia,BA:Bósnia e Herzegovina,BW:Botsuana,BR:Brasil,BN:Brunei,BG:Bulgária,BF:Burkina Faso,BI:Burundi,BT:Butão,CV:Cabo Verde,CM:Camarões,KH:Camboja,CA:Canadá,QA:Catar,KZ:Cazaquistão,TD:Chade,CL:Chile,CN:China,CY:Chipre,CO:Colômbia,KM:Comores,CG:Congo,CD:Congo (RDC),KP:Coreia do Norte,KR:Coreia do Sul,CI:Costa do Marfim,CR:Costa Rica,HR:Croácia,CU:Cuba,CW:Curaçao,DK:Dinamarca,DJ:Djibouti,DM:Dominica,EG:Egito,SV:El Salvador,AE:Emirados Árabes Unidos,EC:Equador,ER:Eritreia,SK:Eslováquia,SI:Eslovênia,ES:Espanha,US:Estados Unidos,EE:Estônia,ET:Etiópia,FJ:Fiji,PH:Filipinas,FI:Finlândia,FR:França,GA:Gabão,GM:Gâmbia,GH:Gana,GE:Geórgia,GI:Gibraltar,GD:Granada,GR:Grécia,GL:Groenlândia,GP:Guadalupe,GU:Guam,GT:Guatemala,GG:Guernsey,GY:Guiana,GF:Guiana Francesa,GN:Guiné,GQ:Guiné Equatorial,GW:Guiné-Bissau,HT:Haiti,HN:Honduras,HK:Hong Kong,HU:Hungria,YE:Iêmen,IN:Índia,ID:Indonésia,IR:Irã,IQ:Iraque,IE:Irlanda,IS:Islândia,IL:Israel,IT:Itália,JM:Jamaica,JP:Japão,JE:Jersey,JO:Jordânia,KI:Kiribati,KW:Kuwait,LA:Laos,LS:Lesoto,LV:Letônia,LB:Líbano,LR:Libéria,LY:Líbia,LI:Liechtenstein,LT:Lituânia,LU:Luxemburgo,MO:Macau,MK:Macedônia do Norte,MG:Madagascar,MY:Malásia,MW:Malawi,MV:Maldivas,ML:Mali,MT:Malta,MA:Marrocos,MQ:Martinica,MU:Maurício,MR:Mauritânia,MX:México,MM:Mianmar,FM:Micronésia,MZ:Moçambique,MD:Moldávia,MC:Mônaco,MN:Mongólia,ME:Montenegro,MS:Montserrat,NA:Namíbia,NR:Nauru,NP:Nepal,NI:Nicarágua,NE:Níger,NG:Nigéria,NU:Niue,NO:Noruega,NC:Nova Caledônia,NZ:Nova Zelândia,OM:Omã,NL:Países Baixos,PW:Palau,PS:Palestina,PA:Panamá,PG:Papua-Nova Guiné,PK:Paquistão,PY:Paraguai,PE:Peru,PF:Polinésia Francesa,PL:Polônia,PR:Porto Rico,PT:Portugal,KE:Quênia,KG:Quirguistão,GB:Reino Unido,CF:República Centro-Africana,CZ:República Tcheca,DO:República Dominicana,RE:Reunião,RO:Romênia,RW:Ruanda,RU:Rússia,EH:Saara Ocidental,WS:Samoa,AS:Samoa Americana,SH:Santa Helena,LC:Santa Lúcia,BL:São Bartolomeu,KN:São Cristóvão e Névis,SM:São Marino,ST:São Tomé e Príncipe,VC:São Vicente e Granadinas,SN:Senegal,SL:Serra Leoa,RS:Sérvia,SC:Seicheles,SG:Singapura,SX:Sint Maarten,SY:Síria,SO:Somália,LK:Sri Lanka,SD:Sudão,SS:Sudão do Sul,SE:Suécia,CH:Suíça,SR:Suriname,SZ:Essuatíni,TH:Tailândia,TW:Taiwan,TJ:Tajiquistão,TZ:Tanzânia,IO:Território Britânico do Oceano Índico,TL:Timor-Leste,TG:Togo,TO:Tonga,TT:Trinidad e Tobago,TN:Tunísia,TM:Turcomenistão,TR:Turquia,TV:Tuvalu,UA:Ucrânia,UG:Uganda,UY:Uruguai,UZ:Uzbequistão,VU:Vanuatu,VA:Vaticano,VE:Venezuela,VN:Vietnã,VI:Ilhas Virgens Americanas,VG:Ilhas Virgens Britânicas,WF:Wallis e Futuna,ZM:Zâmbia,ZW:Zimbábue").split(",").map(par => par.split(":"));
+const nomePais = cod => (PAISES.find(([c]) => c === cod) || [cod, cod || ""])[1];
+const bandeira = cod => cod && cod.length === 2
+  ? String.fromCodePoint(...[...cod.toUpperCase()].map(l => 127397 + l.charCodeAt(0)))
+  : "🌍";
+function detectarPais() {
+  const nav = navigator.language || "";
+  const regiao = nav.split("-")[1];
+  if (regiao && PAISES.some(([c]) => c === regiao.toUpperCase())) return regiao.toUpperCase();
+  return "BR";
+}
+function montarPaises() {
+  const opcoes = PAISES
+    .slice()
+    .sort((a, b) => a[1].localeCompare(b[1]))
+    .map(([cod, nome]) => `<option value="${cod}">${bandeira(cod)} ${nome}</option>`)
+    .join("");
+  $("meu-pais").innerHTML = opcoes;
+  $("meu-pais").value = eu.pais || detectarPais();
+  $("filtro-pais").innerHTML =
+    `<option value="">🌍 Todos os países</option>` + opcoes;
+  $("filtro-idioma").innerHTML =
+    `<option value="">🗣️ Todos os idiomas</option>` +
+    IDIOMAS.map(([cod, nome]) => `<option value="${cod}">${nome}</option>`).join("");
 }
 
 /* ================= idiomas ================= */
@@ -1014,12 +1050,13 @@ let clientesPraca = [], timerPraca = null;
 let pessoasPraca = new Map();   // id -> {apelido, emoji, cor, idioma, visto}
 let buscandoAleatorio = false, minhaSalaFila = null, timerFila = null;
 let convitePendente = null;
+let conviteEnviado = null;   // {pessoa, codigo, timer} aguardando aceite
 
 const pracaVisivel = () => estado.pracaVisivel !== false;
 function anunciarNaPraca() {
   if (!pracaVisivel()) return;
   publicarEm(clientesPraca, "ponte/v1/praca/presenca", JSON.stringify({
-    id: eu.id, apelido: eu.apelido, emoji: eu.emoji, cor: eu.cor, idioma: eu.idioma
+    id: eu.id, apelido: eu.apelido, emoji: eu.emoji, cor: eu.cor, idioma: eu.idioma, pais: eu.pais
   }));
 }
 function renderizarPraca() {
@@ -1027,13 +1064,29 @@ function renderizarPraca() {
   for (const [id, pessoa] of pessoasPraca) {
     if (agora - pessoa.visto > 16000) pessoasPraca.delete(id);
   }
-  const lista = [...pessoasPraca.values()]
-    .sort((a, b) => a.apelido.localeCompare(b.apelido));
+  const todas = [...pessoasPraca.values()];
+  const busca = ($("busca-praca").value || "").trim().toLowerCase();
+  const filtroPais = $("filtro-pais").value;
+  const filtroIdioma = $("filtro-idioma").value;
+  const lista = todas
+    .filter(pessoa =>
+      (!busca || pessoa.apelido.toLowerCase().includes(busca)) &&
+      (!filtroPais || pessoa.pais === filtroPais) &&
+      (!filtroIdioma || pessoa.idioma === filtroIdioma))
+    .sort((a, b) =>
+      (b.idioma === eu.idioma) - (a.idioma === eu.idioma) ||
+      a.apelido.localeCompare(b.apelido));
+  const paisesOnline = new Set(todas.map(pessoa => pessoa.pais).filter(Boolean));
+  const idiomasOnline = new Set(todas.map(pessoa => pessoa.idioma).filter(Boolean));
+  $("praca-resumo").textContent = todas.length
+    ? `🌍 ${todas.length} online · ${paisesOnline.size} ${paisesOnline.size === 1 ? "país" : "países"} · ${idiomasOnline.size} ${idiomasOnline.size === 1 ? "idioma" : "idiomas"}` +
+      (lista.length !== todas.length ? ` · mostrando ${lista.length}` : "")
+    : "";
   const servidores = clientesPraca.filter(c => c.connected).length;
   $("praca-status").textContent = !servidores
     ? "Conectando à praça…"
-    : lista.length
-      ? `🟢 ${lista.length} ${lista.length === 1 ? "pessoa online" : "pessoas online"} agora · toque para conversar`
+    : todas.length
+      ? `🟢 ${todas.length} ${todas.length === 1 ? "pessoa online" : "pessoas online"} agora · toque para conversar`
       : `Ninguém na praça neste momento (conectado em ${servidores} servidor${servidores > 1 ? "es" : ""}). Compartilhe a Mysteria e chame gente! 🌍`;
   const caixa = $("lista-praca");
   caixa.innerHTML = "";
@@ -1046,7 +1099,7 @@ function renderizarPraca() {
       </div>
       <div class="info">
         <div class="nome">${escapar(pessoa.apelido)}</div>
-        <div class="previa">fala ${escapar(nomeIdioma(pessoa.idioma))} · toque para convidar</div>
+        <div class="previa">${bandeira(pessoa.pais)} ${escapar(nomePais(pessoa.pais))} · fala ${escapar(nomeIdioma(pessoa.idioma))} · toque para convidar</div>
       </div>`;
     btn.onclick = () => convidarDaPraca(pessoa);
     caixa.appendChild(btn);
@@ -1060,14 +1113,26 @@ function convidarDaPraca(pessoa) {
   const codigo = gerarCodigo();
   const convite = JSON.stringify({
     sala: codigo, id: eu.id, apelido: eu.apelido, emoji: eu.emoji,
-    cor: eu.cor, idioma: eu.idioma, ts: Date.now()
+    cor: eu.cor, idioma: eu.idioma, pais: eu.pais, ts: Date.now()
   });
   const clientes = clientesPraca;
   publicarEm(clientes, `ponte/v1/convites/${pessoa.id}`, convite, 1);
-  setTimeout(() => publicarEm(clientes, `ponte/v1/convites/${pessoa.id}`, convite, 1), 700);
-  setTimeout(() => publicarEm(clientes, `ponte/v1/convites/${pessoa.id}`, convite, 1), 1500);
   toast(`Convite enviado para ${pessoa.emoji} ${pessoa.apelido}. Aguardando aceite…`);
-  setTimeout(() => entrarNaSala(codigo), 600);
+  setTimeout(() => {
+    entrarNaSala(codigo);
+    /* continua reenviando o convite de dentro da sala, a cada 4s,
+       até a pessoa entrar ou passar 1 minuto */
+    let tentativas = 0;
+    conviteEnviado = {pessoa, codigo, timer: setInterval(() => {
+      tentativas++;
+      if (pares.size > 0 || sala !== codigo || tentativas > 15) {
+        clearInterval(conviteEnviado.timer);
+        conviteEnviado = null;
+        return;
+      }
+      publicarEm(clientesChat, `ponte/v1/convites/${pessoa.id}`, convite, 1);
+    }, 4000)};
+  }, 600);
 }
 function receberConvitePraca(d) {
   if (sala) { toast(`💌 ${d.emoji} ${d.apelido} te convidou (você está numa conversa)`); return; }
@@ -1075,7 +1140,7 @@ function receberConvitePraca(d) {
   $("convite-emoji").textContent = d.emoji || "🔮";
   $("convite-titulo").textContent = `${d.apelido} quer conversar`;
   $("convite-texto").textContent =
-    `Fala ${nomeIdioma(d.idioma)}. A conversa é anônima e traduzida automaticamente.`;
+    `${bandeira(d.pais)} ${nomePais(d.pais)} · fala ${nomeIdioma(d.idioma)}. A conversa é anônima e traduzida automaticamente.`;
   $("modal-convite-praca").classList.remove("oculto");
   tocarAviso();
   mostrarNotificacao(`🔮 ${d.emoji} ${d.apelido}`, "Quer conversar com você na Mysteria.", d.sala);
@@ -1103,7 +1168,7 @@ function alternarBuscaAleatoria() {
     if (buscandoAleatorio) {
       publicarEm(clientesPraca, "ponte/v1/fila", JSON.stringify({
         id: eu.id, sala: minhaSalaFila, apelido: eu.apelido,
-        emoji: eu.emoji, cor: eu.cor, idioma: eu.idioma, ts: Date.now()
+        emoji: eu.emoji, cor: eu.cor, idioma: eu.idioma, pais: eu.pais, ts: Date.now()
       }));
     }
   };
@@ -1132,6 +1197,7 @@ function iniciarPraca() {
     cli.subscribe({
       "ponte/v1/praca/presenca": 0,
       [`ponte/v1/convites/${eu.id}`]: 1,
+      [`ponte/v1/convites/${eu.id}/aceite`]: 1,
       "ponte/v1/fila": 0
     });
     anunciarNaPraca();
@@ -1145,6 +1211,10 @@ function iniciarPraca() {
     if (topico === "ponte/v1/praca/presenca") {
       pessoasPraca.set(dados.id, {...dados, visto: Date.now()});
       renderizarPraca();
+    } else if (topico === `ponte/v1/convites/${eu.id}/aceite`) {
+      if (!jaVi("aceite:" + dados.id + ":" + dados.sala)) {
+        toast(`✅ ${dados.emoji} ${dados.apelido} aceitou o convite!`);
+      }
     } else if (topico === `ponte/v1/convites/${eu.id}`) {
       if (!jaVi("convite:" + dados.id + ":" + dados.sala)) receberConvitePraca(dados);
     } else if (topico === "ponte/v1/fila" && buscandoAleatorio) {
@@ -1211,7 +1281,7 @@ function anunciarPresencaEm(cli, codigo) {
   if (!cli || !cli.connected) return;
   cli.publish(`ponte/v1/${codigo}/presenca`, JSON.stringify({
     id: eu.id, apelido: eu.apelido, emoji: eu.emoji, cor: eu.cor,
-    idioma: eu.idioma, digitando: false
+    idioma: eu.idioma, pais: eu.pais, digitando: false
   }));
 }
 
@@ -1222,7 +1292,7 @@ function conectar() {
   clientesChat = conectarDuplo("ponte_", {
     will: { topic: topicoPres, payload: JSON.stringify({id: eu.id, saiu: true}), qos: 0 }
   }, cli => {
-    cli.subscribe([topicoMsg, topicoPres]);
+    cli.subscribe([topicoMsg, topicoPres, `ponte/v1/convites/${eu.id}/aceite`]);
     anunciarPresenca();
     clearInterval(timerPresenca);
     timerPresenca = setInterval(() => { anunciarPresenca(); limparPares(); }, 5000);
@@ -1232,6 +1302,11 @@ function conectar() {
     try { dados = JSON.parse(payload.toString()); } catch (e) { return; }
     if (dados.id === eu.id) return;
     if (topico === topicoPres) receberPresenca(dados);
+    else if (topico.endsWith("/aceite")) {
+      if (!jaVi("aceite:" + dados.id + ":" + dados.sala)) {
+        sistema(`✅ ${dados.emoji} ${dados.apelido} aceitou o convite e está entrando…`);
+      }
+    }
     else if (!jaVi(sala + ":" + dados.id + ":" + dados.ts)) receberMensagem(dados);
   });
   clientesChat.forEach(cli => {
@@ -1242,7 +1317,7 @@ function conectar() {
 function anunciarPresenca() {
   publicarEm(clientesChat, `ponte/v1/${sala}/presenca`, JSON.stringify({
     id: eu.id, apelido: eu.apelido, emoji: eu.emoji, cor: eu.cor,
-    idioma: eu.idioma, digitando: estouDigitando
+    idioma: eu.idioma, pais: eu.pais, digitando: estouDigitando
   }));
 }
 function receberPresenca(d) {
@@ -1524,6 +1599,7 @@ function ajustarEntrada() {
 function iniciarApp() {
   prepararNotificacoes().then(() => setTimeout(talvezPedirPermissaoNotificacao, 900));
   montarIdiomas();
+  montarPaises();
   mostrarIdentidade();
   montarMicrofone();
   renderizarSalvas();
@@ -1556,6 +1632,15 @@ $("btn-recuperar-conta").onclick = recuperarContaMysteria;
 if (localStorage.getItem("mysteria_conta_v1")) $("aba-entrar-conta").click();
 
 $("btn-notificacoes").onclick = alternarNotificacoes;
+$("meu-pais").addEventListener("change", () => {
+  eu.pais = $("meu-pais").value;
+  estado.pais = eu.pais;
+  persistirEstado();
+  anunciarNaPraca();
+});
+$("busca-praca").addEventListener("input", renderizarPraca);
+$("filtro-pais").addEventListener("change", renderizarPraca);
+$("filtro-idioma").addEventListener("change", renderizarPraca);
 $("btn-aleatorio").onclick = alternarBuscaAleatoria;
 $("btn-praca-visivel").onclick = () => {
   estado.pracaVisivel = !pracaVisivel();
@@ -1566,7 +1651,12 @@ $("btn-praca-visivel").onclick = () => {
 };
 $("btn-aceitar-convite").onclick = () => {
   $("modal-convite-praca").classList.add("oculto");
-  if (convitePendente) entrarNaSala(convitePendente.sala);
+  if (convitePendente) {
+    publicarEm(clientesPraca, `ponte/v1/convites/${convitePendente.id}/aceite`,
+      JSON.stringify({sala: convitePendente.sala, id: eu.id,
+        apelido: eu.apelido, emoji: eu.emoji}), 1);
+    entrarNaSala(convitePendente.sala);
+  }
   convitePendente = null;
 };
 $("btn-recusar-convite").onclick = () => {
