@@ -300,7 +300,7 @@
     </div>
     <div id="lista-praca"></div>
     <button class="btn-fechar" id="btn-praca-visivel" style="text-align:left;padding-left:0">👁️ Você está visível na praça · toque para ficar invisível</button>
-    <div class="sub" style="opacity:.55">Mysteria v2.4</div>
+    <div class="sub" style="opacity:.55">Mysteria v2.5</div>
   </section>
 
   <section id="secao-salvas" class="oculto">
@@ -473,9 +473,11 @@ let sala = null;          // sala aberta no chat
 let clientesChat = [];    // clientes MQTT do chat (dois servidores)
 let clientesLobby = [];   // clientes MQTT da tela inicial (presença + não lidas)
 const algumConectado = clientes => clientes.some(c => c.connected);
-function publicarEm(clientes, topico, payload, qos) {
+function publicarEm(clientes, topico, payload, qos, retain) {
   clientes.forEach(c => {
-    try { if (c.connected) c.publish(topico, payload, {qos: qos || 0}); } catch (e) {}
+    try {
+      if (c.connected) c.publish(topico, payload, {qos: qos || 0, retain: !!retain});
+    } catch (e) {}
   });
 }
 function encerrarClientes(clientes) {
@@ -1057,7 +1059,29 @@ function adiarPermissaoNotificacao() {
    Anonimato total, liberdade total, sem filtro de conteúdo.
    Quem não quiser aparecer, fica invisível com um toque. */
 let clientesPraca = [], timerPraca = null;
-let pessoasPraca = new Map();   // id -> {apelido, emoji, cor, idioma, visto}
+let pessoasPraca = new Map();   // online agora: id -> {apelido, emoji, cor, idioma, pais, visto}
+let diretorio = new Map();      // cadastrados (mesmo offline), via registro público
+function publicarDiretorio() {
+  if (!conta) return;
+  if (pracaVisivel()) {
+    publicarEm(clientesPraca, `ponte/v1/usuarios/${eu.id}`, JSON.stringify({
+      id: eu.id, apelido: eu.apelido, emoji: eu.emoji, cor: eu.cor,
+      idioma: eu.idioma, pais: eu.pais, visto: Date.now()
+    }), 1, true);
+  } else {
+    publicarEm(clientesPraca, `ponte/v1/usuarios/${eu.id}`, "", 1, true);
+  }
+}
+function vistoTexto(ts) {
+  if (!ts) return "offline";
+  const min = Math.floor((Date.now() - ts) / 60000);
+  if (min < 2) return "visto agora há pouco";
+  if (min < 60) return `visto há ${min} min`;
+  const horas = Math.floor(min / 60);
+  if (horas < 24) return `visto há ${horas}h`;
+  const dias = Math.floor(horas / 24);
+  return `visto há ${dias} ${dias === 1 ? "dia" : "dias"}`;
+}
 let convitePendente = null;
 let conviteEnviado = null;   // {pessoa, codigo, timer} aguardando aceite
 
@@ -1073,7 +1097,13 @@ function renderizarPraca() {
   for (const [id, pessoa] of pessoasPraca) {
     if (agora - pessoa.visto > 16000) pessoasPraca.delete(id);
   }
-  const todas = [...pessoasPraca.values()];
+  const idsOnline = new Set(pessoasPraca.keys());
+  const todas = [
+    ...[...pessoasPraca.values()].map(pessoa => ({...pessoa, online: true})),
+    ...[...diretorio.values()]
+      .filter(pessoa => !idsOnline.has(pessoa.id))
+      .map(pessoa => ({...pessoa, online: false}))
+  ];
   const busca = ($("busca-praca").value || "").trim().toLowerCase();
   const filtroPais = $("filtro-pais").value;
   const filtroIdioma = $("filtro-idioma").value;
@@ -1084,20 +1114,22 @@ function renderizarPraca() {
       (!filtroPais || pessoa.pais === filtroPais) &&
       (!filtroIdioma || pessoa.idioma === filtroIdioma))
     .sort((a, b) =>
+      (b.online - a.online) ||
       (b.idioma === eu.idioma) - (a.idioma === eu.idioma) ||
       a.apelido.localeCompare(b.apelido));
   const paisesOnline = new Set(todas.map(pessoa => pessoa.pais).filter(Boolean));
   const idiomasOnline = new Set(todas.map(pessoa => pessoa.idioma).filter(Boolean));
+  const totalOnline = todas.filter(pessoa => pessoa.online).length;
   $("praca-resumo").textContent = todas.length
-    ? `🌍 ${todas.length} online · ${paisesOnline.size} ${paisesOnline.size === 1 ? "país" : "países"} · ${idiomasOnline.size} ${idiomasOnline.size === 1 ? "idioma" : "idiomas"}` +
+    ? `🌍 ${totalOnline} online · ${todas.length} cadastrados · ${paisesOnline.size} ${paisesOnline.size === 1 ? "país" : "países"} · ${idiomasOnline.size} ${idiomasOnline.size === 1 ? "idioma" : "idiomas"}` +
       (lista.length !== todas.length ? ` · mostrando ${lista.length}` : "")
     : "";
   const servidores = clientesPraca.filter(c => c.connected).length;
   $("praca-status").textContent = !servidores
     ? "Conectando à praça…"
     : todas.length
-      ? `🟢 ${todas.length} ${todas.length === 1 ? "pessoa online" : "pessoas online"} agora · toque para conversar`
-      : `Ninguém na praça neste momento (conectado em ${servidores} servidor${servidores > 1 ? "es" : ""}). Compartilhe a Mysteria e chame gente! 🌍`;
+      ? `🟢 ${totalOnline} online agora · ${todas.length} usuários cadastrados · pesquise por nome ou país`
+      : `Nenhum usuário encontrado ainda (conectado em ${servidores} servidor${servidores > 1 ? "es" : ""}). Compartilhe a Mysteria e chame gente! 🌍`;
   const caixa = $("lista-praca");
   caixa.innerHTML = "";
   lista.slice(0, 60).forEach(pessoa => {
@@ -1105,11 +1137,11 @@ function renderizarPraca() {
     btn.className = "conversa";
     btn.innerHTML = `
       <div class="avatar" style="background:${pessoa.cor}">${pessoa.emoji}
-        <span class="ponto-online"></span>
+        ${pessoa.online ? '<span class="ponto-online"></span>' : ""}
       </div>
       <div class="info">
         <div class="nome">${escapar(pessoa.apelido)}</div>
-        <div class="previa">${bandeira(pessoa.pais)} ${escapar(nomePais(pessoa.pais))} · fala ${escapar(nomeIdioma(pessoa.idioma))} · toque para convidar</div>
+        <div class="previa">${bandeira(pessoa.pais)} ${escapar(nomePais(pessoa.pais))} · fala ${escapar(nomeIdioma(pessoa.idioma))} · ${pessoa.online ? "🟢 online agora" : vistoTexto(pessoa.visto)}</div>
       </div>`;
     btn.onclick = () => convidarDaPraca(pessoa);
     caixa.appendChild(btn);
@@ -1127,7 +1159,10 @@ function convidarDaPraca(pessoa) {
   });
   const clientes = clientesPraca;
   publicarEm(clientes, `ponte/v1/convites/${pessoa.id}`, convite, 1);
-  toast(`Convite enviado para ${pessoa.emoji} ${pessoa.apelido}. Aguardando aceite…`);
+  publicarEm(clientes, `ponte/v1/convites-retidos/${pessoa.id}`, convite, 1, true);
+  toast(pessoa.online
+    ? `Convite enviado para ${pessoa.emoji} ${pessoa.apelido}. Aguardando aceite…`
+    : `${pessoa.emoji} ${pessoa.apelido} está offline. O convite ficou guardado e chega quando entrar.`);
   setTimeout(() => {
     entrarNaSala(codigo);
     /* continua reenviando o convite de dentro da sala, a cada 4s,
@@ -1170,18 +1205,43 @@ function iniciarPraca() {
   clientesPraca = conectarDuplo("ponte_praca_", null, cli => {
     cli.subscribe({
       "ponte/v1/praca/presenca": 0,
+      "ponte/v1/usuarios/+": 1,
       [`ponte/v1/convites/${eu.id}`]: 1,
-      [`ponte/v1/convites/${eu.id}/aceite`]: 1
+      [`ponte/v1/convites/${eu.id}/aceite`]: 1,
+      [`ponte/v1/convites-retidos/${eu.id}`]: 1
     });
     anunciarNaPraca();
+    publicarDiretorio();
     renderizarPraca();
     clearInterval(timerPraca);
-    timerPraca = setInterval(() => { anunciarNaPraca(); renderizarPraca(); }, 6000);
+    let voltas = 0;
+    timerPraca = setInterval(() => {
+      anunciarNaPraca();
+      if (++voltas % 10 === 0) publicarDiretorio();
+      renderizarPraca();
+    }, 6000);
   }, (topico, payload) => {
+    if (topico.startsWith("ponte/v1/usuarios/")) {
+      const idUsuario = topico.split("/")[3];
+      if (!payload.length) { diretorio.delete(idUsuario); renderizarPraca(); return; }
+      let registro;
+      try { registro = JSON.parse(payload.toString()); } catch (e) { return; }
+      if (registro.id && registro.id !== eu.id) {
+        const atual = diretorio.get(registro.id);
+        if (!atual || (registro.visto || 0) >= (atual.visto || 0)) {
+          diretorio.set(registro.id, registro);
+        }
+        renderizarPraca();
+      }
+      return;
+    }
     let dados;
     try { dados = JSON.parse(payload.toString()); } catch (e) { return; }
     if (dados.id === eu.id) return;
-    if (topico === "ponte/v1/praca/presenca") {
+    if (topico === `ponte/v1/convites-retidos/${eu.id}`) {
+      publicarEm(clientesPraca, topico, "", 1, true);
+      if (!jaVi("convite:" + dados.id + ":" + dados.sala)) receberConvitePraca(dados);
+    } else if (topico === "ponte/v1/praca/presenca") {
       pessoasPraca.set(dados.id, {...dados, visto: Date.now()});
       renderizarPraca();
     } else if (topico === `ponte/v1/convites/${eu.id}/aceite`) {
@@ -1257,7 +1317,9 @@ function conectar() {
   clientesChat = conectarDuplo("ponte_", {
     will: { topic: topicoPres, payload: JSON.stringify({id: eu.id, saiu: true}), qos: 0 }
   }, cli => {
-    cli.subscribe([topicoMsg, topicoPres, `ponte/v1/convites/${eu.id}/aceite`]);
+    cli.subscribe([topicoMsg, topicoPres,
+      `ponte/v1/convites/${eu.id}/aceite`,
+      `ponte/v1/${sala}/msg-retida/+`]);
     anunciarPresenca();
     clearInterval(timerPresenca);
     timerPresenca = setInterval(() => { anunciarPresenca(); limparPares(); }, 5000);
@@ -1270,6 +1332,14 @@ function conectar() {
     else if (topico.endsWith("/aceite")) {
       if (!jaVi("aceite:" + dados.id + ":" + dados.sala)) {
         sistema(`✅ ${dados.emoji} ${dados.apelido} aceitou o convite e está entrando…`);
+      }
+    }
+    else if (topico.includes("/msg-retida/")) {
+      publicarEm(clientesChat, topico, "", 1, true);
+      const jaNoHistorico = historicoDe(sala)
+        .some(item => item.ts === dados.ts && item.de === "outro");
+      if (!jaNoHistorico && !jaVi(sala + ":" + dados.id + ":" + dados.ts)) {
+        receberMensagem(dados);
       }
     }
     else if (!jaVi(sala + ":" + dados.id + ":" + dados.ts)) receberMensagem(dados);
@@ -1369,6 +1439,8 @@ function enviar(texto) {
   };
   if (algumConectado(clientesChat)) {
     publicarEm(clientesChat, `ponte/v1/${sala}/msg`, JSON.stringify(msg));
+    publicarEm(clientesChat, `ponte/v1/${sala}/msg-retida/${msg.ts}`,
+      JSON.stringify(msg), 1, true);
   } else {
     toast("Sem conexão no momento. Tente de novo em instantes.");
     return;
@@ -1603,6 +1675,7 @@ $("meu-pais").addEventListener("change", () => {
   estado.pais = eu.pais;
   persistirEstado();
   anunciarNaPraca();
+  publicarDiretorio();
 });
 $("busca-praca").addEventListener("input", renderizarPraca);
 $("filtro-pais").addEventListener("change", renderizarPraca);
@@ -1610,9 +1683,12 @@ $("filtro-idioma").addEventListener("change", renderizarPraca);
 $("btn-praca-visivel").onclick = () => {
   estado.pracaVisivel = !pracaVisivel();
   persistirEstado();
-  if (pracaVisivel()) anunciarNaPraca();
+  anunciarNaPraca();
+  publicarDiretorio();
   renderizarPraca();
-  toast(pracaVisivel() ? "Você apareceu na praça 👁️" : "Você ficou invisível na praça 🙈");
+  toast(pracaVisivel()
+    ? "Você apareceu na praça e no diretório 👁️"
+    : "Você ficou invisível e saiu do diretório 🙈");
 };
 $("btn-aceitar-convite").onclick = () => {
   $("modal-convite-praca").classList.add("oculto");
