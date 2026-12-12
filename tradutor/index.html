@@ -455,9 +455,38 @@ const aleatorio = arr => arr[Math.floor(Math.random() * arr.length)];
 
 let eu = null;            // identidade persistente {id, apelido, emoji, cor, idioma}
 let sala = null;          // sala aberta no chat
-let cliente = null;       // cliente MQTT do chat
-let clienteLobby = null;  // cliente MQTT da tela inicial (presença + não lidas)
-let brokerIdx = 0;
+let clientesChat = [];    // clientes MQTT do chat (dois servidores)
+let clientesLobby = [];   // clientes MQTT da tela inicial (presença + não lidas)
+const algumConectado = clientes => clientes.some(c => c.connected);
+function publicarEm(clientes, topico, payload) {
+  clientes.forEach(c => { try { if (c.connected) c.publish(topico, payload); } catch (e) {} });
+}
+function encerrarClientes(clientes) {
+  clientes.forEach(c => { try { c.end(true); } catch (e) {} });
+  return [];
+}
+function conectarDuplo(prefixo, opcoesExtras, aoConectar, aoMensagem) {
+  return BROKERS.map(url => {
+    const c = mqtt.connect(url, {
+      clientId: prefixo + eu.id + "_" + Math.random().toString(36).slice(2, 7),
+      clean: true, connectTimeout: 8000, reconnectPeriod: 4000,
+      ...(opcoesExtras || {})
+    });
+    c.on("connect", () => aoConectar(c));
+    c.on("message", aoMensagem);
+    c.on("error", () => {});
+    return c;
+  });
+}
+let mensagensVistas = new Set();
+function jaVi(chave) {
+  if (mensagensVistas.has(chave)) return true;
+  mensagensVistas.add(chave);
+  if (mensagensVistas.size > 400) {
+    mensagensVistas = new Set([...mensagensVistas].slice(-200));
+  }
+  return false;
+}
 let pares = new Map();    // presença dentro do chat
 let onlineSalvas = new Map(); // sala -> {apelido, emoji, cor, visto}
 let cacheTraducao = new Map();
@@ -978,15 +1007,15 @@ function adiarPermissaoNotificacao() {
    Presença pública só com apelido, emoji, cor e idioma.
    Anonimato total, liberdade total, sem filtro de conteúdo.
    Quem não quiser aparecer, fica invisível com um toque. */
-let clientePraca = null, timerPraca = null;
+let clientesPraca = [], timerPraca = null;
 let pessoasPraca = new Map();   // id -> {apelido, emoji, cor, idioma, visto}
 let buscandoAleatorio = false, minhaSalaFila = null, timerFila = null;
 let convitePendente = null;
 
 const pracaVisivel = () => estado.pracaVisivel !== false;
 function anunciarNaPraca() {
-  if (!clientePraca || !clientePraca.connected || !pracaVisivel()) return;
-  clientePraca.publish("ponte/v1/praca/presenca", JSON.stringify({
+  if (!pracaVisivel()) return;
+  publicarEm(clientesPraca, "ponte/v1/praca/presenca", JSON.stringify({
     id: eu.id, apelido: eu.apelido, emoji: eu.emoji, cor: eu.cor, idioma: eu.idioma
   }));
 }
@@ -997,7 +1026,7 @@ function renderizarPraca() {
   }
   const lista = [...pessoasPraca.values()]
     .sort((a, b) => a.apelido.localeCompare(b.apelido));
-  $("praca-status").textContent = !clientePraca || !clientePraca.connected
+  $("praca-status").textContent = !algumConectado(clientesPraca)
     ? "Conectando à praça…"
     : lista.length
       ? `🟢 ${lista.length} ${lista.length === 1 ? "pessoa online" : "pessoas online"} agora · toque para conversar`
@@ -1023,9 +1052,9 @@ function renderizarPraca() {
     : "🙈 Você está invisível na praça · toque para aparecer";
 }
 function convidarDaPraca(pessoa) {
-  if (!clientePraca || !clientePraca.connected) { toast("Praça ainda conectando…"); return; }
+  if (!algumConectado(clientesPraca)) { toast("Praça ainda conectando…"); return; }
   const codigo = gerarCodigo();
-  clientePraca.publish(`ponte/v1/convites/${pessoa.id}`, JSON.stringify({
+  publicarEm(clientesPraca, `ponte/v1/convites/${pessoa.id}`, JSON.stringify({
     sala: codigo, id: eu.id, apelido: eu.apelido, emoji: eu.emoji,
     cor: eu.cor, idioma: eu.idioma, ts: Date.now()
   }));
@@ -1052,13 +1081,19 @@ function pararBuscaAleatoria(avisar) {
 }
 function alternarBuscaAleatoria() {
   if (buscandoAleatorio) { pararBuscaAleatoria(true); return; }
-  if (!clientePraca || !clientePraca.connected) { toast("Praça ainda conectando…"); return; }
+  if (!algumConectado(clientesPraca)) { toast("Praça ainda conectando…"); return; }
+  if (!pracaVisivel()) {
+    estado.pracaVisivel = true;
+    persistirEstado();
+    anunciarNaPraca();
+    renderizarPraca();
+  }
   buscandoAleatorio = true;
   minhaSalaFila = gerarCodigo();
   $("btn-aleatorio").textContent = "⏳ Procurando um estranho… toque para cancelar";
   const anunciarFila = () => {
-    if (buscandoAleatorio && clientePraca && clientePraca.connected) {
-      clientePraca.publish("ponte/v1/fila", JSON.stringify({
+    if (buscandoAleatorio) {
+      publicarEm(clientesPraca, "ponte/v1/fila", JSON.stringify({
         id: eu.id, sala: minhaSalaFila, apelido: eu.apelido,
         emoji: eu.emoji, cor: eu.cor, idioma: eu.idioma, ts: Date.now()
       }));
@@ -1077,18 +1112,14 @@ function alternarBuscaAleatoria() {
 function pararPraca() {
   clearInterval(timerPraca);
   pararBuscaAleatoria(false);
-  if (clientePraca) { try { clientePraca.end(true); } catch (e) {} clientePraca = null; }
+  clientesPraca = encerrarClientes(clientesPraca);
   pessoasPraca.clear();
 }
 function iniciarPraca() {
   pararPraca();
   if (sala || !conta) return;
-  clientePraca = mqtt.connect(BROKERS[brokerIdx], {
-    clientId: "ponte_praca_" + eu.id + "_" + Math.random().toString(36).slice(2, 6),
-    clean: true, connectTimeout: 8000, reconnectPeriod: 4000
-  });
-  clientePraca.on("connect", () => {
-    clientePraca.subscribe([
+  clientesPraca = conectarDuplo("ponte_praca_", null, cli => {
+    cli.subscribe([
       "ponte/v1/praca/presenca",
       `ponte/v1/convites/${eu.id}`,
       "ponte/v1/fila"
@@ -1097,8 +1128,7 @@ function iniciarPraca() {
     renderizarPraca();
     clearInterval(timerPraca);
     timerPraca = setInterval(() => { anunciarNaPraca(); renderizarPraca(); }, 6000);
-  });
-  clientePraca.on("message", (topico, payload) => {
+  }, (topico, payload) => {
     let dados;
     try { dados = JSON.parse(payload.toString()); } catch (e) { return; }
     if (dados.id === eu.id) return;
@@ -1106,7 +1136,7 @@ function iniciarPraca() {
       pessoasPraca.set(dados.id, {...dados, visto: Date.now()});
       renderizarPraca();
     } else if (topico === `ponte/v1/convites/${eu.id}`) {
-      receberConvitePraca(dados);
+      if (!jaVi("convite:" + dados.id + ":" + dados.sala)) receberConvitePraca(dados);
     } else if (topico === "ponte/v1/fila" && buscandoAleatorio) {
       /* regra simples para os dois não se cruzarem: quem tem o
          menor ID entra na sala do outro; o outro espera e é encontrado */
@@ -1117,37 +1147,30 @@ function iniciarPraca() {
       }
     }
   });
-  clientePraca.on("error", () => {
-    if (brokerIdx < BROKERS.length - 1) { brokerIdx++; iniciarPraca(); }
-  });
 }
 
 /* ================= lobby: presença e mensagens das salvas ================= */
 function pararLobby() {
   clearInterval(timerLobby);
-  if (clienteLobby) { try { clienteLobby.end(true); } catch (e) {} clienteLobby = null; }
+  clientesLobby = encerrarClientes(clientesLobby);
 }
 function reiniciarLobby() {
   pararLobby();
   if (sala) return; // dentro do chat quem cuida é o cliente do chat
   const lista = conversasSalvas();
   if (!lista.length) { renderizarSalvas(); return; }
-  clienteLobby = mqtt.connect(BROKERS[brokerIdx], {
-    clientId: "ponte_lobby_" + eu.id + "_" + Math.random().toString(36).slice(2, 6),
-    clean: true, connectTimeout: 8000, reconnectPeriod: 4000
-  });
-  clienteLobby.on("connect", () => {
+  clientesLobby = conectarDuplo("ponte_lobby_", null, cli => {
     lista.forEach(conv => {
-      clienteLobby.subscribe([`ponte/v1/${conv.sala}/presenca`, `ponte/v1/${conv.sala}/msg`]);
-      anunciarPresencaEm(clienteLobby, conv.sala);
+      cli.subscribe([`ponte/v1/${conv.sala}/presenca`, `ponte/v1/${conv.sala}/msg`]);
+      anunciarPresencaEm(cli, conv.sala);
     });
     clearInterval(timerLobby);
     timerLobby = setInterval(() => {
-      conversasSalvas().forEach(conv => anunciarPresencaEm(clienteLobby, conv.sala));
+      conversasSalvas().forEach(conv =>
+        clientesLobby.forEach(cli => anunciarPresencaEm(cli, conv.sala)));
       renderizarSalvas();
     }, 6000);
-  });
-  clienteLobby.on("message", async (topico, payload) => {
+  }, async (topico, payload) => {
     let dados;
     try { dados = JSON.parse(payload.toString()); } catch (e) { return; }
     if (dados.id === eu.id) return;
@@ -1160,6 +1183,7 @@ function reiniciarLobby() {
       }
       renderizarSalvas();
     } else {
+      if (jaVi(codigo + ":" + dados.id + ":" + dados.ts)) return;
       const traduzido = dados.idioma !== eu.idioma
         ? await traduzir(dados.texto, dados.idioma, eu.idioma) : dados.texto;
       salvarNoHistorico(codigo, {
@@ -1171,9 +1195,6 @@ function reiniciarLobby() {
       toast(`💬 ${dados.emoji} ${dados.apelido} mandou mensagem`);
       notificarMensagem(codigo, dados, traduzido);
     }
-  });
-  clienteLobby.on("error", () => {
-    if (brokerIdx < BROKERS.length - 1) { brokerIdx++; reiniciarLobby(); }
   });
 }
 function anunciarPresencaEm(cli, codigo) {
@@ -1188,38 +1209,28 @@ function anunciarPresencaEm(cli, codigo) {
 function conectar() {
   const topicoMsg = `ponte/v1/${sala}/msg`;
   const topicoPres = `ponte/v1/${sala}/presenca`;
-  cliente = mqtt.connect(BROKERS[brokerIdx], {
-    clientId: "ponte_" + eu.id + "_" + Math.random().toString(36).slice(2, 6),
-    clean: true, connectTimeout: 8000, reconnectPeriod: 3000,
+  clientesChat = conectarDuplo("ponte_", {
     will: { topic: topicoPres, payload: JSON.stringify({id: eu.id, saiu: true}), qos: 0 }
-  });
-  cliente.on("connect", () => {
-    cliente.subscribe([topicoMsg, topicoPres]);
+  }, cli => {
+    cli.subscribe([topicoMsg, topicoPres]);
     anunciarPresenca();
     clearInterval(timerPresenca);
     timerPresenca = setInterval(() => { anunciarPresenca(); limparPares(); }, 5000);
     atualizarStatus();
-  });
-  cliente.on("message", (topico, payload) => {
+  }, (topico, payload) => {
     let dados;
     try { dados = JSON.parse(payload.toString()); } catch (e) { return; }
     if (dados.id === eu.id) return;
     if (topico === topicoPres) receberPresenca(dados);
-    else receberMensagem(dados);
+    else if (!jaVi(sala + ":" + dados.id + ":" + dados.ts)) receberMensagem(dados);
   });
-  cliente.on("error", () => {
-    if (brokerIdx < BROKERS.length - 1) {
-      brokerIdx++;
-      try { cliente.end(true); } catch (e) {}
-      conectar();
-    }
+  clientesChat.forEach(cli => {
+    cli.on("close", atualizarStatus);
+    cli.on("offline", atualizarStatus);
   });
-  cliente.on("close", atualizarStatus);
-  cliente.on("offline", atualizarStatus);
 }
 function anunciarPresenca() {
-  if (!cliente || !cliente.connected) return;
-  cliente.publish(`ponte/v1/${sala}/presenca`, JSON.stringify({
+  publicarEm(clientesChat, `ponte/v1/${sala}/presenca`, JSON.stringify({
     id: eu.id, apelido: eu.apelido, emoji: eu.emoji, cor: eu.cor,
     idioma: eu.idioma, digitando: estouDigitando
   }));
@@ -1259,7 +1270,7 @@ function atualizarCabecalho() {
 }
 function atualizarStatus() {
   const el = $("cab-status");
-  if (!cliente || !cliente.connected) { el.textContent = "conectando…"; return; }
+  if (!algumConectado(clientesChat)) { el.textContent = "conectando…"; return; }
   const quem = [...pares.values()];
   if (quem.length === 0) {
     el.innerHTML = `<span class="on">●</span> aguardando a outra pessoa entrar…`;
@@ -1306,8 +1317,8 @@ function enviar(texto) {
     id: eu.id, apelido: eu.apelido, emoji: eu.emoji, cor: eu.cor,
     idioma: eu.idioma, texto, ts: Date.now()
   };
-  if (cliente && cliente.connected) {
-    cliente.publish(`ponte/v1/${sala}/msg`, JSON.stringify(msg));
+  if (algumConectado(clientesChat)) {
+    publicarEm(clientesChat, `ponte/v1/${sala}/msg`, JSON.stringify(msg));
   } else {
     toast("Sem conexão no momento. Tente de novo em instantes.");
     return;
@@ -1412,13 +1423,9 @@ function entrarNaSala(codigo) {
   $("entrada").focus();
 }
 function voltar() {
-  if (cliente) {
-    try {
-      cliente.publish(`ponte/v1/${sala}/presenca`, JSON.stringify({id: eu.id, saiu: true}));
-      cliente.end(true);
-    } catch (e) {}
-    cliente = null;
-  }
+  publicarEm(clientesChat, `ponte/v1/${sala}/presenca`,
+    JSON.stringify({id: eu.id, saiu: true}));
+  clientesChat = encerrarClientes(clientesChat);
   clearInterval(timerPresenca);
   pares.clear();
   sala = null;
