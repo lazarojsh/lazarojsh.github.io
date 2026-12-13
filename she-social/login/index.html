@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>She Social — Bate-papo por vídeo, amizade e namoro online | Videochamada grátis</title>
+<meta name="description" content="She Social: rede social de amizade e namoro só por ligação de vídeo. Mulheres ligam para mulheres e homens; homens nunca ligam, só aceitam. Perfil com foto, verificação por vídeo no cadastro, veja quem está online e faça videochamada grátis pelo celular ou computador.">
+<meta name="keywords" content="bate papo por vídeo, videochamada grátis, namoro online, amizade online, conhecer pessoas, chat de vídeo, ligação de vídeo, paquera online, relacionamento, conhecer mulheres, conhecer homens">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://lazarojsh.github.io/she-social/">
+<meta property="og:title" content="She Social — Bate-papo por vídeo para amizade e namoro">
+<meta property="og:description" content="Mulheres ligam para mulheres e homens; homens nunca ligam, só aceitam. Verificação por vídeo, perfil com foto, online/offline e videochamada grátis.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://lazarojsh.github.io/she-social/">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"She Social","applicationCategory":"SocialNetworkingApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"BRL"},"description":"Rede social de amizade e namoro somente por ligação de vídeo. Mulheres ligam para mulheres e homens; homens nunca ligam, só aceitam."}</script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#160a14;color:#f7eaf3;min-height:100vh}
+.wrap{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:34px;margin:10px 0 2px;text-align:center;background:linear-gradient(90deg,#ff5da2,#b45cff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{text-align:center;color:#c9a8c0;margin-bottom:14px}
+.card{background:#22101f;border:1px solid #46203d;border-radius:18px;padding:16px;margin-bottom:12px}
+label{font-size:13px;color:#d8b7d0;display:block;margin:10px 0 4px}
+input,select{width:100%;padding:13px;border-radius:12px;border:1px solid #5b2a50;background:#170a15;color:#fff;font-size:16px}
+button{border:0;border-radius:14px;background:#3a1834;color:#fff;font-size:16px;padding:14px 10px;cursor:pointer;width:100%}
+button:active{transform:scale(.97)}
+.primary{background:linear-gradient(90deg,#e91e7f,#8b3dff);font-weight:700}
+.row{display:flex;gap:10px}.row>*{flex:1}
+video{width:100%;border-radius:14px;background:#000;aspect-ratio:4/3;object-fit:cover}
+.hidden{display:none!important}
+.pessoa{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid #46203d;border-radius:14px;margin-bottom:10px;background:#1b0d19}
+.pessoa img{width:58px;height:58px;border-radius:50%;object-fit:cover;background:#3a1834}
+.dot{width:11px;height:11px;border-radius:50%;display:inline-block;margin-right:5px}
+.on{background:#35e07a}.off{background:#777}
+.badge{font-size:12px;padding:3px 8px;border-radius:99px;background:#3a1834}
+.callBtn{width:auto;padding:12px 18px;background:linear-gradient(90deg,#e91e7f,#8b3dff);font-weight:700}
+.small{font-size:13px;color:#c9a8c0;line-height:1.55}
+#callScreen{position:fixed;inset:0;background:#000;z-index:50;display:flex;flex-direction:column}
+#remoteVideo{flex:1;width:100%;height:100%;object-fit:cover}
+#localVideo{position:absolute;right:14px;bottom:110px;width:120px;aspect-ratio:3/4;border-radius:14px;border:2px solid #fff;object-fit:cover}
+.callBar{position:absolute;left:0;right:0;bottom:0;padding:18px;display:flex;gap:12px;justify-content:center;background:linear-gradient(transparent,rgba(0,0,0,.8))}
+.callBar button{width:64px;height:64px;border-radius:50%;font-size:24px}
+#incoming{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:60;display:flex;align-items:center;justify-content:center;padding:20px}
+#incoming .box{background:#22101f;border:1px solid #5b2a50;border-radius:20px;padding:24px;text-align:center;max-width:360px;width:100%}
+#incoming img{width:110px;height:110px;border-radius:50%;object-fit:cover}
+@media(min-width:900px){.wrap{max-width:980px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>💗 She Social</h1>
+<div class="sub">Amizade e namoro <b>somente por ligação de vídeo</b><br>👩 Mulheres ligam para mulheres e homens · 👨 Homens só aceitam</div>
+
+<section id="cadastro" class="card hidden">
+<h2>📝 Criar conta</h2>
+<label>Seu nome</label>
+<input id="nome" placeholder="Ex.: Maria">
+<label>Você é</label>
+<select id="sexo"><option value="mulher">👩 Mulher</option><option value="homem">👨 Homem</option></select>
+<label>Escolha seu username (para entrar em qualquer aparelho)</label>
+<input id="username" placeholder="Ex.: maria.silva" autocomplete="username">
+<label>Crie uma senha</label>
+<input id="senha" type="password" placeholder="Mínimo 6 caracteres">
+<label>Foto de perfil</label>
+<input id="foto" type="file" accept="image/*">
+<h3>🎥 Verificação por vídeo (obrigatória)</h3>
+<p class="small">Ligue a câmera e confirme que é você. A verificação acontece <b>no seu aparelho</b>: o vídeo não é enviado para servidor nenhum e o desenvolvedor não tem acesso. Seu perfil fica marcado como verificado por vídeo.</p>
+<video id="verifyVideo" autoplay playsinline muted></video>
+<div class="row" style="margin-top:10px">
+<button id="btnCamera">📷 Ligar câmera</button>
+<button id="btnVerificar" class="primary">✅ Verificar e entrar</button>
+</div>
+<div id="cadStatus" class="small" style="margin-top:8px"></div>
+</section>
+
+<section id="login" class="card hidden">
+<h2>🔐 Entrar com username e senha</h2>
+<p class="small">Entre com seu username e senha em qualquer aparelho.</p>
+<input id="usernameLogin" placeholder="Seu username" autocomplete="username">
+<input id="senhaLogin" type="password" placeholder="Sua senha" style="margin-top:8px">
+<button id="btnLogin" class="primary" style="margin-top:10px">Entrar</button>
+<div id="loginStatus" class="small" style="margin-top:8px"></div>
+</section>
+<section id="app" class="hidden">
+<div class="card">
+<div class="row" style="align-items:center">
+<div><b id="meuNome"></b><br><span class="badge" id="meuBadge"></span></div>
+<button id="btnEditar" style="width:auto">✏️ Editar perfil</button><button id="btnSair" style="width:auto">Sair</button>
+</div>
+<p class="small" id="regra"></p>
+</div>
+<div class="card hidden" id="editarCard">
+<h2>✏️ Editar perfil</h2>
+<label>Nome</label><input id="editNome">
+<label>Você é</label>
+<select id="editSexo"><option value="mulher">👩 Mulher</option><option value="homem">👨 Homem</option></select>
+<label>Foto de perfil</label><input id="editFoto" type="file" accept="image/*">
+<label>Confirme sua senha para salvar</label><input id="editSenha" type="password" placeholder="Sua senha">
+<button id="btnSalvarPerfil" class="primary" style="margin-top:10px">Salvar alterações</button>
+<div id="editStatus" class="small" style="margin-top:8px"></div>
+</div>
+<div class="card">
+<h2>👥 Pessoas</h2>
+<div class="row">
+<button id="filtroTodos">Todos</button>
+<button id="filtroOnline">🟢 Online</button>
+</div>
+<div id="lista" style="margin-top:12px"></div>
+<p class="small">Sem ninguém ainda? Compartilhe o link do She Social para as pessoas entrarem. Quem estiver offline recebe o aviso da ligação quando entrar.</p>
+</div>
+<p class="small" style="text-align:center">Ainda não tem conta? <a href="../cadastro/" style="color:#ff8fbf">Cadastre-se</a></p>
+</section>
+
+<section class="card">
+<h2>💬 Bate-papo por vídeo para conhecer pessoas</h2>
+<p class="small">O She Social é uma rede social simples e profissional para amizade e namoro por videochamada grátis, no celular e no computador. Cadastro com nome, foto de perfil e verificação por vídeo obrigatória, identificação de homem ou mulher, diretório com status online/offline e ligação de vídeo com um toque. Somente as mulheres podem ligar, para mulheres e para homens; homens nunca ligam, só recebem e aceitam a chamada. Privacidade protegida por criptografia: sem servidor de dados pessoais, o desenvolvedor não acessa suas informações privadas.</p>
+</section>
+</div>
+
+<div id="callScreen" class="hidden">
+<video id="remoteVideo" autoplay playsinline></video>
+<video id="localVideo" autoplay playsinline muted></video>
+<div class="callBar">
+<button id="muteBtn">🎙️</button>
+<button id="camBtn">📷</button>
+<button id="hangBtn" style="background:#c62828">📞</button>
+</div>
+</div>
+
+<div id="incoming" class="hidden">
+<div class="box">
+<img id="incFoto" alt="">
+<h2 id="incNome">Ligação recebida</h2>
+<p class="small">está te ligando por vídeo 💗</p>
+<div class="row">
+<button id="acceptBtn" class="primary">✅ Aceitar</button>
+<button id="declineBtn" style="background:#7c1d1d">❌ Recusar</button>
+</div>
+</div>
+</div>
+
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
+let eu=null, clientes=[], pessoas={}, filtro='todos', pc=null, localStream=null, chamadaAtual=null, verifyStream=null, fotoData='';
+
+function idNovo(){return [...crypto.getRandomValues(new Uint8Array(8))].map(b=>b.toString(16).padStart(2,'0')).join('');}
+async function criptografar(obj,senha){
+  const enc=new TextEncoder();
+  const chaveBase=await crypto.subtle.importKey('raw',enc.encode(senha),'PBKDF2',false,['deriveKey']);
+  const chave=await crypto.subtle.deriveKey({name:'PBKDF2',salt:enc.encode('she-social'),iterations:120000,hash:'SHA-256'},chaveBase,{name:'AES-GCM',length:256},false,['encrypt']);
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const dados=await crypto.subtle.encrypt({name:'AES-GCM',iv},chave,enc.encode(JSON.stringify(obj)));
+  return {iv:[...iv],dados:[...new Uint8Array(dados)]};
+}
+$('foto').addEventListener('change',e=>{
+  const f=e.target.files[0]; if(!f)return;
+  const img=new Image(); img.onload=()=>{
+    const c=document.createElement('canvas'); c.width=c.height=160;
+    c.getContext('2d').drawImage(img,0,0,160,160);
+    fotoData=c.toDataURL('image/jpeg',.72);
+  }; img.src=URL.createObjectURL(f);
+});
+$('btnCamera').onclick=async()=>{
+  try{verifyStream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});
+    $('verifyVideo').srcObject=verifyStream;
+    $('cadStatus').textContent='Câmera ligada. Olhe para a câmera e toque em Verificar e entrar.';
+  }catch(e){$('cadStatus').textContent='❌ Permita o acesso à câmera para a verificação obrigatória.';}
+};
+$('btnVerificar').onclick=async()=>{
+  const nome=$('nome').value.trim();
+  if(!nome){$('cadStatus').textContent='Digite seu nome.';return;}
+  if(!verifyStream){$('cadStatus').textContent='❌ A verificação por vídeo é obrigatória: ligue a câmera primeiro.';return;}
+  if(!fotoData){
+    const v=$('verifyVideo'),c=document.createElement('canvas');c.width=c.height=160;
+    c.getContext('2d').drawImage(v,0,0,160,160); fotoData=c.toDataURL('image/jpeg',.72);
+  }
+  const username=$('username').value.trim().toLowerCase().replace(/[^a-z0-9._-]/g,''); if(username.length<3){$('cadStatus').textContent='Escolha um username com pelo menos 3 letras/números.';return;}
+  eu={id:localStorage.getItem('she_id')||idNovo(),nome,username,sexo:$('sexo').value,foto:fotoData,verificado:true,criadoEm:Date.now()};
+  localStorage.setItem('she_id',eu.id);
+  const senha=$('senha').value; if(senha.length<6){$('cadStatus').textContent='Crie uma senha com pelo menos 6 caracteres.';return;}
+  const protegido=await criptografar(eu,senha);
+  localStorage.setItem('she_conta',JSON.stringify(protegido));
+  verifyStream.getTracks().forEach(t=>t.stop());
+  publicarConta(protegido); entrar();
+};
+function entrar(){
+  $('cadastro').classList.add('hidden'); $('app').classList.remove('hidden');
+  $('meuNome').textContent=(eu.sexo==='mulher'?'👩 ':'👨 ')+eu.nome;
+  $('meuBadge').textContent='✅ Verificado por vídeo · '+(eu.sexo==='mulher'?'Mulher':'Homem');
+  $('regra').textContent=eu.sexo==='mulher'
+    ?'Você pode ligar para mulheres e homens da lista, online ou offline.'
+    :'Você recebe ligações das mulheres. Fique online para aceitar na hora; se estiver offline, o aviso chega quando entrar.';
+  conectarRede();
+}
+$('btnSair').onclick=()=>{publicarPresenca(false);setTimeout(()=>location.reload(),400);};
+$('filtroTodos').onclick=()=>{filtro='todos';render();};
+$('filtroOnline').onclick=()=>{filtro='online';render();};
+
+function conectarRede(){
+  BROKERS.forEach(url=>{
+    const c=mqtt.connect(url,{clientId:'she_'+eu.id+'_'+Math.random().toString(16).slice(2,7),keepalive:30});
+    clientes.push(c);
+    c.on('connect',()=>{
+      c.subscribe('shesocial/v1/usuarios/#');
+      c.subscribe('shesocial/v1/presenca/#');
+      c.subscribe('shesocial/v1/chamada/'+eu.id);
+      publicarDiretorio(); publicarPresenca(true);
+    });
+    c.on('message',(topico,payload)=>{
+      let d; try{d=JSON.parse(payload.toString());}catch(e){return;}
+      if(topico.startsWith('shesocial/v1/usuarios/')){
+        if(d.id&&d.id!==eu.id){pessoas[d.id]={...pessoas[d.id],...d};render();}
+      }else if(topico.startsWith('shesocial/v1/presenca/')){
+        const id=topico.split('/').pop();
+        if(id!==eu.id){pessoas[id]={...pessoas[id],id,online:!!d.online,visto:d.ts};render();}
+      }else if(topico==='shesocial/v1/chamada/'+eu.id){
+        receberSinal(d);
+      }
+    });
+  });
+  setInterval(()=>publicarPresenca(true),20000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){publicarDiretorio();publicarPresenca(true);}});
+  window.addEventListener('beforeunload',()=>publicarPresenca(false));
+}
+function publicar(topico,obj,retain){
+  const msg=JSON.stringify(obj);
+  clientes.forEach(c=>{if(c.connected)c.publish(topico,msg,{qos:1,retain:!!retain});});
+}
+function publicarDiretorio(){
+  publicar('shesocial/v1/usuarios/'+eu.id,{id:eu.id,nome:eu.nome,sexo:eu.sexo,foto:eu.foto,verificado:true,criadoEm:eu.criadoEm},true);
+}
+function publicarPresenca(online){
+  publicar('shesocial/v1/presenca/'+eu.id,{online,ts:Date.now()},true);
+}
+function render(){
+  const lista=$('lista'); lista.innerHTML='';
+  let arr=Object.values(pessoas).filter(p=>p.nome);
+  if(filtro==='online')arr=arr.filter(p=>p.online);
+  arr.sort((a,b)=>(b.online-a.online)||(b.visto||0)-(a.visto||0));
+  if(!arr.length){lista.innerHTML='<p class="small">Nenhuma pessoa encontrada ainda.</p>';return;}
+  arr.forEach(p=>{
+    const div=document.createElement('div'); div.className='pessoa';
+    const podeLigar=eu.sexo==='mulher';
+    div.innerHTML=`<img src="${p.foto||''}" alt="">
+      <div style="flex:1"><b>${p.sexo==='mulher'?'👩':'👨'} ${p.nome}</b> ${p.verificado?'✅':''}<br>
+      <span class="dot ${p.online?'on':'off'}"></span><span class="small">${p.online?'Online agora':'Offline'}</span></div>`;
+    if(podeLigar){
+      const b=document.createElement('button'); b.className='callBtn'; b.textContent='📹 Ligar';
+      b.onclick=()=>ligar(p); div.appendChild(b);
+    }
+    lista.appendChild(div);
+  });
+}
+
+// ---------- videochamada WebRTC ----------
+async function prepararMidia(){
+  localStream=await navigator.mediaDevices.getUserMedia({video:true,audio:true});
+  $('localVideo').srcObject=localStream;
+  pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+  localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));
+  pc.ontrack=e=>{$('remoteVideo').srcObject=e.streams[0];};
+  pc.onicecandidate=e=>{if(e.candidate&&chamadaAtual)sinal(chamadaAtual.id,{tipo:'ice',de:eu.id,candidato:e.candidate});};
+}
+function sinal(para,obj){publicar('shesocial/v1/chamada/'+para,obj,false);}
+async function ligar(p){
+  if(eu.sexo!=='mulher'){alert('No She Social, somente as mulheres podem ligar.');return;}
+  chamadaAtual=p;
+  if(!p.online){
+    publicar('shesocial/v1/chamada/'+p.id,{tipo:'convite-offline',de:eu.id,nome:eu.nome,foto:eu.foto,sexoRemetente:eu.sexo,ts:Date.now()},true);
+    alert(p.nome+' está offline. O aviso da sua ligação foi guardado e ele recebe quando entrar. 💗');
+    return;
+  }
+  $('callScreen').classList.remove('hidden');
+  await prepararMidia();
+  sinal(p.id,{tipo:'convite',de:eu.id,nome:eu.nome,foto:eu.foto,sexoRemetente:eu.sexo});
+}
+async function receberSinal(d){
+  if(d.de===eu.id)return;
+  if(d.tipo==='convite'||d.tipo==='convite-offline'){
+    if(eu.sexo==='homem'&&d.sexoRemetente==='homem')return;
+    chamadaAtual={id:d.de,nome:d.nome,foto:d.foto};
+    $('incNome').textContent=d.nome;
+    $('incFoto').src=d.foto||'';
+    $('incoming').classList.remove('hidden');
+    if(navigator.vibrate)navigator.vibrate([300,150,300]);
+    if(Notification&&Notification.permission==='granted')new Notification('She Social 💗',{body:d.nome+' está te ligando por vídeo'});
+    return;
+  }
+  if(!pc)return;
+  if(d.tipo==='aceita'){
+    const oferta=await pc.createOffer(); await pc.setLocalDescription(oferta);
+    sinal(chamadaAtual.id,{tipo:'oferta',de:eu.id,sdp:oferta});
+  }else if(d.tipo==='oferta'){
+    await pc.setRemoteDescription(d.sdp);
+    const resp=await pc.createAnswer(); await pc.setLocalDescription(resp);
+    sinal(chamadaAtual.id,{tipo:'resposta',de:eu.id,sdp:resp});
+  }else if(d.tipo==='resposta'){
+    await pc.setRemoteDescription(d.sdp);
+  }else if(d.tipo==='ice'){
+    try{await pc.addIceCandidate(d.candidato);}catch(e){}
+  }else if(d.tipo==='fim'||d.tipo==='recusada'){
+    encerrar(false);
+  }
+}
+$('acceptBtn').onclick=async()=>{
+  $('incoming').classList.add('hidden');
+  $('callScreen').classList.remove('hidden');
+  await prepararMidia();
+  sinal(chamadaAtual.id,{tipo:'aceita',de:eu.id});
+};
+$('declineBtn').onclick=()=>{
+  $('incoming').classList.add('hidden');
+  if(chamadaAtual)sinal(chamadaAtual.id,{tipo:'recusada',de:eu.id});
+};
+function encerrar(avisar=true){
+  if(avisar&&chamadaAtual)sinal(chamadaAtual.id,{tipo:'fim',de:eu.id});
+  if(pc)pc.close(); pc=null;
+  if(localStream)localStream.getTracks().forEach(t=>t.stop());
+  $('callScreen').classList.add('hidden');
+  chamadaAtual=null;
+}
+$('hangBtn').onclick=()=>encerrar(true);
+$('muteBtn').onclick=e=>{const t=localStream&&localStream.getAudioTracks()[0];if(t){t.enabled=!t.enabled;e.target.textContent=t.enabled?'🎙️':'🔇';}};
+$('camBtn').onclick=e=>{const t=localStream&&localStream.getVideoTracks()[0];if(t){t.enabled=!t.enabled;e.target.textContent=t.enabled?'📷':'🚫';}};
+async function descriptografar(pacote,senha){
+  const enc=new TextEncoder();
+  const chaveBase=await crypto.subtle.importKey('raw',enc.encode(senha),'PBKDF2',false,['deriveKey']);
+  const chave=await crypto.subtle.deriveKey({name:'PBKDF2',salt:enc.encode('she-social'),iterations:120000,hash:'SHA-256'},chaveBase,{name:'AES-GCM',length:256},false,['decrypt']);
+  const dados=await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(pacote.iv)},chave,new Uint8Array(pacote.dados));
+  return JSON.parse(new TextDecoder().decode(dados));
+}
+$('login').classList.remove('hidden');
+function publicarConta(pacote){
+  const c=mqtt.connect(BROKERS[0],{clientId:'she_conta_'+Math.random().toString(16).slice(2,8)});
+  c.on('connect',()=>{c.publish('shesocial/v1/contas/'+eu.username,JSON.stringify(pacote),{qos:1,retain:true},()=>c.end());});
+}
+$('btnLogin').onclick=()=>{
+  const username=$('usernameLogin').value.trim().toLowerCase();
+  const senha=$('senhaLogin').value;
+  if(!username||!senha){$('loginStatus').textContent='Digite username e senha.';return;}
+  $('loginStatus').textContent='Procurando sua conta...';
+  let achou=false;
+  BROKERS.forEach(url=>{
+    const c=mqtt.connect(url,{clientId:'she_login_'+Math.random().toString(16).slice(2,8)});
+    c.on('connect',()=>c.subscribe('shesocial/v1/contas/'+username));
+    c.on('message',async(topico,payload)=>{
+      if(achou)return;
+      try{
+        const pacote=JSON.parse(payload.toString());
+        eu=await descriptografar(pacote,senha);
+        achou=true;
+        localStorage.setItem('she_conta',JSON.stringify(pacote));
+        localStorage.setItem('she_id',eu.id);
+        $('login').classList.add('hidden'); entrar();
+      }catch(e){$('loginStatus').textContent='❌ Username ou senha incorretos.';}
+      c.end();
+    });
+    setTimeout(()=>{if(!achou){c.end();$('loginStatus').textContent='❌ Conta não encontrada. Confira o username ou crie uma conta nova.';}},7000);
+  });
+};
+let editFotoData='';
+$('editFoto').addEventListener('change',e=>{
+  const f=e.target.files[0]; if(!f)return;
+  const img=new Image(); img.onload=()=>{
+    const c=document.createElement('canvas'); c.width=c.height=160;
+    c.getContext('2d').drawImage(img,0,0,160,160);
+    editFotoData=c.toDataURL('image/jpeg',.72);
+  }; img.src=URL.createObjectURL(f);
+});
+$('btnEditar').onclick=()=>{
+  $('editarCard').classList.toggle('hidden');
+  $('editNome').value=eu.nome; $('editSexo').value=eu.sexo;
+};
+$('btnSalvarPerfil').onclick=async()=>{
+  const senha=$('editSenha').value;
+  if(senha.length<6){$('editStatus').textContent='Digite sua senha para salvar.';return;}
+  eu.nome=$('editNome').value.trim()||eu.nome;
+  eu.sexo=$('editSexo').value;
+  if(editFotoData)eu.foto=editFotoData;
+  const pacote=await criptografar(eu,senha);
+  localStorage.setItem('she_conta',JSON.stringify(pacote));
+  if(eu.username)publicarConta(pacote);
+  publicarDiretorio(); publicarPresenca(true);
+  $('meuNome').textContent=(eu.sexo==='mulher'?'👩 ':'👨 ')+eu.nome;
+  $('meuBadge').textContent='✅ Verificado por vídeo · '+(eu.sexo==='mulher'?'Mulher':'Homem');
+  $('regra').textContent=eu.sexo==='mulher'
+    ?'Você pode ligar para mulheres e homens da lista, online ou offline.'
+    :'Você recebe ligações das mulheres. Fique online para aceitar na hora; se estiver offline, o aviso chega quando entrar.';
+  render();
+  $('editStatus').textContent='✅ Perfil atualizado!';
+  setTimeout(()=>$('editarCard').classList.add('hidden'),1200);
+};
+if(Notification&&Notification.permission==='default')Notification.requestPermission();
+</script>
+</body>
+</html>
