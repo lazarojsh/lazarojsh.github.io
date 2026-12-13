@@ -108,7 +108,7 @@ video{width:100%;border-radius:14px;background:#000;aspect-ratio:4/3;object-fit:
 <div id="lista" style="margin-top:12px"></div>
 <p class="small">Sem ninguém ainda? Compartilhe o link do She Social para as pessoas entrarem. Quem estiver offline recebe o aviso da ligação quando entrar.</p>
 </div>
-<p class="small" style="text-align:center">Ainda não tem conta? <a href="../cadastro/" style="color:#ff8fbf">Cadastre-se</a></p>
+<p class="small soDeslogado" style="text-align:center">Ainda não tem conta? <a href="../cadastro/" style="color:#ff8fbf">Cadastre-se</a></p>
 </section>
 
 <section class="card">
@@ -187,6 +187,7 @@ $('btnVerificar').onclick=async()=>{
 };
 function entrar(){
   localStorage.setItem('she_sessao',JSON.stringify(eu));
+  document.querySelectorAll('.soDeslogado').forEach(e=>e.classList.add('hidden'));
   $('cadastro').classList.add('hidden'); $('login').classList.add('hidden'); $('app').classList.remove('hidden');
   $('meuNome').textContent=(eu.sexo==='mulher'?'👩 ':'👨 ')+eu.nome;
   $('meuBadge').textContent='✅ Verificado por vídeo · '+(eu.sexo==='mulher'?'Mulher':'Homem');

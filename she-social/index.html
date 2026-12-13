@@ -187,6 +187,7 @@ $('btnVerificar').onclick=async()=>{
 };
 function entrar(){
   localStorage.setItem('she_sessao',JSON.stringify(eu));
+  document.querySelectorAll('.soDeslogado').forEach(e=>e.classList.add('hidden'));
   $('cadastro').classList.add('hidden'); $('login').classList.add('hidden'); $('app').classList.remove('hidden');
   $('meuNome').textContent=(eu.sexo==='mulher'?'👩 ':'👨 ')+eu.nome;
   $('meuBadge').textContent='✅ Verificado por vídeo · '+(eu.sexo==='mulher'?'Mulher':'Homem');
