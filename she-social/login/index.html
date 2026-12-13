@@ -216,13 +216,13 @@ function conectarRede(){
         if(d.id&&d.id!==eu.id){pessoas[d.id]={...pessoas[d.id],...d};render();}
       }else if(topico.startsWith('shesocial/v1/presenca/')){
         const id=topico.split('/').pop();
-        if(id!==eu.id){pessoas[id]={...pessoas[id],id,online:!!d.online,visto:d.ts};render();}
+        if(id!==eu.id){pessoas[id]={...pessoas[id],id,online:!!d.online&&(Date.now()-(d.ts||0)<70000),visto:d.ts};render();}
       }else if(topico==='shesocial/v1/chamada/'+eu.id){
         receberSinal(d);
       }
     });
   });
-  setInterval(()=>publicarPresenca(true),20000);
+  setInterval(()=>{publicarPresenca(true);render();},20000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){publicarDiretorio();publicarPresenca(true);}});
   window.addEventListener('beforeunload',()=>publicarPresenca(false));
 }
@@ -240,6 +240,7 @@ function render(){
   const lista=$('lista'); lista.innerHTML='';
   let arr=Object.values(pessoas).filter(p=>p.nome);
   if(filtro==='online')arr=arr.filter(p=>p.online);
+  arr.forEach(p=>{if(p.visto&&Date.now()-p.visto>70000)p.online=false;});
   arr.sort((a,b)=>(b.online-a.online)||(b.visto||0)-(a.visto||0));
   if(!arr.length){lista.innerHTML='<p class="small">Nenhuma pessoa encontrada ainda.</p>';return;}
   arr.forEach(p=>{
