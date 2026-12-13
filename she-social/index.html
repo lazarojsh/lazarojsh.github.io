@@ -177,6 +177,15 @@ $('btnVerificar').onclick=async()=>{
     c.getContext('2d').drawImage(v,0,0,160,160); fotoData=c.toDataURL('image/jpeg',.72);
   }
   const username=$('username').value.trim().toLowerCase().replace(/[^a-z0-9._-]/g,''); if(username.length<3){$('cadStatus').textContent='Escolha um username com pelo menos 3 letras/números.';return;}
+  $('cadStatus').textContent='Conferindo se o username está livre...';
+  const emUso=await new Promise(res=>{
+    let pronto=false;
+    const c=mqtt.connect(BROKERS[0],{clientId:'she_check_'+Math.random().toString(16).slice(2,8)});
+    c.on('connect',()=>c.subscribe('shesocial/v1/contas/'+username));
+    c.on('message',()=>{if(!pronto){pronto=true;c.end();res(true);}});
+    setTimeout(()=>{if(!pronto){pronto=true;c.end();res(false);}},3000);
+  });
+  if(emUso){$('cadStatus').textContent='❌ Esse username já está em uso. Escolha outro.';return;}
   eu={id:localStorage.getItem('she_id')||idNovo(),nome,username,sexo:$('sexo').value,foto:fotoData,verificado:true,criadoEm:Date.now()};
   localStorage.setItem('she_id',eu.id);
   const senha=$('senha').value; if(senha.length<6){$('cadStatus').textContent='Crie uma senha com pelo menos 6 caracteres.';return;}
