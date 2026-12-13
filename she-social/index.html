@@ -84,9 +84,19 @@ video{width:100%;border-radius:14px;background:#000;aspect-ratio:4/3;object-fit:
 <div class="card">
 <div class="row" style="align-items:center">
 <div><b id="meuNome"></b><br><span class="badge" id="meuBadge"></span></div>
-<button id="btnSair" style="width:auto">Sair</button>
+<button id="btnEditar" style="width:auto">✏️ Editar perfil</button><button id="btnSair" style="width:auto">Sair</button>
 </div>
 <p class="small" id="regra"></p>
+</div>
+<div class="card hidden" id="editarCard">
+<h2>✏️ Editar perfil</h2>
+<label>Nome</label><input id="editNome">
+<label>Você é</label>
+<select id="editSexo"><option value="mulher">👩 Mulher</option><option value="homem">👨 Homem</option></select>
+<label>Foto de perfil</label><input id="editFoto" type="file" accept="image/*">
+<label>Confirme sua senha para salvar</label><input id="editSenha" type="password" placeholder="Sua senha">
+<button id="btnSalvarPerfil" class="primary" style="margin-top:10px">Salvar alterações</button>
+<div id="editStatus" class="small" style="margin-top:8px"></div>
 </div>
 <div class="card">
 <h2>👥 Pessoas</h2>
@@ -347,6 +357,38 @@ $('btnLogin').onclick=()=>{
     });
     setTimeout(()=>{if(!achou){c.end();$('loginStatus').textContent='❌ Conta não encontrada. Confira o username ou crie uma conta nova.';}},7000);
   });
+};
+let editFotoData='';
+$('editFoto').addEventListener('change',e=>{
+  const f=e.target.files[0]; if(!f)return;
+  const img=new Image(); img.onload=()=>{
+    const c=document.createElement('canvas'); c.width=c.height=160;
+    c.getContext('2d').drawImage(img,0,0,160,160);
+    editFotoData=c.toDataURL('image/jpeg',.72);
+  }; img.src=URL.createObjectURL(f);
+});
+$('btnEditar').onclick=()=>{
+  $('editarCard').classList.toggle('hidden');
+  $('editNome').value=eu.nome; $('editSexo').value=eu.sexo;
+};
+$('btnSalvarPerfil').onclick=async()=>{
+  const senha=$('editSenha').value;
+  if(senha.length<6){$('editStatus').textContent='Digite sua senha para salvar.';return;}
+  eu.nome=$('editNome').value.trim()||eu.nome;
+  eu.sexo=$('editSexo').value;
+  if(editFotoData)eu.foto=editFotoData;
+  const pacote=await criptografar(eu,senha);
+  localStorage.setItem('she_conta',JSON.stringify(pacote));
+  if(eu.username)publicarConta(pacote);
+  publicarDiretorio(); publicarPresenca(true);
+  $('meuNome').textContent=(eu.sexo==='mulher'?'👩 ':'👨 ')+eu.nome;
+  $('meuBadge').textContent='✅ Verificado por vídeo · '+(eu.sexo==='mulher'?'Mulher':'Homem');
+  $('regra').textContent=eu.sexo==='mulher'
+    ?'Você pode ligar para os homens da lista, online ou offline.'
+    :'Você recebe ligações das mulheres. Fique online para aceitar na hora; se estiver offline, o aviso chega quando entrar.';
+  render();
+  $('editStatus').textContent='✅ Perfil atualizado!';
+  setTimeout(()=>$('editarCard').classList.add('hidden'),1200);
 };
 if(Notification&&Notification.permission==='default')Notification.requestPermission();
 </script>
