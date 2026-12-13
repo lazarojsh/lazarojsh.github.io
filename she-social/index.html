@@ -51,7 +51,7 @@ video{width:100%;border-radius:14px;background:#000;aspect-ratio:4/3;object-fit:
 <div class="sub">Amizade e namoro <b>somente por ligação de vídeo</b><br>👩 Mulheres ligam para mulheres e homens · 👨 Homens só aceitam</div>
 
 <div class="row" style="margin-bottom:12px"><a href="login/"><button>🔐 Login</button></a><a href="cadastro/"><button class="primary">📝 Cadastro</button></a></div>
-<section id="cadastro" class="card">
+<section id="cadastro" class="card hidden">
 <h2>📝 Criar conta</h2>
 <label>Seu nome</label>
 <input id="nome" placeholder="Ex.: Maria">
@@ -395,7 +395,7 @@ $('btnSalvarPerfil').onclick=async()=>{
   $('editStatus').textContent='✅ Perfil atualizado!';
   setTimeout(()=>$('editarCard').classList.add('hidden'),1200);
 };
-try{const sessao=JSON.parse(localStorage.getItem('she_sessao')||'null');if(sessao&&sessao.id){eu=sessao;entrar();}}catch(e){}
+try{const sessao=JSON.parse(localStorage.getItem('she_sessao')||'null');if(sessao&&sessao.id){eu=sessao;entrar();}else if(!location.pathname.includes('/login')&&!location.pathname.includes('/cadastro')){location.replace('login/');}}catch(e){}
 if(Notification&&Notification.permission==='default')Notification.requestPermission();
 </script>
 </body>
