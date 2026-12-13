@@ -56,7 +56,9 @@ video{width:100%;border-radius:14px;background:#000;aspect-ratio:4/3;object-fit:
 <input id="nome" placeholder="Ex.: Maria">
 <label>Você é</label>
 <select id="sexo"><option value="mulher">👩 Mulher</option><option value="homem">👨 Homem</option></select>
-<label>Crie uma senha (para recuperar a conta em outro aparelho)</label>
+<label>Escolha seu username (para entrar em qualquer aparelho)</label>
+<input id="username" placeholder="Ex.: maria.silva" autocomplete="username">
+<label>Crie uma senha</label>
 <input id="senha" type="password" placeholder="Mínimo 6 caracteres">
 <label>Foto de perfil</label>
 <input id="foto" type="file" accept="image/*">
@@ -70,18 +72,11 @@ video{width:100%;border-radius:14px;background:#000;aspect-ratio:4/3;object-fit:
 <div id="cadStatus" class="small" style="margin-top:8px"></div>
 </section>
 
-<section id="recuperar" class="card">
-<h2>🔑 Recuperar conta em outro aparelho</h2>
-<p class="small">Cole seu código de recuperação e digite sua senha para voltar com a mesma conta neste aparelho.</p>
-<input id="codigoRec" placeholder="Cole o código de recuperação">
-<input id="senhaRec" type="password" placeholder="Sua senha" style="margin-top:8px">
-<button id="btnRecuperar" class="primary" style="margin-top:10px">Recuperar conta</button>
-<div id="recStatus" class="small" style="margin-top:8px"></div>
-</section>
 <section id="login" class="card hidden">
-<h2>🔐 Entrar com senha</h2>
-<p class="small">Você já tem conta neste aparelho. Digite sua senha para entrar, ou crie uma conta nova abaixo.</p>
-<input id="senhaLogin" type="password" placeholder="Sua senha">
+<h2>🔐 Entrar com username e senha</h2>
+<p class="small">Entre com seu username e senha em qualquer aparelho.</p>
+<input id="usernameLogin" placeholder="Seu username" autocomplete="username">
+<input id="senhaLogin" type="password" placeholder="Sua senha" style="margin-top:8px">
 <button id="btnLogin" class="primary" style="margin-top:10px">Entrar</button>
 <div id="loginStatus" class="small" style="margin-top:8px"></div>
 </section>
@@ -169,15 +164,14 @@ $('btnVerificar').onclick=async()=>{
     const v=$('verifyVideo'),c=document.createElement('canvas');c.width=c.height=160;
     c.getContext('2d').drawImage(v,0,0,160,160); fotoData=c.toDataURL('image/jpeg',.72);
   }
-  eu={id:localStorage.getItem('she_id')||idNovo(),nome,sexo:$('sexo').value,foto:fotoData,verificado:true,criadoEm:Date.now()};
+  const username=$('username').value.trim().toLowerCase().replace(/[^a-z0-9._-]/g,''); if(username.length<3){$('cadStatus').textContent='Escolha um username com pelo menos 3 letras/números.';return;}
+  eu={id:localStorage.getItem('she_id')||idNovo(),nome,username,sexo:$('sexo').value,foto:fotoData,verificado:true,criadoEm:Date.now()};
   localStorage.setItem('she_id',eu.id);
   const senha=$('senha').value; if(senha.length<6){$('cadStatus').textContent='Crie uma senha com pelo menos 6 caracteres.';return;}
   const protegido=await criptografar(eu,senha);
   localStorage.setItem('she_conta',JSON.stringify(protegido));
   verifyStream.getTracks().forEach(t=>t.stop());
-  const codigo=btoa(unescape(encodeURIComponent(JSON.stringify(protegido))));
-  prompt('🔑 Guarde seu código de recuperação (anote ou tire foto). Com ele + sua senha você entra em qualquer aparelho:',codigo);
-  entrar();
+  publicarConta(protegido); entrar();
 };
 function entrar(){
   $('cadastro').classList.add('hidden'); $('app').classList.remove('hidden');
@@ -325,22 +319,34 @@ async function descriptografar(pacote,senha){
   const dados=await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(pacote.iv)},chave,new Uint8Array(pacote.dados));
   return JSON.parse(new TextDecoder().decode(dados));
 }
-if(localStorage.getItem('she_conta')){$('login').classList.remove('hidden');}
-$('btnLogin').onclick=async()=>{
-  try{
-    eu=await descriptografar(JSON.parse(localStorage.getItem('she_conta')),$('senhaLogin').value);
-    $('login').classList.add('hidden'); entrar();
-  }catch(e){$('loginStatus').textContent='❌ Senha incorreta.';}
-};
-$('btnRecuperar').onclick=async()=>{
-  try{
-    const pacote=JSON.parse(decodeURIComponent(escape(atob($('codigoRec').value.trim()))));
-    eu=await descriptografar(pacote,$('senhaRec').value);
-    localStorage.setItem('she_conta',JSON.stringify(pacote));
-    localStorage.setItem('she_id',eu.id);
-    $('recuperar').classList.add('hidden'); $('login').classList.add('hidden');
-    entrar();
-  }catch(e){$('recStatus').textContent='❌ Código ou senha incorretos.';}
+$('login').classList.remove('hidden');
+function publicarConta(pacote){
+  const c=mqtt.connect(BROKERS[0],{clientId:'she_conta_'+Math.random().toString(16).slice(2,8)});
+  c.on('connect',()=>{c.publish('shesocial/v1/contas/'+eu.username,JSON.stringify(pacote),{qos:1,retain:true},()=>c.end());});
+}
+$('btnLogin').onclick=()=>{
+  const username=$('usernameLogin').value.trim().toLowerCase();
+  const senha=$('senhaLogin').value;
+  if(!username||!senha){$('loginStatus').textContent='Digite username e senha.';return;}
+  $('loginStatus').textContent='Procurando sua conta...';
+  let achou=false;
+  BROKERS.forEach(url=>{
+    const c=mqtt.connect(url,{clientId:'she_login_'+Math.random().toString(16).slice(2,8)});
+    c.on('connect',()=>c.subscribe('shesocial/v1/contas/'+username));
+    c.on('message',async(topico,payload)=>{
+      if(achou)return;
+      try{
+        const pacote=JSON.parse(payload.toString());
+        eu=await descriptografar(pacote,senha);
+        achou=true;
+        localStorage.setItem('she_conta',JSON.stringify(pacote));
+        localStorage.setItem('she_id',eu.id);
+        $('login').classList.add('hidden'); entrar();
+      }catch(e){$('loginStatus').textContent='❌ Username ou senha incorretos.';}
+      c.end();
+    });
+    setTimeout(()=>{if(!achou){c.end();$('loginStatus').textContent='❌ Conta não encontrada. Confira o username ou crie uma conta nova.';}},7000);
+  });
 };
 if(Notification&&Notification.permission==='default')Notification.requestPermission();
 </script>
