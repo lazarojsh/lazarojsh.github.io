@@ -7,3 +7,5 @@ Funções: ligar/desligar, volume, canais, fonte/HDMI, navegação com setas e O
 Marcas: Samsung (Tizen), LG (webOS, com cursor real na tela), Roku, Android/Google TV, Fire TV, Philips e TCL.
 
 Limites honestos: o navegador pode bloquear conexão local a partir de página HTTPS (abrir o arquivo baixado resolve); ligar TV desligada depende de "ligar pela rede" ativado na TV; Android/Fire TV aceitam comandos limitados pelo navegador. Use só nas suas TVs ou autorizadas, na sua rede.
+
+Publicado em lazarojsh.github.io/controle/
