@@ -1,4 +1,4 @@
-# Controle Universal Wi-Fi
+# Lazarus Control Wi-Fi
 
 Controle remoto pelo navegador (celular e computador, responsivo) para TVs na mesma rede Wi-Fi.
 

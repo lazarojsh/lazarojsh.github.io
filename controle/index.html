@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Controle Universal Wi-Fi — TV pelo celular e computador</title>
+<title>Lazarus Control — Lazarus Control Wi-Fi para TV</title>
 <meta name="description" content="Controle remoto universal via Wi-Fi: ligar, desligar, volume, canais, teclado numérico, digitar textos, cursor mouse, aplicativos. Funciona para Samsung, LG, Roku, Android TV e Fire TV na mesma rede.">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://lazarojsh.github.io/controle/">
@@ -38,7 +38,7 @@ h2{font-size:16px;margin:4px 0 10px;color:#c7d5ea}
 </head>
 <body>
 <div class="wrap">
-<h1>📺 Controle Universal Wi-Fi</h1>
+<h1>📺 Lazarus Control</h1>
 <div class="sub">Ligar, desligar, canais, digitar texto e números, cursor mouse — tudo pelo Wi-Fi da TV</div>
 
 <div class="card">
@@ -182,7 +182,7 @@ async function conectar(){
 }
 function conectarSamsung(host){
   return new Promise((res,rej)=>{
-    const nome=btoa('Controle Universal');
+    const nome=btoa('Lazarus Control');
     const token=localStorage.getItem('samsung_token')||'';
     const url='ws://'+host+':8001/api/v2/channels/samsung.remote.control?name='+nome+(token?'&token='+token:'');
     ws=new WebSocket(url);
