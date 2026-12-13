@@ -186,7 +186,8 @@ $('btnVerificar').onclick=async()=>{
   publicarConta(protegido); entrar();
 };
 function entrar(){
-  $('cadastro').classList.add('hidden'); $('app').classList.remove('hidden');
+  localStorage.setItem('she_sessao',JSON.stringify(eu));
+  $('cadastro').classList.add('hidden'); $('login').classList.add('hidden'); $('app').classList.remove('hidden');
   $('meuNome').textContent=(eu.sexo==='mulher'?'👩 ':'👨 ')+eu.nome;
   $('meuBadge').textContent='✅ Verificado por vídeo · '+(eu.sexo==='mulher'?'Mulher':'Homem');
   $('regra').textContent=eu.sexo==='mulher'
@@ -194,7 +195,7 @@ function entrar(){
     :'Você recebe ligações das mulheres. Fique online para aceitar na hora; se estiver offline, o aviso chega quando entrar.';
   conectarRede();
 }
-$('btnSair').onclick=()=>{publicarPresenca(false);setTimeout(()=>location.reload(),400);};
+$('btnSair').onclick=()=>{localStorage.removeItem('she_sessao');publicarPresenca(false);setTimeout(()=>location.reload(),400);};
 $('filtroTodos').onclick=()=>{filtro='todos';render();};
 $('filtroOnline').onclick=()=>{filtro='online';render();};
 
@@ -392,6 +393,7 @@ $('btnSalvarPerfil').onclick=async()=>{
   $('editStatus').textContent='✅ Perfil atualizado!';
   setTimeout(()=>$('editarCard').classList.add('hidden'),1200);
 };
+try{const sessao=JSON.parse(localStorage.getItem('she_sessao')||'null');if(sessao&&sessao.id){eu=sessao;entrar();}}catch(e){}
 if(Notification&&Notification.permission==='default')Notification.requestPermission();
 </script>
 </body>
