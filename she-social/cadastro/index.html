@@ -147,10 +147,11 @@ function idNovo(){return [...crypto.getRandomValues(new Uint8Array(8))].map(b=>b
 async function criptografar(obj,senha){
   const enc=new TextEncoder();
   const chaveBase=await crypto.subtle.importKey('raw',enc.encode(senha),'PBKDF2',false,['deriveKey']);
-  const chave=await crypto.subtle.deriveKey({name:'PBKDF2',salt:enc.encode('she-social'),iterations:120000,hash:'SHA-256'},chaveBase,{name:'AES-GCM',length:256},false,['encrypt']);
+  const salt=crypto.getRandomValues(new Uint8Array(16));
+  const chave=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:120000,hash:'SHA-256'},chaveBase,{name:'AES-GCM',length:256},false,['encrypt']);
   const iv=crypto.getRandomValues(new Uint8Array(12));
   const dados=await crypto.subtle.encrypt({name:'AES-GCM',iv},chave,enc.encode(JSON.stringify(obj)));
-  return {iv:[...iv],dados:[...new Uint8Array(dados)]};
+  return {v:2,salt:[...salt],iv:[...iv],dados:[...new Uint8Array(dados)]};
 }
 $('foto').addEventListener('change',e=>{
   const f=e.target.files[0]; if(!f)return;
@@ -186,6 +187,7 @@ $('btnVerificar').onclick=async()=>{
   if(emUso){$('cadStatus').textContent='❌ Esse username já está em uso. Escolha outro.';return;}
   eu={id:localStorage.getItem('she_id')||idNovo(),nome,username,sexo:$('sexo').value,foto:fotoData,verificado:true,criadoEm:Date.now()};
   localStorage.setItem('she_id',eu.id);
+        if(!pacote.salt){const novo=await criptografar(eu,senha);localStorage.setItem('she_conta',JSON.stringify(novo));publicarConta(novo);}
   const senha=$('senha').value; if(senha.length<6){$('cadStatus').textContent='Crie uma senha com pelo menos 6 caracteres.';return;}
   const protegido=await criptografar(eu,senha);
   localStorage.setItem('she_conta',JSON.stringify(protegido));
@@ -337,7 +339,8 @@ $('camBtn').onclick=e=>{const t=localStream&&localStream.getVideoTracks()[0];if(
 async function descriptografar(pacote,senha){
   const enc=new TextEncoder();
   const chaveBase=await crypto.subtle.importKey('raw',enc.encode(senha),'PBKDF2',false,['deriveKey']);
-  const chave=await crypto.subtle.deriveKey({name:'PBKDF2',salt:enc.encode('she-social'),iterations:120000,hash:'SHA-256'},chaveBase,{name:'AES-GCM',length:256},false,['decrypt']);
+  const salt=pacote.salt?new Uint8Array(pacote.salt):enc.encode('she-social');
+  const chave=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:120000,hash:'SHA-256'},chaveBase,{name:'AES-GCM',length:256},false,['decrypt']);
   const dados=await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(pacote.iv)},chave,new Uint8Array(pacote.dados));
   return JSON.parse(new TextDecoder().decode(dados));
 }
@@ -363,6 +366,7 @@ $('btnLogin').onclick=()=>{
         achou=true;
         localStorage.setItem('she_conta',JSON.stringify(pacote));
         localStorage.setItem('she_id',eu.id);
+        if(!pacote.salt){const novo=await criptografar(eu,senha);localStorage.setItem('she_conta',JSON.stringify(novo));publicarConta(novo);}
         $('login').classList.add('hidden'); entrar();
       }catch(e){$('loginStatus').textContent='❌ Username ou senha incorretos.';}
       c.end();
