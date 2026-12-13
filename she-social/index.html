@@ -56,6 +56,8 @@ video{width:100%;border-radius:14px;background:#000;aspect-ratio:4/3;object-fit:
 <input id="nome" placeholder="Ex.: Maria">
 <label>Você é</label>
 <select id="sexo"><option value="mulher">👩 Mulher</option><option value="homem">👨 Homem</option></select>
+<label>Crie uma senha (para recuperar a conta em outro aparelho)</label>
+<input id="senha" type="password" placeholder="Mínimo 6 caracteres">
 <label>Foto de perfil</label>
 <input id="foto" type="file" accept="image/*">
 <h3>🎥 Verificação por vídeo (obrigatória)</h3>
@@ -68,6 +70,13 @@ video{width:100%;border-radius:14px;background:#000;aspect-ratio:4/3;object-fit:
 <div id="cadStatus" class="small" style="margin-top:8px"></div>
 </section>
 
+<section id="login" class="card hidden">
+<h2>🔐 Entrar com senha</h2>
+<p class="small">Você já tem conta neste aparelho. Digite sua senha para entrar, ou crie uma conta nova abaixo.</p>
+<input id="senhaLogin" type="password" placeholder="Sua senha">
+<button id="btnLogin" class="primary" style="margin-top:10px">Entrar</button>
+<div id="loginStatus" class="small" style="margin-top:8px"></div>
+</section>
 <section id="app" class="hidden">
 <div class="card">
 <div class="row" style="align-items:center">
@@ -154,7 +163,8 @@ $('btnVerificar').onclick=async()=>{
   }
   eu={id:localStorage.getItem('she_id')||idNovo(),nome,sexo:$('sexo').value,foto:fotoData,verificado:true,criadoEm:Date.now()};
   localStorage.setItem('she_id',eu.id);
-  const protegido=await criptografar(eu,eu.id);
+  const senha=$('senha').value; if(senha.length<6){$('cadStatus').textContent='Crie uma senha com pelo menos 6 caracteres.';return;}
+  const protegido=await criptografar(eu,senha);
   localStorage.setItem('she_conta',JSON.stringify(protegido));
   verifyStream.getTracks().forEach(t=>t.stop());
   entrar();
@@ -298,6 +308,20 @@ function encerrar(avisar=true){
 $('hangBtn').onclick=()=>encerrar(true);
 $('muteBtn').onclick=e=>{const t=localStream&&localStream.getAudioTracks()[0];if(t){t.enabled=!t.enabled;e.target.textContent=t.enabled?'🎙️':'🔇';}};
 $('camBtn').onclick=e=>{const t=localStream&&localStream.getVideoTracks()[0];if(t){t.enabled=!t.enabled;e.target.textContent=t.enabled?'📷':'🚫';}};
+async function descriptografar(pacote,senha){
+  const enc=new TextEncoder();
+  const chaveBase=await crypto.subtle.importKey('raw',enc.encode(senha),'PBKDF2',false,['deriveKey']);
+  const chave=await crypto.subtle.deriveKey({name:'PBKDF2',salt:enc.encode('she-social'),iterations:120000,hash:'SHA-256'},chaveBase,{name:'AES-GCM',length:256},false,['decrypt']);
+  const dados=await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(pacote.iv)},chave,new Uint8Array(pacote.dados));
+  return JSON.parse(new TextDecoder().decode(dados));
+}
+if(localStorage.getItem('she_conta')){$('login').classList.remove('hidden');}
+$('btnLogin').onclick=async()=>{
+  try{
+    eu=await descriptografar(JSON.parse(localStorage.getItem('she_conta')),$('senhaLogin').value);
+    $('login').classList.add('hidden'); entrar();
+  }catch(e){$('loginStatus').textContent='❌ Senha incorreta.';}
+};
 if(Notification&&Notification.permission==='default')Notification.requestPermission();
 </script>
 </body>
