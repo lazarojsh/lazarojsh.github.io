@@ -4,15 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>She Social — Bate-papo por vídeo, amizade e namoro online | Videochamada grátis</title>
-<meta name="description" content="She Social: rede social de amizade e namoro só por ligação de vídeo. Mulheres ligam, homens aceitam. Perfil com foto, verificação por vídeo no cadastro, veja quem está online e faça videochamada grátis pelo celular ou computador.">
+<meta name="description" content="She Social: rede social de amizade e namoro só por ligação de vídeo. Mulheres ligam para mulheres e homens; homens nunca ligam, só aceitam. Perfil com foto, verificação por vídeo no cadastro, veja quem está online e faça videochamada grátis pelo celular ou computador.">
 <meta name="keywords" content="bate papo por vídeo, videochamada grátis, namoro online, amizade online, conhecer pessoas, chat de vídeo, ligação de vídeo, paquera online, relacionamento, conhecer mulheres, conhecer homens">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://lazarojsh.github.io/she-social/">
 <meta property="og:title" content="She Social — Bate-papo por vídeo para amizade e namoro">
-<meta property="og:description" content="Mulheres ligam, homens aceitam. Verificação por vídeo, perfil com foto, online/offline e videochamada grátis.">
+<meta property="og:description" content="Mulheres ligam para mulheres e homens; homens nunca ligam, só aceitam. Verificação por vídeo, perfil com foto, online/offline e videochamada grátis.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://lazarojsh.github.io/she-social/">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"She Social","applicationCategory":"SocialNetworkingApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"BRL"},"description":"Rede social de amizade e namoro somente por ligação de vídeo. Mulheres ligam, homens aceitam."}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"She Social","applicationCategory":"SocialNetworkingApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"BRL"},"description":"Rede social de amizade e namoro somente por ligação de vídeo. Mulheres ligam para mulheres e homens; homens nunca ligam, só aceitam."}</script>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#160a14;color:#f7eaf3;min-height:100vh}
 .wrap{max-width:760px;margin:0 auto;padding:16px}
@@ -48,7 +48,7 @@ video{width:100%;border-radius:14px;background:#000;aspect-ratio:4/3;object-fit:
 <body>
 <div class="wrap">
 <h1>💗 She Social</h1>
-<div class="sub">Amizade e namoro <b>somente por ligação de vídeo</b><br>👩 Mulheres ligam · 👨 Homens aceitam</div>
+<div class="sub">Amizade e namoro <b>somente por ligação de vídeo</b><br>👩 Mulheres ligam para mulheres e homens · 👨 Homens só aceitam</div>
 
 <section id="cadastro" class="card">
 <h2>📝 Criar conta</h2>
@@ -111,7 +111,7 @@ video{width:100%;border-radius:14px;background:#000;aspect-ratio:4/3;object-fit:
 
 <section class="card">
 <h2>💬 Bate-papo por vídeo para conhecer pessoas</h2>
-<p class="small">O She Social é uma rede social simples e profissional para amizade e namoro por videochamada grátis, no celular e no computador. Cadastro com nome, foto de perfil e verificação por vídeo obrigatória, identificação de homem ou mulher, diretório com status online/offline e ligação de vídeo com um toque. Somente as mulheres podem ligar; os homens recebem e aceitam a chamada. Privacidade protegida por criptografia: sem servidor de dados pessoais, o desenvolvedor não acessa suas informações privadas.</p>
+<p class="small">O She Social é uma rede social simples e profissional para amizade e namoro por videochamada grátis, no celular e no computador. Cadastro com nome, foto de perfil e verificação por vídeo obrigatória, identificação de homem ou mulher, diretório com status online/offline e ligação de vídeo com um toque. Somente as mulheres podem ligar, para mulheres e para homens; homens nunca ligam, só recebem e aceitam a chamada. Privacidade protegida por criptografia: sem servidor de dados pessoais, o desenvolvedor não acessa suas informações privadas.</p>
 </section>
 </div>
 
@@ -188,7 +188,7 @@ function entrar(){
   $('meuNome').textContent=(eu.sexo==='mulher'?'👩 ':'👨 ')+eu.nome;
   $('meuBadge').textContent='✅ Verificado por vídeo · '+(eu.sexo==='mulher'?'Mulher':'Homem');
   $('regra').textContent=eu.sexo==='mulher'
-    ?'Você pode ligar para os homens da lista, online ou offline.'
+    ?'Você pode ligar para mulheres e homens da lista, online ou offline.'
     :'Você recebe ligações das mulheres. Fique online para aceitar na hora; se estiver offline, o aviso chega quando entrar.';
   conectarRede();
 }
@@ -240,7 +240,7 @@ function render(){
   if(!arr.length){lista.innerHTML='<p class="small">Nenhuma pessoa encontrada ainda.</p>';return;}
   arr.forEach(p=>{
     const div=document.createElement('div'); div.className='pessoa';
-    const podeLigar=eu.sexo==='mulher'&&p.sexo==='homem';
+    const podeLigar=eu.sexo==='mulher';
     div.innerHTML=`<img src="${p.foto||''}" alt="">
       <div style="flex:1"><b>${p.sexo==='mulher'?'👩':'👨'} ${p.nome}</b> ${p.verificado?'✅':''}<br>
       <span class="dot ${p.online?'on':'off'}"></span><span class="small">${p.online?'Online agora':'Offline'}</span></div>`;
@@ -266,18 +266,18 @@ async function ligar(p){
   if(eu.sexo!=='mulher'){alert('No She Social, somente as mulheres podem ligar.');return;}
   chamadaAtual=p;
   if(!p.online){
-    publicar('shesocial/v1/chamada/'+p.id,{tipo:'convite-offline',de:eu.id,nome:eu.nome,foto:eu.foto,ts:Date.now()},true);
+    publicar('shesocial/v1/chamada/'+p.id,{tipo:'convite-offline',de:eu.id,nome:eu.nome,foto:eu.foto,sexoRemetente:eu.sexo,ts:Date.now()},true);
     alert(p.nome+' está offline. O aviso da sua ligação foi guardado e ele recebe quando entrar. 💗');
     return;
   }
   $('callScreen').classList.remove('hidden');
   await prepararMidia();
-  sinal(p.id,{tipo:'convite',de:eu.id,nome:eu.nome,foto:eu.foto});
+  sinal(p.id,{tipo:'convite',de:eu.id,nome:eu.nome,foto:eu.foto,sexoRemetente:eu.sexo});
 }
 async function receberSinal(d){
   if(d.de===eu.id)return;
   if(d.tipo==='convite'||d.tipo==='convite-offline'){
-    if(eu.sexo!=='homem')return;
+    if(eu.sexo==='homem'&&d.sexoRemetente==='homem')return;
     chamadaAtual={id:d.de,nome:d.nome,foto:d.foto};
     $('incNome').textContent=d.nome;
     $('incFoto').src=d.foto||'';
@@ -384,7 +384,7 @@ $('btnSalvarPerfil').onclick=async()=>{
   $('meuNome').textContent=(eu.sexo==='mulher'?'👩 ':'👨 ')+eu.nome;
   $('meuBadge').textContent='✅ Verificado por vídeo · '+(eu.sexo==='mulher'?'Mulher':'Homem');
   $('regra').textContent=eu.sexo==='mulher'
-    ?'Você pode ligar para os homens da lista, online ou offline.'
+    ?'Você pode ligar para mulheres e homens da lista, online ou offline.'
     :'Você recebe ligações das mulheres. Fique online para aceitar na hora; se estiver offline, o aviso chega quando entrar.';
   render();
   $('editStatus').textContent='✅ Perfil atualizado!';
