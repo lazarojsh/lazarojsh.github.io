@@ -70,6 +70,14 @@ video{width:100%;border-radius:14px;background:#000;aspect-ratio:4/3;object-fit:
 <div id="cadStatus" class="small" style="margin-top:8px"></div>
 </section>
 
+<section id="recuperar" class="card">
+<h2>🔑 Recuperar conta em outro aparelho</h2>
+<p class="small">Cole seu código de recuperação e digite sua senha para voltar com a mesma conta neste aparelho.</p>
+<input id="codigoRec" placeholder="Cole o código de recuperação">
+<input id="senhaRec" type="password" placeholder="Sua senha" style="margin-top:8px">
+<button id="btnRecuperar" class="primary" style="margin-top:10px">Recuperar conta</button>
+<div id="recStatus" class="small" style="margin-top:8px"></div>
+</section>
 <section id="login" class="card hidden">
 <h2>🔐 Entrar com senha</h2>
 <p class="small">Você já tem conta neste aparelho. Digite sua senha para entrar, ou crie uma conta nova abaixo.</p>
@@ -167,6 +175,8 @@ $('btnVerificar').onclick=async()=>{
   const protegido=await criptografar(eu,senha);
   localStorage.setItem('she_conta',JSON.stringify(protegido));
   verifyStream.getTracks().forEach(t=>t.stop());
+  const codigo=btoa(unescape(encodeURIComponent(JSON.stringify(protegido))));
+  prompt('🔑 Guarde seu código de recuperação (anote ou tire foto). Com ele + sua senha você entra em qualquer aparelho:',codigo);
   entrar();
 };
 function entrar(){
@@ -321,6 +331,16 @@ $('btnLogin').onclick=async()=>{
     eu=await descriptografar(JSON.parse(localStorage.getItem('she_conta')),$('senhaLogin').value);
     $('login').classList.add('hidden'); entrar();
   }catch(e){$('loginStatus').textContent='❌ Senha incorreta.';}
+};
+$('btnRecuperar').onclick=async()=>{
+  try{
+    const pacote=JSON.parse(decodeURIComponent(escape(atob($('codigoRec').value.trim()))));
+    eu=await descriptografar(pacote,$('senhaRec').value);
+    localStorage.setItem('she_conta',JSON.stringify(pacote));
+    localStorage.setItem('she_id',eu.id);
+    $('recuperar').classList.add('hidden'); $('login').classList.add('hidden');
+    entrar();
+  }catch(e){$('recStatus').textContent='❌ Código ou senha incorretos.';}
 };
 if(Notification&&Notification.permission==='default')Notification.requestPermission();
 </script>
