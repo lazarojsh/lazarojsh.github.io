@@ -92,14 +92,6 @@ h2{font-size:16px;margin:4px 0 10px;color:#c7d5ea}
 </div>
 
 <div>
-<div class="grid g3" style="margin-top:10px">
-<button id="clickBtn">🖱️ Clicar</button>
-<button id="scrollUp">⬆️ Rolar</button>
-<button id="scrollDown">⬇️ Rolar</button>
-</div>
-<p class="small">Em TVs LG o cursor se move de verdade na tela. Nas outras, o movimento vira setas de navegação e o clique vira OK.</p>
-</div>
-
 <div class="card">
 <h2>⌨️ Digitar texto na TV</h2>
 <input type="text" id="texto" placeholder="Digite aqui: busca, senha, nome do filme...">
@@ -260,41 +252,6 @@ document.addEventListener('keydown',e=>{
   if(/^[0-9]$/.test(e.key))enviarChave(e.key);
 });
 
-// ---------- cursor mouse ----------
-const pad=$('pad'),cursor=$('cursor');
-let px=pad.clientWidth/2,py=110,last=null,acumX=0,acumY=0,moved=false;
-function desenhar(){cursor.style.left=px+'px';cursor.style.top=py+'px';}
-desenhar();
-function moverCursor(dx,dy){
-  px=Math.max(0,Math.min(pad.clientWidth-10,px+dx));
-  py=Math.max(0,Math.min(pad.clientHeight-10,py+dy));
-  desenhar();
-  if(marca()==='lg'&&lgPointer&&lgPointer.readyState===1){
-    lgPointer.send('type:move\ndx:'+Math.round(dx)+'\ndy:'+Math.round(dy)+'\ndown:0\n\n');
-  }else{
-    acumX+=dx;acumY+=dy;
-    if(Math.abs(acumX)>45){enviarChave(acumX>0?'right':'left');acumX=0;}
-    if(Math.abs(acumY)>45){enviarChave(acumY>0?'down':'up');acumY=0;}
-  }
-}
-function clicar(){
-  if(marca()==='lg'&&lgPointer&&lgPointer.readyState===1)lgPointer.send('type:click\n\n');
-  else enviarChave('ok');
-  if(navigator.vibrate)navigator.vibrate(20);
-}
-pad.addEventListener('pointerdown',e=>{last={x:e.clientX,y:e.clientY};moved=false;pad.setPointerCapture(e.pointerId);});
-pad.addEventListener('pointermove',e=>{
-  if(!last)return;
-  const dx=e.clientX-last.x,dy=e.clientY-last.y;
-  if(Math.abs(dx)+Math.abs(dy)>2)moved=true;
-  moverCursor(dx*1.6,dy*1.6);
-  last={x:e.clientX,y:e.clientY};
-});
-pad.addEventListener('pointerup',()=>{if(!moved)clicar();last=null;});
-pad.addEventListener('contextmenu',e=>{e.preventDefault();enviarChave('back');});
-$('clickBtn').onclick=clicar;
-$('scrollUp').onclick=()=>{if(marca()==='lg'&&lgPointer&&lgPointer.readyState===1)lgPointer.send('type:scroll\ndx:0\ndy:120\n\n');else enviarChave('up');};
-$('scrollDown').onclick=()=>{if(marca()==='lg'&&lgPointer&&lgPointer.readyState===1)lgPointer.send('type:scroll\ndx:0\ndy:-120\n\n');else enviarChave('down');};
 </script>
 </body>
 </html>
