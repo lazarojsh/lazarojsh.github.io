@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Controle Universal Wi-Fi — TV pelo celular e computador</title>
+<meta name="description" content="Controle remoto universal via Wi-Fi: ligar, desligar, volume, canais, teclado numérico, digitar textos, cursor mouse, aplicativos. Funciona para Samsung, LG, Roku, Android TV e Fire TV na mesma rede.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://lazarojsh.github.io/controle/">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0b0f17;color:#e8edf5;min-height:100vh}
+.wrap{max-width:560px;margin:0 auto;padding:14px}
+h1{font-size:22px;margin:6px 0 2px;text-align:center}
+.sub{text-align:center;color:#93a4bb;font-size:13px;margin-bottom:12px}
+.card{background:#131b29;border:1px solid #22314a;border-radius:16px;padding:14px;margin-bottom:12px}
+label{font-size:13px;color:#aebdd2;display:block;margin:8px 0 4px}
+select,input[type=text]{width:100%;padding:12px;border-radius:10px;border:1px solid #2b3d5c;background:#0d1420;color:#fff;font-size:16px}
+.row{display:flex;gap:10px}.row>*{flex:1}
+button{border:0;border-radius:14px;background:#1c2940;color:#fff;font-size:17px;padding:16px 8px;cursor:pointer;transition:.15s;touch-action:manipulation}
+button:active{background:#2c4a7c;transform:scale(.96)}
+.grid{display:grid;gap:10px}
+.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}.g5{grid-template-columns:repeat(5,1fr)}
+.power{background:#7c1d1d;font-size:20px}.power.on{background:#14532d}
+.big{font-size:22px;padding:20px 8px}
+.ok{color:#4ade80}.err{color:#f87171}.warn{color:#fbbf24}
+#status{font-size:14px;text-align:center;min-height:20px;margin-top:8px}
+.dpad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:320px;margin:0 auto}
+.dpad button{padding:22px 0;font-size:22px}
+#pad{position:relative;height:260px;background:radial-gradient(circle at 50% 40%,#1a2740,#0d1420);border:1px solid #2b3d5c;border-radius:16px;overflow:hidden;touch-action:none}
+#cursor{position:absolute;width:26px;height:26px;pointer-events:none;transform:translate(-2px,-2px);filter:drop-shadow(0 2px 4px rgba(0,0,0,.7))}
+#padHint{position:absolute;inset:auto 0 10px;text-align:center;color:#7d90ad;font-size:13px;pointer-events:none}
+h2{font-size:16px;margin:4px 0 10px;color:#c7d5ea}
+.small{font-size:13px;color:#93a4bb;line-height:1.5}
+.apps button{font-size:14px;padding:14px 4px}
+@media(min-width:900px){.wrap{max-width:980px}.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>📺 Controle Universal Wi-Fi</h1>
+<div class="sub">Ligar, desligar, canais, digitar texto e números, cursor mouse — tudo pelo Wi-Fi da TV</div>
+
+<div class="card">
+<h2>🔌 Conectar na TV</h2>
+<label>Marca / sistema da TV</label>
+<select id="marca">
+<option value="samsung">Samsung (Smart TV Tizen)</option>
+<option value="lg">LG (webOS)</option>
+<option value="roku">Roku TV / Roku Express</option>
+<option value="android">Android TV / Google TV</option>
+<option value="fire">Amazon Fire TV</option>
+<option value="philips">Philips (Android/Saphi)</option>
+<option value="tcl">TCL (Android/Roku)</option>
+</select>
+<label>IP da TV na sua rede (veja nas configurações de rede da TV)</label>
+<div class="row">
+<input type="text" id="ip" placeholder="Ex.: 192.168.0.15" inputmode="decimal">
+<button id="btnConectar" style="background:#14532d">Conectar</button>
+</div>
+<div id="status">Não conectado. O celular/computador precisa estar no <b>mesmo Wi-Fi</b> da TV.</div>
+<p class="small">⚠️ Navegadores bloqueiam parte da conexão local quando a página é HTTPS. Se a TV não responder, baixe esta página e abra o arquivo no aparelho, ou use o navegador do computador na mesma rede. Na primeira conexão, a TV pode pedir para você <b>aceitar o controle</b> na tela dela.</p>
+</div>
+
+<div class="cols">
+<div>
+<div class="card">
+<div class="grid g3">
+<button class="power" data-key="power">⏻<br>Ligar/Desligar</button>
+<button data-key="source">📡<br>Fonte/HDMI</button>
+<button data-key="home">🏠<br>Início</button>
+<button data-key="volup" class="big">🔊 +</button>
+<button data-key="mute">🔇<br>Mudo</button>
+<button data-key="voldown" class="big">🔊 −</button>
+<button data-key="chup" class="big">CH +</button>
+<button data-key="guide">📋<br>Guia</button>
+<button data-key="chdown" class="big">CH −</button>
+</div>
+</div>
+
+<div class="card">
+<h2>🧭 Navegação</h2>
+<div class="dpad">
+<span></span><button data-key="up">⬆️</button><span></span>
+<button data-key="left">⬅️</button><button data-key="ok" style="background:#14532d">OK</button><button data-key="right">➡️</button>
+<button data-key="back">↩️ Voltar</button><button data-key="down">⬇️</button><button data-key="exit">✖ Sair</button>
+</div>
+<div class="grid g5" style="margin-top:12px">
+<button data-key="rewind">⏪</button><button data-key="play">▶️</button><button data-key="pause">⏸️</button><button data-key="stop">⏹️</button><button data-key="ff">⏩</button>
+<button data-key="red" style="background:#7c1d1d">●</button><button data-key="green" style="background:#14532d">●</button><button data-key="yellow" style="background:#713f12">●</button><button data-key="blue" style="background:#1e3a8a">●</button><button data-key="info">ℹ️</button>
+</div>
+</div>
+
+<div class="card">
+<h2>🔢 Teclado numérico</h2>
+<div class="grid g3" id="nums"></div>
+</div>
+</div>
+
+<div>
+<div class="card">
+<h2>🖱️ Cursor mouse</h2>
+<div id="pad">
+<svg id="cursor" viewBox="0 0 24 24"><path d="M4 2 L20 12 L12 13 L15 21 L12 22 L9 14 L4 18 Z" fill="#fff" stroke="#000"/></svg>
+<div id="padHint">Arraste o dedo/mouse para mover o cursor · toque para clicar · dois dedos = voltar</div>
+</div>
+<div class="grid g3" style="margin-top:10px">
+<button id="clickBtn">🖱️ Clicar</button>
+<button id="scrollUp">⬆️ Rolar</button>
+<button id="scrollDown">⬇️ Rolar</button>
+</div>
+<p class="small">Em TVs LG o cursor se move de verdade na tela. Nas outras, o movimento vira setas de navegação e o clique vira OK.</p>
+</div>
+
+<div class="card">
+<h2>⌨️ Digitar texto na TV</h2>
+<input type="text" id="texto" placeholder="Digite aqui: busca, senha, nome do filme...">
+<div class="grid g3" style="margin-top:10px">
+<button id="enviarTexto" style="background:#14532d">Enviar texto</button>
+<button data-key="backspace">⌫ Apagar</button>
+<button data-key="enter">⏎ Enter</button>
+</div>
+<p class="small">Abra a busca ou o campo na TV primeiro, depois envie o texto daqui.</p>
+</div>
+
+<div class="card">
+<h2>🎬 Aplicativos</h2>
+<div class="grid g4 apps">
+<button data-app="youtube">▶️ YouTube</button>
+<button data-app="netflix">🎬 Netflix</button>
+<button data-app="prime">📦 Prime Video</button>
+<button data-app="disney">🏰 Disney+</button>
+<button data-app="globoplay">🌐 Globoplay</button>
+<button data-app="spotify">🎵 Spotify</button>
+<button data-app="browser">🌍 Navegador</button>
+<button data-app="settings">⚙️ Ajustes</button>
+</div>
+</div>
+</div>
+</div>
+
+<div class="card">
+<h2>❓ Como achar o IP da TV</h2>
+<p class="small"><b>Samsung:</b> Configurações → Geral → Rede → Status da rede.<br>
+<b>LG:</b> Configurações → Conexão → Wi-Fi → sua rede.<br>
+<b>Roku:</b> Configurações → Rede → Sobre.<br>
+<b>Android/Google TV:</b> Configurações → Rede e internet → sua rede.<br>
+<b>Fire TV:</b> Configurações → Minha Fire TV → Sobre → Rede.<br><br>
+O controle só funciona na <b>sua própria rede</b>, com TVs suas ou autorizadas. Ligar a TV desligada pelo Wi-Fi só funciona se ela tiver "ligar pela rede" (Wake on LAN) ativado; algumas marcas só religam pelo controle físico.</p>
+</div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const statusEl=$('status');
+let ws=null, lgPointer=null, conectado=false;
+const cfg=JSON.parse(localStorage.getItem('controle_cfg')||'{}');
+if(cfg.marca)$('marca').value=cfg.marca;
+if(cfg.ip)$('ip').value=cfg.ip;
+function salvar(){localStorage.setItem('controle_cfg',JSON.stringify({marca:$('marca').value,ip:$('ip').value.trim()}));}
+function status(msg,cls){statusEl.innerHTML=msg;statusEl.className=cls||'';}
+
+// ---------- protocolos ----------
+const SAMSUNG={power:'KEY_POWER',source:'KEY_SOURCE',home:'KEY_HOME',volup:'KEY_VOLUP',voldown:'KEY_VOLDOWN',mute:'KEY_MUTE',chup:'KEY_CHUP',chdown:'KEY_CHDOWN',guide:'KEY_GUIDE',up:'KEY_UP',down:'KEY_DOWN',left:'KEY_LEFT',right:'KEY_RIGHT',ok:'KEY_ENTER',back:'KEY_RETURN',exit:'KEY_EXIT',rewind:'KEY_REWIND',play:'KEY_PLAY',pause:'KEY_PAUSE',stop:'KEY_STOP',ff:'KEY_FF',red:'KEY_RED',green:'KEY_GREEN',yellow:'KEY_YELLOW',blue:'KEY_BLUE',info:'KEY_INFO',backspace:'KEY_BACKSPACE',enter:'KEY_ENTER'};
+const LG={power:'ssap://system/turnOff',source:'ssap://tv/switchInput',home:'ssap://system.launcher/launch',volup:'ssap://audio/volumeUp',voldown:'ssap://audio/volumeDown',mute:'ssap://audio/setMute',chup:'ssap://tv/channelUp',chdown:'ssap://tv/channelDown',guide:'ssap://tv/getChannelList'};
+const LG_BTN={up:'UP',down:'DOWN',left:'LEFT',right:'RIGHT',ok:'ENTER',back:'BACK',exit:'EXIT',home:'HOME',rewind:'REWIND',play:'PLAY',pause:'PAUSE',stop:'STOP',ff:'FASTFORWARD',red:'RED',green:'GREEN',yellow:'YELLOW',blue:'BLUE',info:'INFO',backspace:'BACK',enter:'ENTER',guide:'GUIDE',source:'INPUT',mute:'MUTE',volup:'VOLUMEUP',voldown:'VOLUMEDOWN',chup:'CHANNELUP',chdown:'CHANNELDOWN'};
+const ROKU={power:'Power',source:'InputHDMI1',home:'Home',volup:'VolumeUp',voldown:'VolumeDown',mute:'VolumeMute',chup:'ChannelUp',chdown:'ChannelDown',up:'Up',down:'Down',left:'Left',right:'Right',ok:'Select',back:'Back',exit:'Home',rewind:'Rev',play:'Play',pause:'Play',stop:'Back',ff:'Fwd',info:'Info',backspace:'Backspace',enter:'Enter'};
+const APPS={samsung:{youtube:'111299001912',netflix:'3201907018807',prime:'3201512006785',disney:'3201901017640',globoplay:'3201808016789',spotify:'3201606009684',browser:'org.tizen.browser',settings:'org.tizen.menu'},roku:{youtube:'837',netflix:'12',prime:'13',disney:'291097',globoplay:'',spotify:'19977'},lg:{youtube:'youtube.leanback.v4',netflix:'netflix',prime:'amazon',disney:'com.disney.disneyplus-prod',globoplay:'globoplay',spotify:'spotify-beehive',browser:'com.webos.app.browser',settings:'com.palm.app.settings'}};
+
+function ip(){return $('ip').value.trim();}
+function marca(){return $('marca').value;}
+
+async function conectar(){
+  salvar(); const host=ip(); if(!host){status('Digite o IP da TV primeiro.','warn');return;}
+  status('Conectando em '+host+' ...');
+  try{
+    if(marca()==='samsung'){await conectarSamsung(host);}
+    else if(marca()==='lg'){await conectarLG(host);}
+    else if(marca()==='roku'||marca()==='tcl'){await fetch('http://'+host+':8060/query/device-info',{mode:'no-cors'});conectado=true;status('✅ Roku localizado em '+host+'. Use os botões.','ok');}
+    else{conectado=true;status('✅ IP salvo. Android/Fire TV aceitam comandos limitados pelo navegador; use os botões e, se a TV pedir, aceite o pareamento nela.','ok');}
+  }catch(e){status('❌ Não consegui conectar. Confira: mesma rede Wi-Fi, IP certo, TV ligada e aceite o controle na tela da TV. Se a página HTTPS bloquear, abra o arquivo baixado.','err');}
+}
+function conectarSamsung(host){
+  return new Promise((res,rej)=>{
+    const nome=btoa('Controle Universal');
+    const token=localStorage.getItem('samsung_token')||'';
+    const url='ws://'+host+':8001/api/v2/channels/samsung.remote.control?name='+nome+(token?'&token='+token:'');
+    ws=new WebSocket(url);
+    const to=setTimeout(()=>rej(new Error('timeout')),6000);
+    ws.onmessage=ev=>{try{const d=JSON.parse(ev.data);if(d.data&&d.data.token)localStorage.setItem('samsung_token',d.data.token);}catch(e){}
+      clearTimeout(to);conectado=true;status('✅ Conectado na Samsung '+host+'. Se aparecer um aviso na TV, aceite.','ok');res();};
+    ws.onerror=()=>{clearTimeout(to);rej(new Error('ws'));};
+  });
+}
+function conectarLG(host){
+  return new Promise((res,rej)=>{
+    ws=new WebSocket('ws://'+host+':3000');
+    const to=setTimeout(()=>rej(new Error('timeout')),6000);
+    ws.onopen=()=>{
+      const key=localStorage.getItem('lg_key')||'';
+      ws.send(JSON.stringify({type:'register',id:'register_0',payload:{forcePairing:false,pairingType:'PROMPT','client-key':key,manifest:{appVersion:'1.0',permissions:['LAUNCH','CONTROL_AUDIO','CONTROL_INPUT_TV','CONTROL_INPUT_MEDIA_PLAYBACK','CONTROL_INPUT_TEXT','CONTROL_MOUSE_AND_KEYBOARD','READ_TV_CHANNEL_LIST']}}}));
+    };
+    ws.onmessage=ev=>{try{const d=JSON.parse(ev.data);
+      if(d.type==='registered'){if(d.payload&&d.payload['client-key'])localStorage.setItem('lg_key',d.payload['client-key']);
+        clearTimeout(to);conectado=true;status('✅ Conectado na LG '+host+'.','ok');pedirPonteiroLG();res();}
+      if(d.type==='response'&&d.id==='pointer'&&d.payload&&d.payload.socketPath){lgPointer=new WebSocket(d.payload.socketPath);}
+    }catch(e){}};
+    ws.onerror=()=>{clearTimeout(to);rej(new Error('ws'));};
+  });
+}
+function pedirPonteiroLG(){if(ws&&ws.readyState===1)ws.send(JSON.stringify({type:'request',id:'pointer',uri:'ssap://com.webos.service.networkinput/getPointerInputSocket',payload:{}}));}
+
+function enviarChave(key){
+  const host=ip(); if(!host){status('Digite o IP da TV e toque em Conectar.','warn');return;}
+  const m=marca();
+  if(m==='samsung'){
+    const k=/^[0-9]$/.test(key)?'KEY_'+key:SAMSUNG[key]; if(!k)return;
+    if(ws&&ws.readyState===1)ws.send(JSON.stringify({method:'ms.remote.control',params:{Cmd:'Click',DataOfCmd:k,Option:'false',TypeOfRemote:'SendRemoteKey'}}));
+    else conectar();
+  }else if(m==='lg'){
+    if(/^[0-9]$/.test(key)){lgBotao('NUM_'+key);return;}
+    if(key==='power'){lgUri('ssap://system/turnOff',{});return;}
+    if(LG_BTN[key]){lgBotao(LG_BTN[key]);return;}
+    if(LG[key])lgUri(LG[key],key==='mute'?{mute:true}:{});
+  }else if(m==='roku'||m==='tcl'){
+    const k=/^[0-9]$/.test(key)?'Lit_'+key:ROKU[key]; if(!k)return;
+    fetch('http://'+host+':8060/keypress/'+k,{method:'POST',mode:'no-cors'}).catch(()=>{});
+  }else{
+    status('Nesta marca o navegador só envia parte dos comandos. Se nada acontecer, ative "controle por rede/IP" nas configurações da TV.','warn');
+    fetch('http://'+host+':8080/key/'+key,{mode:'no-cors'}).catch(()=>{});
+  }
+  if(navigator.vibrate)navigator.vibrate(15);
+}
+function lgUri(uri,payload){if(ws&&ws.readyState===1)ws.send(JSON.stringify({type:'request',id:'req_'+Date.now(),uri:uri,payload:payload||{}}));else conectar();}
+function lgBotao(nome){
+  if(lgPointer&&lgPointer.readyState===1)lgPointer.send('type:button\nname:'+nome+'\n\n');
+  else{pedirPonteiroLG();setTimeout(()=>{if(lgPointer&&lgPointer.readyState===1)lgPointer.send('type:button\nname:'+nome+'\n\n');},600);}
+}
+function abrirApp(app){
+  const m=marca(),host=ip();const id=(APPS[m]||{})[app];
+  if(m==='samsung'&&id&&ws&&ws.readyState===1)ws.send(JSON.stringify({method:'ms.channel.emit',params:{event:'ed.apps.launch',to:'host',data:{appId:id,action_type:'DEEP_LINK'}}}));
+  else if(m==='lg'&&id)lgUri('ssap://system.launcher/launch',{id:id});
+  else if((m==='roku'||m==='tcl')&&id)fetch('http://'+host+':8060/launch/'+id,{method:'POST',mode:'no-cors'}).catch(()=>{});
+  else status('Aplicativo não mapeado para esta marca — abra pelo menu da TV com as setas.','warn');
+}
+function enviarTexto(txt){
+  if(!txt)return;const m=marca(),host=ip();
+  if(m==='lg'){lgUri('ssap://com.webos.service.ime/insertText',{text:txt,replace:0});}
+  else if(m==='samsung'&&ws&&ws.readyState===1){
+    ws.send(JSON.stringify({method:'ms.remote.control',params:{Cmd:'SendInputString',DataOfCmd:txt,Option:'false',TypeOfRemote:'SendInputString'}}));
+  }else if(m==='roku'||m==='tcl'){
+    [...txt].forEach((c,i)=>setTimeout(()=>fetch('http://'+host+':8060/keypress/Lit_'+encodeURIComponent(c),{method:'POST',mode:'no-cors'}).catch(()=>{}),i*120));
+  }else status('Envio de texto não suportado nesta marca pelo navegador.','warn');
+}
+
+// ---------- interface ----------
+const nums=$('nums');
+['1','2','3','4','5','6','7','8','9','-','0','⌫'].forEach(n=>{
+  const b=document.createElement('button');b.textContent=n;b.className='big';
+  b.onclick=()=>enviarChave(n==='⌫'?'backspace':n==='-'?'chdown':n);
+  nums.appendChild(b);
+});
+document.querySelectorAll('[data-key]').forEach(b=>b.onclick=()=>enviarChave(b.dataset.key));
+document.querySelectorAll('[data-app]').forEach(b=>b.onclick=()=>abrirApp(b.dataset.app));
+$('btnConectar').onclick=conectar;
+$('enviarTexto').onclick=()=>{enviarTexto($('texto').value);};
+$('texto').addEventListener('keydown',e=>{if(e.key==='Enter')enviarTexto($('texto').value);});
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;
+  const map={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',Enter:'ok',Escape:'back',Backspace:'backspace'};
+  if(map[e.key]){e.preventDefault();enviarChave(map[e.key]);}
+  if(/^[0-9]$/.test(e.key))enviarChave(e.key);
+});
+
+// ---------- cursor mouse ----------
+const pad=$('pad'),cursor=$('cursor');
+let px=pad.clientWidth/2,py=110,last=null,acumX=0,acumY=0,moved=false;
+function desenhar(){cursor.style.left=px+'px';cursor.style.top=py+'px';}
+desenhar();
+function moverCursor(dx,dy){
+  px=Math.max(0,Math.min(pad.clientWidth-10,px+dx));
+  py=Math.max(0,Math.min(pad.clientHeight-10,py+dy));
+  desenhar();
+  if(marca()==='lg'&&lgPointer&&lgPointer.readyState===1){
+    lgPointer.send('type:move\ndx:'+Math.round(dx)+'\ndy:'+Math.round(dy)+'\ndown:0\n\n');
+  }else{
+    acumX+=dx;acumY+=dy;
+    if(Math.abs(acumX)>45){enviarChave(acumX>0?'right':'left');acumX=0;}
+    if(Math.abs(acumY)>45){enviarChave(acumY>0?'down':'up');acumY=0;}
+  }
+}
+function clicar(){
+  if(marca()==='lg'&&lgPointer&&lgPointer.readyState===1)lgPointer.send('type:click\n\n');
+  else enviarChave('ok');
+  if(navigator.vibrate)navigator.vibrate(20);
+}
+pad.addEventListener('pointerdown',e=>{last={x:e.clientX,y:e.clientY};moved=false;pad.setPointerCapture(e.pointerId);});
+pad.addEventListener('pointermove',e=>{
+  if(!last)return;
+  const dx=e.clientX-last.x,dy=e.clientY-last.y;
+  if(Math.abs(dx)+Math.abs(dy)>2)moved=true;
+  moverCursor(dx*1.6,dy*1.6);
+  last={x:e.clientX,y:e.clientY};
+});
+pad.addEventListener('pointerup',()=>{if(!moved)clicar();last=null;});
+pad.addEventListener('contextmenu',e=>{e.preventDefault();enviarChave('back');});
+$('clickBtn').onclick=clicar;
+$('scrollUp').onclick=()=>{if(marca()==='lg'&&lgPointer&&lgPointer.readyState===1)lgPointer.send('type:scroll\ndx:0\ndy:120\n\n');else enviarChave('up');};
+$('scrollDown').onclick=()=>{if(marca()==='lg'&&lgPointer&&lgPointer.readyState===1)lgPointer.send('type:scroll\ndx:0\ndy:-120\n\n');else enviarChave('down');};
+</script>
+</body>
+</html>
