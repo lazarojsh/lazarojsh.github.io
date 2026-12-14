@@ -53,7 +53,7 @@ video{width:100%;border-radius:14px;background:#000;aspect-ratio:4/3;object-fit:
 <h1>💗 She Social</h1>
 <div class="sub">Amizade e namoro <b>somente por ligação de vídeo</b><br>👩 Mulheres ligam para mulheres e homens · 👨 Homens só aceitam</div>
 
-<div class="row" style="margin-bottom:12px"><a href="login/"><button>🔐 Login</button></a><a href="cadastro/"><button class="primary">📝 Cadastro</button></a></div>
+<div class="row soDeslogado" style="margin-bottom:12px"><a href="login/"><button>🔐 Login</button></a><a href="cadastro/"><button class="primary">📝 Cadastro</button></a></div>
 <section id="cadastro" class="card hidden">
 <h2>📝 Criar conta</h2>
 <label>Seu nome</label>
@@ -92,6 +92,7 @@ video{width:100%;border-radius:14px;background:#000;aspect-ratio:4/3;object-fit:
 <button id="btnEditar" style="width:auto">✏️ Editar perfil</button><button id="btnSair" style="width:auto">Sair</button>
 </div>
 <p class="small" id="regra"></p>
+<p class="small">Seguindo: <b id="nSeguindo">0</b> · Seguidores: <b id="nSeguidores">0</b></p>
 </div>
 <div class="card hidden" id="editarCard">
 <h2>✏️ Editar perfil</h2>
@@ -150,14 +151,16 @@ const SB_URL='https://sugeicbgonlkjdclrest.supabase.co',SB_KEY='sb_publishable_4
 async function sb(tabela,metodo,corpo,query){
   try{
     const r=await fetch(SB_URL+'/rest/v1/'+tabela+(query||''),{method:metodo,headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json','Prefer':'resolution=merge-duplicates'},body:corpo?JSON.stringify(corpo):undefined});
+    if(!r.ok)return metodo==='GET'?null:false;
     if(metodo==='GET')return await r.json();
-  }catch(e){}
-  return null;
+    return true;
+  }catch(e){return metodo==='GET'?null:false;}
 }
 const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
-let eu=null, clientes=[], pessoas={}, seguindo={}, seguidores={}, filtro='todos', pc=null, localStream=null, chamadaAtual=null, verifyStream=null, fotoData='';
+let eu=null, clientes=[], pessoas={}, seguindo={}, seguidores={}, filtro='todos', pc=null, localStream=null, chamadaAtual=null, verifyStream=null, fotoData='', timerSemResposta=null, timerTocando=null;
 
 function idNovo(){return [...crypto.getRandomValues(new Uint8Array(8))].map(b=>b.toString(16).padStart(2,'0')).join('');}
+function normalizarUsername(u){return String(u||'').trim().toLowerCase().replace(/[^a-z0-9._-]/g,'');}
 async function criptografar(obj,senha){
   const enc=new TextEncoder();
   const chaveBase=await crypto.subtle.importKey('raw',enc.encode(senha),'PBKDF2',false,['deriveKey']);
@@ -189,7 +192,7 @@ $('btnVerificar').onclick=async()=>{
     const v=$('verifyVideo'),c=document.createElement('canvas');c.width=c.height=160;
     c.getContext('2d').drawImage(v,0,0,160,160); fotoData=c.toDataURL('image/jpeg',.72);
   }
-  const username=$('username').value.trim().toLowerCase().replace(/[^a-z0-9._-]/g,''); if(username.length<3){$('cadStatus').textContent='Escolha um username com pelo menos 3 letras/números.';return;}
+  const username=normalizarUsername($('username').value); if(username.length<3){$('cadStatus').textContent='Escolha um username com pelo menos 3 letras/números.';return;}
   $('cadStatus').textContent='Conferindo se o username está livre...';
   const emUso=await new Promise(res=>{
     let pronto=false;
@@ -200,13 +203,14 @@ $('btnVerificar').onclick=async()=>{
   });
   const rowsU=await sb('contas','GET',null,'?username=eq.'+encodeURIComponent(username)+'&select=username');
   if(emUso||(Array.isArray(rowsU)&&rowsU.length)){$('cadStatus').textContent='❌ Esse username já está em uso. Escolha outro.';return;}
-  eu={id:localStorage.getItem('she_id')||idNovo(),nome,username,sexo:$('sexo').value,foto:fotoData,verificado:true,criadoEm:Date.now()};
-  localStorage.setItem('she_id',eu.id);
   const senha=$('senha').value; if(senha.length<6){$('cadStatus').textContent='Crie uma senha com pelo menos 6 caracteres.';return;}
+  eu={id:idNovo(),nome,username,sexo:$('sexo').value,foto:fotoData,verificado:true,criadoEm:Date.now()};
+  localStorage.setItem('she_id',eu.id);
   const protegido=await criptografar(eu,senha);
   localStorage.setItem('she_conta',JSON.stringify(protegido));
   verifyStream.getTracks().forEach(t=>t.stop());
-  publicarConta(protegido); entrar();
+  const okConta=await publicarConta(protegido); entrar();
+  if(!okConta)alert('⚠️ Sua conta foi criada neste aparelho, mas não foi possível salvá-la no servidor. Confira sua internet e salve o perfil de novo (Editar perfil), senão você pode não conseguir entrar em outro aparelho.');
 };
 async function carregarBanco(){
   const perfis=await sb('perfis','GET',null,'?select=dados');
@@ -214,11 +218,15 @@ async function carregarBanco(){
   const segs=await sb('seguidores','GET',null,'?select=de,para,ativo&ativo=eq.true');
   if(Array.isArray(segs))segs.forEach(r=>{if(r.de===eu.id)seguindo[r.para]=1;if(r.para===eu.id)seguidores[r.de]=1;});
   atualizarContadores();render();
-  const convs=await sb('convites','GET',null,'?para=eq.'+encodeURIComponent(eu.id)+'&select=id,dados&order=id.desc&limit=1');
-  if(Array.isArray(convs)&&convs.length&&convs[0].dados){
-    const d=convs[0].dados;
-    if(Date.now()-(d.ts||0)<7*864e5)avisarCelular('📹 She Social',(d.nome||'Alguém')+' tentou te ligar por vídeo!');
-    sb('convites','DELETE',null,'?para=eq.'+encodeURIComponent(eu.id));
+  const convs=await sb('convites','GET',null,'?para=eq.'+encodeURIComponent(eu.id)+'&select=id,dados&order=id.asc');
+  if(Array.isArray(convs)&&convs.length){
+    const ids=[];
+    convs.forEach(c=>{
+      if(c.id!=null)ids.push(String(c.id).replace(/[^a-zA-Z0-9-]/g,''));
+      const d=c.dados;
+      if(d&&Date.now()-(d.ts||0)<7*864e5)avisarCelular('📹 She Social',(d.nome||'Alguém')+' tentou te ligar por vídeo!');
+    });
+    if(ids.length)sb('convites','DELETE',null,'?id=in.('+ids.join(',')+')');
   }
 }
 function entrar(){
@@ -231,9 +239,9 @@ function entrar(){
   $('regra').textContent=eu.sexo==='mulher'
     ?'Você pode ligar para mulheres e homens da lista, online ou offline.'
     :'Você recebe ligações das mulheres. Fique online para aceitar na hora; se estiver offline, o aviso chega quando entrar.';
-  conectarRede(); carregarBanco();
+  atualizarContadores(); conectarRede(); carregarBanco();
 }
-$('btnSair').onclick=()=>{localStorage.removeItem('she_sessao');publicarPresenca(false);setTimeout(()=>location.reload(),400);};
+$('btnSair').onclick=()=>{localStorage.removeItem('she_sessao');localStorage.removeItem('she_id');localStorage.removeItem('she_conta');publicarPresenca(false);setTimeout(()=>location.reload(),400);};
 $('filtroTodos').onclick=()=>{filtro='todos';render();};
 $('filtroOnline').onclick=()=>{filtro='online';render();};
 
@@ -325,39 +333,51 @@ async function prepararMidia(){
   pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
   localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));
   pc.ontrack=e=>{$('remoteVideo').srcObject=e.streams[0];};
+  pc.onconnectionstatechange=()=>{if(pc&&['failed','disconnected','closed'].includes(pc.connectionState))encerrar(false);};
   pc.onicecandidate=e=>{if(e.candidate&&chamadaAtual)sinal(chamadaAtual.id,{tipo:'ice',de:eu.id,candidato:e.candidate});};
 }
-function sinal(para,obj){publicar('shesocial/v1/chamada/'+para,obj,false);}
+function sinal(para,obj){obj.ts=obj.ts||Date.now();obj.mid=idNovo()+Date.now().toString(36);publicar('shesocial/v1/chamada/'+para,obj,false);}
 async function ligar(p){
   if(eu.sexo!=='mulher'){alert('No She Social, somente as mulheres podem ligar.');return;}
   chamadaAtual=p;
   if(!p.online){
-    sb('convites','POST',{para:p.id,dados:{de:eu.id,nome:eu.nome,foto:eu.foto,sexoRemetente:eu.sexo,ts:Date.now()}});publicar('shesocial/v1/chamada/'+p.id,{tipo:'convite-offline',de:eu.id,nome:eu.nome,foto:eu.foto,sexoRemetente:eu.sexo,ts:Date.now()},true);
-    alert(p.nome+' está offline. O aviso da sua ligação foi guardado e ele recebe quando entrar. 💗');
+    const okConvite=await sb('convites','POST',{para:p.id,dados:{de:eu.id,nome:eu.nome,foto:eu.foto,sexoRemetente:eu.sexo,ts:Date.now()}});
+    alert(okConvite?p.nome+' está offline. O aviso da sua ligação foi guardado e ele recebe quando entrar. 💗':'⚠️ Não foi possível guardar o aviso para '+p.nome+'. Confira sua internet e tente de novo.');
     return;
   }
   $('callScreen').classList.remove('hidden');
   try{await prepararMidia();}catch(e){alert('Permita câmera e microfone para ligar.');encerrar(false);return;}
   sinal(p.id,{tipo:'convite',de:eu.id,nome:eu.nome,foto:eu.foto,sexoRemetente:eu.sexo,ts:Date.now()});
-  setTimeout(()=>{if(chamadaAtual&&pc&&pc.connectionState!=='connected'){alert('Sem resposta. A pessoa pode ter saído.');encerrar(true);}},45000);
+  const meuTimer=setTimeout(()=>{if(timerSemResposta===meuTimer&&chamadaAtual&&chamadaAtual.id===p.id&&pc&&pc.connectionState!=='connected'){alert('Sem resposta. A pessoa pode ter saído.');encerrar(true);}},45000);
+  timerSemResposta=meuTimer;
 }
 let sinaisVistos={};
 async function receberSinal(d){
-  const chaveSinal=d.tipo+'|'+d.de+'|'+(d.ts||'')+'|'+JSON.stringify(d.sdp||d.candidato||'').slice(0,80);
+  const chaveSinal=d.mid||(d.tipo+'|'+d.de+'|'+(d.ts||'')+'|'+JSON.stringify(d.sdp||d.candidato||'').slice(0,80));
   if(sinaisVistos[chaveSinal])return; sinaisVistos[chaveSinal]=1; if(Object.keys(sinaisVistos).length>500)sinaisVistos={};
   if(d.de===eu.id)return;
-  if(d.tipo==='convite'||d.tipo==='convite-offline'){
-    if(eu.sexo==='homem'&&d.sexoRemetente==='homem')return;
+  if(d.tipo==='convite-offline')return; // legado retido no MQTT: aviso offline vem só do banco (carregarBanco)
+  if(d.tipo==='convite'){
+    if(d.sexoRemetente!=='mulher')return;
     if(d.tipo==='convite-offline'&&Date.now()-(d.ts||0)>600000){avisarCelular('📹 She Social',(d.nome||'Alguém')+' tentou te ligar por vídeo!');return;}
     chamadaAtual={id:d.de,nome:d.nome,foto:d.foto};
     $('incNome').textContent=d.nome;
     $('incFoto').src=d.foto||'';
     $('incoming').classList.remove('hidden');
-    if(navigator.vibrate)navigator.vibrate([300,150,300]);
-    if('Notification' in window&&Notification.permission==='granted')new Notification('She Social 💗',{body:d.nome+' está te ligando por vídeo'});
+    clearTimeout(timerTocando);
+    timerTocando=setTimeout(()=>{$('incoming').classList.add('hidden');if(!pc)chamadaAtual=null;},45000);
+    avisarCelular('She Social 💗',d.nome+' está te ligando por vídeo');
+    return;
+  }
+  if(d.tipo==='fim'||d.tipo==='recusada'){
+    if(chamadaAtual&&d.de!==chamadaAtual.id)return;
+    clearTimeout(timerTocando); timerTocando=null;
+    $('incoming').classList.add('hidden');
+    encerrar(false);
     return;
   }
   if(!pc)return;
+  if(!chamadaAtual||d.de!==chamadaAtual.id)return;
   if(d.tipo==='aceita'){
     const oferta=await pc.createOffer(); await pc.setLocalDescription(oferta);
     sinal(chamadaAtual.id,{tipo:'oferta',de:eu.id,sdp:oferta});
@@ -369,22 +389,24 @@ async function receberSinal(d){
     await pc.setRemoteDescription(d.sdp);for(const c of (window._iceFila||[])){try{await pc.addIceCandidate(c);}catch(e){}}window._iceFila=[];
   }else if(d.tipo==='ice'){
     if(pc.remoteDescription){try{await pc.addIceCandidate(d.candidato);}catch(e){}}else{(window._iceFila=window._iceFila||[]).push(d.candidato);}
-  }else if(d.tipo==='fim'||d.tipo==='recusada'){
-    encerrar(false);
   }
 }
 $('acceptBtn').onclick=async()=>{
+  clearTimeout(timerTocando); timerTocando=null;
   $('incoming').classList.add('hidden');
   $('callScreen').classList.remove('hidden');
   try{await prepararMidia();}catch(e){alert('Permita câmera e microfone para atender.');encerrar(true);return;}
   sinal(chamadaAtual.id,{tipo:'aceita',de:eu.id});
 };
 $('declineBtn').onclick=()=>{
+  clearTimeout(timerTocando); timerTocando=null;
   $('incoming').classList.add('hidden');
   if(chamadaAtual)sinal(chamadaAtual.id,{tipo:'recusada',de:eu.id});
   chamadaAtual=null;
 };
 function encerrar(avisar=true){
+  clearTimeout(timerSemResposta); timerSemResposta=null;
+  clearTimeout(timerTocando); timerTocando=null;
   if(avisar&&chamadaAtual)sinal(chamadaAtual.id,{tipo:'fim',de:eu.id});
   if(pc)pc.close(); pc=null;
   if(localStream)localStream.getTracks().forEach(t=>t.stop());
@@ -405,20 +427,21 @@ async function descriptografar(pacote,senha){
   return JSON.parse(new TextDecoder().decode(dados));
 }
 $('login').classList.remove('hidden');
-function publicarConta(pacote){sb('contas','POST',{username:eu.username,pacote});
+async function publicarConta(pacote){const ok=await sb('contas','POST',{username:eu.username,pacote});
   const c=mqtt.connect(BROKERS[0],{clientId:'she_conta_'+Math.random().toString(16).slice(2,8)});
   c.on('connect',()=>{c.publish('shesocial/v1/contas/'+eu.username,JSON.stringify(pacote),{qos:1,retain:true},()=>c.end());});
+  return ok;
 }
 $('btnLogin').onclick=async()=>{
-  const u0=$('usernameLogin').value.trim().toLowerCase(),s0=$('senhaLogin').value;
+  const u0=normalizarUsername($('usernameLogin').value),s0=$('senhaLogin').value;
   if(u0&&s0){
     const rows=await sb('contas','GET',null,'?username=eq.'+encodeURIComponent(u0)+'&select=pacote');
     if(Array.isArray(rows)&&rows.length){
-      try{eu=await descriptografar(rows[0].pacote,s0);localStorage.setItem('she_id',eu.id);$('login').classList.add('hidden');entrar();return;}
+      try{eu=await descriptografar(rows[0].pacote,s0);localStorage.setItem('she_conta',JSON.stringify(rows[0].pacote));localStorage.setItem('she_id',eu.id);$('login').classList.add('hidden');entrar();return;}
       catch(e){$('loginStatus').textContent='❌ Username ou senha incorretos.';return;}
     }
   }
-  const username=$('usernameLogin').value.trim().toLowerCase();
+  const username=normalizarUsername($('usernameLogin').value);
   const senha=$('senhaLogin').value;
   if(!username||!senha){$('loginStatus').textContent='Digite username e senha.';return;}
   $('loginStatus').textContent='Procurando sua conta...';
@@ -457,12 +480,18 @@ $('btnEditar').onclick=()=>{
 $('btnSalvarPerfil').onclick=async()=>{
   const senha=$('editSenha').value;
   if(senha.length<6){$('editStatus').textContent='Digite sua senha para salvar.';return;}
+  $('editStatus').textContent='Conferindo sua senha...';
+  let pacoteAtual=null; try{pacoteAtual=JSON.parse(localStorage.getItem('she_conta')||'null');}catch(e){}
+  let senhaOk=false;
+  if(pacoteAtual){try{const dados=await descriptografar(pacoteAtual,senha);senhaOk=!!dados&&dados.id===eu.id;}catch(e){senhaOk=false;}}
+  if(!senhaOk&&eu.username){const rows=await sb('contas','GET',null,'?username=eq.'+encodeURIComponent(eu.username)+'&select=pacote');if(Array.isArray(rows)&&rows.length){try{const dados=await descriptografar(rows[0].pacote,senha);senhaOk=!!dados&&dados.id===eu.id;if(senhaOk)localStorage.setItem('she_conta',JSON.stringify(rows[0].pacote));}catch(e){senhaOk=false;}}}
+  if(!senhaOk){$('editStatus').textContent='❌ Senha incorreta. Nada foi alterado — confira a senha e tente de novo.';return;}
   eu.nome=$('editNome').value.trim()||eu.nome;
   eu.sexo=$('editSexo').value;
   if(editFotoData)eu.foto=editFotoData;
   const pacote=await criptografar(eu,senha);
   localStorage.setItem('she_conta',JSON.stringify(pacote));localStorage.setItem('she_sessao',JSON.stringify(eu));
-  if(eu.username)publicarConta(pacote);
+  let okConta=true; if(eu.username)okConta=await publicarConta(pacote);
   publicarDiretorio(); publicarPresenca(true);
   $('meuNome').textContent=(eu.sexo==='mulher'?'👩 ':'👨 ')+eu.nome;
   $('meuBadge').textContent='✅ Verificado por vídeo · '+(eu.sexo==='mulher'?'Mulher':'Homem');
@@ -470,8 +499,8 @@ $('btnSalvarPerfil').onclick=async()=>{
     ?'Você pode ligar para mulheres e homens da lista, online ou offline.'
     :'Você recebe ligações das mulheres. Fique online para aceitar na hora; se estiver offline, o aviso chega quando entrar.';
   render();
-  $('editStatus').textContent='✅ Perfil atualizado!';
-  setTimeout(()=>$('editarCard').classList.add('hidden'),1200);
+  $('editStatus').textContent=okConta?'✅ Perfil atualizado!':'⚠️ Perfil atualizado neste aparelho, mas não foi possível salvar no servidor. Confira a internet e salve de novo.';
+  if(okConta)setTimeout(()=>$('editarCard').classList.add('hidden'),1200);
 };
 try{const sessao=JSON.parse(localStorage.getItem('she_sessao')||'null');if(sessao&&sessao.id){eu=sessao;entrar();}else if(!location.pathname.includes('/login')&&!location.pathname.includes('/cadastro')){location.replace('login/');}}catch(e){}
 if('serviceWorker' in navigator){navigator.serviceWorker.register('/she-social/sw.js').catch(()=>{});}
@@ -483,10 +512,8 @@ function avisarCelular(titulo,corpo){
     o.frequency.value=880;g.gain.value=.15;o.connect(g);g.connect(ctx.destination);
     o.start();setTimeout(()=>o.stop(),600);
   }catch(e){}
-  if('Notification' in window&&Notification.permission==='granted'){
-    if(navigator.serviceWorker&&navigator.serviceWorker.ready){
-      navigator.serviceWorker.ready.then(r=>r.showNotification(titulo,{body:corpo,icon:'',badge:'',vibrate:[300,150,300],tag:'she-ligacao'})).catch(()=>{try{new Notification(titulo,{body:corpo});}catch(e){}});
-    }else{try{new Notification(titulo,{body:corpo});}catch(e){}}
+  if('Notification' in window&&Notification.permission==='granted'&&navigator.serviceWorker&&navigator.serviceWorker.ready){
+    navigator.serviceWorker.ready.then(r=>r.showNotification(titulo,{body:corpo,icon:'/she-social/icone-192.png',badge:'/she-social/icone-192.png',vibrate:[300,150,300],tag:'she-ligacao'})).catch(()=>{});
   }
 }
 function pedirNotificacao(){
