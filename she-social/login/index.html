@@ -142,6 +142,15 @@ video{width:100%;border-radius:14px;background:#000;aspect-ratio:4/3;object-fit:
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
+
+const SB_URL='https://sugeicbgonlkjdclrest.supabase.co',SB_KEY='sb_publishable_4UJgXhOO2wbqnYLx6Mlwzw_Nna0lcCC';
+async function sb(tabela,metodo,corpo,query){
+  try{
+    const r=await fetch(SB_URL+'/rest/v1/'+tabela+(query||''),{method:metodo,headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json','Prefer':'resolution=merge-duplicates'},body:corpo?JSON.stringify(corpo):undefined});
+    if(metodo==='GET')return await r.json();
+  }catch(e){}
+  return null;
+}
 const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
 let eu=null, clientes=[], pessoas={}, filtro='todos', pc=null, localStream=null, chamadaAtual=null, verifyStream=null, fotoData='';
 
@@ -196,6 +205,13 @@ $('btnVerificar').onclick=async()=>{
   verifyStream.getTracks().forEach(t=>t.stop());
   publicarConta(protegido); entrar();
 };
+async function carregarBanco(){
+  const perfis=await sb('perfis','GET',null,'?select=dados');
+  if(Array.isArray(perfis))perfis.forEach(r=>{if(r.dados&&r.dados.id!==eu.id)pessoas[r.dados.id]={...pessoas[r.dados.id],...r.dados};});
+  const segs=await sb('seguidores','GET',null,'?select=de,para,ativo&ativo=eq.true');
+  if(Array.isArray(segs))segs.forEach(r=>{if(r.de===eu.id)seguindo[r.para]=1;if(r.para===eu.id)seguidores[r.de]=1;});
+  atualizarContadores();render();
+}
 function entrar(){
   pedirNotificacao();
   localStorage.setItem('she_sessao',JSON.stringify(eu));
@@ -249,7 +265,7 @@ function publicar(topico,obj,retain){
   const msg=JSON.stringify(obj);
   clientes.forEach(c=>{if(c.connected)c.publish(topico,msg,{qos:1,retain:!!retain});});
 }
-function publicarDiretorio(){
+function publicarDiretorio(){sb('perfis','POST',{id:eu.id,dados:{id:eu.id,nome:eu.nome,sexo:eu.sexo,foto:eu.foto,verificado:eu.verificado,criadoEm:eu.criadoEm}});
   publicar('shesocial/v1/usuarios/'+eu.id,{id:eu.id,nome:eu.nome,sexo:eu.sexo,foto:eu.foto,verificado:true,criadoEm:eu.criadoEm},true);
 }
 function publicarPresenca(online){
@@ -262,7 +278,7 @@ function atualizarContadores(){
 }
 function alternarSeguir(id){
   const ativo=!seguindo[id];
-  publicar('shesocial/v1/seguindo/'+eu.id+'/'+id,{ativo,ts:Date.now()},true);
+  publicar('shesocial/v1/seguindo/'+eu.id+'/'+id,{ativo,ts:Date.now()},true);sb('seguidores','POST',{de:eu.id,para:id,ativo});
   if(ativo)seguindo[id]=1;else delete seguindo[id];
   atualizarContadores();render();
 }
@@ -366,7 +382,7 @@ async function descriptografar(pacote,senha){
   return JSON.parse(new TextDecoder().decode(dados));
 }
 $('login').classList.remove('hidden');
-function publicarConta(pacote){
+function publicarConta(pacote){sb('contas','POST',{username:eu.username,pacote});
   const c=mqtt.connect(BROKERS[0],{clientId:'she_conta_'+Math.random().toString(16).slice(2,8)});
   c.on('connect',()=>{c.publish('shesocial/v1/contas/'+eu.username,JSON.stringify(pacote),{qos:1,retain:true},()=>c.end());});
 }
