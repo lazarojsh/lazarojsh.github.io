@@ -224,7 +224,14 @@ function conectarRede(){
     });
     c.on('message',(topico,payload)=>{
       let d; try{d=JSON.parse(payload.toString());}catch(e){return;}
-      if(topico.startsWith('shesocial/v1/usuarios/')){
+      if(topico.startsWith('shesocial/v1/seguindo/')){
+      const partes=topico.split('/');const de=partes[3],para=partes[4];
+      let ativo=false;try{ativo=JSON.parse(payload.toString()).ativo;}catch(e){}
+      if(de===eu.id){if(ativo)seguindo[para]=1;else delete seguindo[para];}
+      if(para===eu.id){if(ativo)seguidores[de]=1;else delete seguidores[de];}
+      atualizarContadores();render();return;
+    }
+    if(topico.startsWith('shesocial/v1/usuarios/')){
         if(d.id&&d.id!==eu.id){pessoas[d.id]={...pessoas[d.id],...d};render();}
       }else if(topico.startsWith('shesocial/v1/presenca/')){
         const id=topico.split('/').pop();
@@ -247,6 +254,17 @@ function publicarDiretorio(){
 }
 function publicarPresenca(online){
   publicar('shesocial/v1/presenca/'+eu.id,{online,ts:Date.now()},true);
+}
+function atualizarContadores(){
+  const a=$('nSeguindo'),b=$('nSeguidores');
+  if(a)a.textContent=Object.keys(seguindo).length;
+  if(b)b.textContent=Object.keys(seguidores).length;
+}
+function alternarSeguir(id){
+  const ativo=!seguindo[id];
+  publicar('shesocial/v1/seguindo/'+eu.id+'/'+id,{ativo,ts:Date.now()},true);
+  if(ativo)seguindo[id]=1;else delete seguindo[id];
+  atualizarContadores();render();
 }
 function render(){
   const lista=$('lista'); lista.innerHTML='';
