@@ -198,7 +198,8 @@ $('btnVerificar').onclick=async()=>{
     c.on('message',()=>{if(!pronto){pronto=true;c.end();res(true);}});
     setTimeout(()=>{if(!pronto){pronto=true;c.end();res(false);}},3000);
   });
-  if(emUso){$('cadStatus').textContent='❌ Esse username já está em uso. Escolha outro.';return;}
+  const rowsU=await sb('contas','GET',null,'?username=eq.'+encodeURIComponent(username)+'&select=username');
+  if(emUso||(Array.isArray(rowsU)&&rowsU.length)){$('cadStatus').textContent='❌ Esse username já está em uso. Escolha outro.';return;}
   eu={id:localStorage.getItem('she_id')||idNovo(),nome,username,sexo:$('sexo').value,foto:fotoData,verificado:true,criadoEm:Date.now()};
   localStorage.setItem('she_id',eu.id);
   const senha=$('senha').value; if(senha.length<6){$('cadStatus').textContent='Crie uma senha com pelo menos 6 caracteres.';return;}
@@ -236,7 +237,9 @@ $('btnSair').onclick=()=>{localStorage.removeItem('she_sessao');publicarPresenca
 $('filtroTodos').onclick=()=>{filtro='todos';render();};
 $('filtroOnline').onclick=()=>{filtro='online';render();};
 
+let redeConectada=false;
 function conectarRede(){
+  if(redeConectada)return; redeConectada=true;
   BROKERS.forEach(url=>{
     const c=mqtt.connect(url,{clientId:'she_'+eu.id+'_'+Math.random().toString(16).slice(2,7),keepalive:30});
     clientes.push(c);
@@ -335,7 +338,8 @@ async function ligar(p){
   }
   $('callScreen').classList.remove('hidden');
   await prepararMidia();
-  sinal(p.id,{tipo:'convite',de:eu.id,nome:eu.nome,foto:eu.foto,sexoRemetente:eu.sexo});
+  sinal(p.id,{tipo:'convite',de:eu.id,nome:eu.nome,foto:eu.foto,sexoRemetente:eu.sexo,ts:Date.now()});
+  setTimeout(()=>{if(chamadaAtual&&pc&&pc.connectionState!=='connected'){alert('Sem resposta. A pessoa pode ter saído.');encerrar(true);}},45000);
 }
 let sinaisVistos={};
 async function receberSinal(d){
@@ -357,13 +361,13 @@ async function receberSinal(d){
     const oferta=await pc.createOffer(); await pc.setLocalDescription(oferta);
     sinal(chamadaAtual.id,{tipo:'oferta',de:eu.id,sdp:oferta});
   }else if(d.tipo==='oferta'){
-    await pc.setRemoteDescription(d.sdp);
+    await pc.setRemoteDescription(d.sdp);for(const c of (window._iceFila||[])){try{await pc.addIceCandidate(c);}catch(e){}}window._iceFila=[];
     const resp=await pc.createAnswer(); await pc.setLocalDescription(resp);
     sinal(chamadaAtual.id,{tipo:'resposta',de:eu.id,sdp:resp});
   }else if(d.tipo==='resposta'){
-    await pc.setRemoteDescription(d.sdp);
+    await pc.setRemoteDescription(d.sdp);for(const c of (window._iceFila||[])){try{await pc.addIceCandidate(c);}catch(e){}}window._iceFila=[];
   }else if(d.tipo==='ice'){
-    try{await pc.addIceCandidate(d.candidato);}catch(e){}
+    if(pc.remoteDescription){try{await pc.addIceCandidate(d.candidato);}catch(e){}}else{(window._iceFila=window._iceFila||[]).push(d.candidato);}
   }else if(d.tipo==='fim'||d.tipo==='recusada'){
     encerrar(false);
   }
