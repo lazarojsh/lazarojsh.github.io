@@ -211,6 +211,12 @@ async function carregarBanco(){
   const segs=await sb('seguidores','GET',null,'?select=de,para,ativo&ativo=eq.true');
   if(Array.isArray(segs))segs.forEach(r=>{if(r.de===eu.id)seguindo[r.para]=1;if(r.para===eu.id)seguidores[r.de]=1;});
   atualizarContadores();render();
+  const convs=await sb('convites','GET',null,'?para=eq.'+encodeURIComponent(eu.id)+'&select=id,dados&order=id.desc&limit=1');
+  if(Array.isArray(convs)&&convs.length&&convs[0].dados){
+    const d=convs[0].dados;
+    if(Date.now()-(d.ts||0)<7*864e5)avisarCelular('📹 She Social',(d.nome||'Alguém')+' tentou te ligar por vídeo!');
+    sb('convites','DELETE',null,'?para=eq.'+encodeURIComponent(eu.id));
+  }
 }
 function entrar(){
   pedirNotificacao();
@@ -282,6 +288,7 @@ function alternarSeguir(id){
   if(ativo)seguindo[id]=1;else delete seguindo[id];
   atualizarContadores();render();
 }
+function esc(t){return String(t||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function render(){
   const lista=$('lista'); lista.innerHTML='';
   let arr=Object.values(pessoas).filter(p=>p.nome);
@@ -292,8 +299,8 @@ function render(){
   arr.forEach(p=>{
     const div=document.createElement('div'); div.className='pessoa';
     const podeLigar=eu.sexo==='mulher';
-    div.innerHTML=`<img src="${p.foto||''}" alt="">
-      <div style="flex:1"><b>${p.sexo==='mulher'?'👩':'👨'} ${p.nome}</b> ${p.verificado?'✅':''}<br>
+    div.innerHTML=`<img src="${p.foto||'data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2260%22 height=%2260%22><rect width=%2260%22 height=%2260%22 fill=%22%233a1c44%22/><text x=%2230%22 y=%2242%22 font-size=%2232%22 text-anchor=%22middle%22>👤</text></svg>'}" alt="">
+      <div style="flex:1"><b>${p.sexo==='mulher'?'👩':'👨'} ${esc(p.nome)}</b> ${p.verificado?'✅':''}<br>
       <span class="dot ${p.online?'on':'off'}"></span><span class="small">${p.online?'Online agora':'Offline'}</span></div>`;
     const bf=document.createElement('button'); bf.style.width='auto';
     bf.textContent=seguindo[p.id]?'✓ Seguindo':'+ Seguir';
@@ -320,7 +327,7 @@ async function ligar(p){
   if(eu.sexo!=='mulher'){alert('No She Social, somente as mulheres podem ligar.');return;}
   chamadaAtual=p;
   if(!p.online){
-    publicar('shesocial/v1/chamada/'+p.id,{tipo:'convite-offline',de:eu.id,nome:eu.nome,foto:eu.foto,sexoRemetente:eu.sexo,ts:Date.now()},true);
+    sb('convites','POST',{para:p.id,dados:{de:eu.id,nome:eu.nome,foto:eu.foto,sexoRemetente:eu.sexo,ts:Date.now()}});publicar('shesocial/v1/chamada/'+p.id,{tipo:'convite-offline',de:eu.id,nome:eu.nome,foto:eu.foto,sexoRemetente:eu.sexo,ts:Date.now()},true);
     alert(p.nome+' está offline. O aviso da sua ligação foi guardado e ele recebe quando entrar. 💗');
     return;
   }
@@ -328,7 +335,10 @@ async function ligar(p){
   await prepararMidia();
   sinal(p.id,{tipo:'convite',de:eu.id,nome:eu.nome,foto:eu.foto,sexoRemetente:eu.sexo});
 }
+let sinaisVistos={};
 async function receberSinal(d){
+  const chaveSinal=d.tipo+'|'+d.de+'|'+(d.ts||'')+'|'+JSON.stringify(d.sdp||d.candidato||'').slice(0,80);
+  if(sinaisVistos[chaveSinal])return; sinaisVistos[chaveSinal]=1;
   if(d.de===eu.id)return;
   if(d.tipo==='convite'||d.tipo==='convite-offline'){
     if(eu.sexo==='homem'&&d.sexoRemetente==='homem')return;
@@ -389,7 +399,15 @@ function publicarConta(pacote){sb('contas','POST',{username:eu.username,pacote})
   const c=mqtt.connect(BROKERS[0],{clientId:'she_conta_'+Math.random().toString(16).slice(2,8)});
   c.on('connect',()=>{c.publish('shesocial/v1/contas/'+eu.username,JSON.stringify(pacote),{qos:1,retain:true},()=>c.end());});
 }
-$('btnLogin').onclick=()=>{
+$('btnLogin').onclick=async()=>{
+  const u0=$('usernameLogin').value.trim().toLowerCase(),s0=$('senhaLogin').value;
+  if(u0&&s0){
+    const rows=await sb('contas','GET',null,'?username=eq.'+encodeURIComponent(u0)+'&select=pacote');
+    if(Array.isArray(rows)&&rows.length){
+      try{eu=await descriptografar(rows[0].pacote,s0);localStorage.setItem('she_id',eu.id);$('login').classList.add('hidden');entrar();return;}
+      catch(e){$('loginStatus').textContent='❌ Username ou senha incorretos.';return;}
+    }
+  }
   const username=$('usernameLogin').value.trim().toLowerCase();
   const senha=$('senhaLogin').value;
   if(!username||!senha){$('loginStatus').textContent='Digite username e senha.';return;}
@@ -433,7 +451,7 @@ $('btnSalvarPerfil').onclick=async()=>{
   eu.sexo=$('editSexo').value;
   if(editFotoData)eu.foto=editFotoData;
   const pacote=await criptografar(eu,senha);
-  localStorage.setItem('she_conta',JSON.stringify(pacote));
+  localStorage.setItem('she_conta',JSON.stringify(pacote));localStorage.setItem('she_sessao',JSON.stringify(eu));
   if(eu.username)publicarConta(pacote);
   publicarDiretorio(); publicarPresenca(true);
   $('meuNome').textContent=(eu.sexo==='mulher'?'👩 ':'👨 ')+eu.nome;
