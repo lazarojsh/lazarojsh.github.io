@@ -197,6 +197,7 @@ $('btnVerificar').onclick=async()=>{
   publicarConta(protegido); entrar();
 };
 function entrar(){
+  pedirNotificacao();
   localStorage.setItem('she_sessao',JSON.stringify(eu));
   document.querySelectorAll('.soDeslogado').forEach(e=>e.classList.add('hidden'));
   $('cadastro').classList.add('hidden'); $('login').classList.add('hidden'); $('app').classList.remove('hidden');
@@ -409,7 +410,28 @@ $('btnSalvarPerfil').onclick=async()=>{
   setTimeout(()=>$('editarCard').classList.add('hidden'),1200);
 };
 try{const sessao=JSON.parse(localStorage.getItem('she_sessao')||'null');if(sessao&&sessao.id){eu=sessao;entrar();}else if(!location.pathname.includes('/login')&&!location.pathname.includes('/cadastro')){location.replace('login/');}}catch(e){}
-if(Notification&&Notification.permission==='default')Notification.requestPermission();
+if('serviceWorker' in navigator){navigator.serviceWorker.register('/she-social/sw.js').catch(()=>{});}
+function avisarCelular(titulo,corpo){
+  try{navigator.vibrate&&navigator.vibrate([300,150,300]);}catch(e){}
+  try{
+    const ctx=new (window.AudioContext||window.webkitAudioContext)();
+    const o=ctx.createOscillator(),g=ctx.createGain();
+    o.frequency.value=880;g.gain.value=.15;o.connect(g);g.connect(ctx.destination);
+    o.start();setTimeout(()=>o.stop(),600);
+  }catch(e){}
+  if('Notification' in window&&Notification.permission==='granted'){
+    if(navigator.serviceWorker&&navigator.serviceWorker.ready){
+      navigator.serviceWorker.ready.then(r=>r.showNotification(titulo,{body:corpo,icon:'',badge:'',vibrate:[300,150,300],tag:'she-ligacao'})).catch(()=>{try{new Notification(titulo,{body:corpo});}catch(e){}});
+    }else{try{new Notification(titulo,{body:corpo});}catch(e){}}
+  }
+}
+function pedirNotificacao(){
+  if('Notification' in window&&Notification.permission==='default'){
+    Notification.requestPermission().then(p=>{
+      if(p==='granted')avisarCelular('She Social','Notificações ativadas! Você será avisado quando alguém tentar ligar.');
+    });
+  }
+}
 </script>
 </body>
 </html>
