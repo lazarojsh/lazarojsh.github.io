@@ -298,6 +298,9 @@ function render(){
     div.innerHTML=`<img src="${p.foto||''}" alt="">
       <div style="flex:1"><b>${p.sexo==='mulher'?'👩':'👨'} ${p.nome}</b> ${p.verificado?'✅':''}<br>
       <span class="dot ${p.online?'on':'off'}"></span><span class="small">${p.online?'Online agora':'Offline'}</span></div>`;
+    const bf=document.createElement('button'); bf.style.width='auto';
+    bf.textContent=seguindo[p.id]?'✓ Seguindo':'+ Seguir';
+    bf.onclick=()=>alternarSeguir(p.id); div.appendChild(bf);
     if(podeLigar){
       const b=document.createElement('button'); b.className='callBtn'; b.textContent='📹 Ligar';
       b.onclick=()=>ligar(p); div.appendChild(b);
