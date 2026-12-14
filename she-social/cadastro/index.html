@@ -302,7 +302,7 @@ function render(){
   arr.forEach(p=>{
     const div=document.createElement('div'); div.className='pessoa';
     const podeLigar=eu.sexo==='mulher';
-    div.innerHTML=`<img src="${p.foto||'data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2260%22 height=%2260%22><rect width=%2260%22 height=%2260%22 fill=%22%233a1c44%22/><text x=%2230%22 y=%2242%22 font-size=%2232%22 text-anchor=%22middle%22>👤</text></svg>'}" alt="">
+    div.innerHTML=`<img src="${(p.foto&&/^(data:image\/|https:\/\/)/.test(p.foto))?esc(p.foto):''||'data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2260%22 height=%2260%22><rect width=%2260%22 height=%2260%22 fill=%22%233a1c44%22/><text x=%2230%22 y=%2242%22 font-size=%2232%22 text-anchor=%22middle%22>👤</text></svg>'}" alt="">
       <div style="flex:1"><b>${p.sexo==='mulher'?'👩':'👨'} ${esc(p.nome)}</b> ${p.verificado?'✅':''}<br>
       <span class="dot ${p.online?'on':'off'}"></span><span class="small">${p.online?'Online agora':'Offline'}</span></div>`;
     const bf=document.createElement('button'); bf.style.width='auto';
@@ -335,23 +335,24 @@ async function ligar(p){
     return;
   }
   $('callScreen').classList.remove('hidden');
-  await prepararMidia();
+  try{await prepararMidia();}catch(e){alert('Permita câmera e microfone para ligar.');encerrar(false);return;}
   sinal(p.id,{tipo:'convite',de:eu.id,nome:eu.nome,foto:eu.foto,sexoRemetente:eu.sexo,ts:Date.now()});
   setTimeout(()=>{if(chamadaAtual&&pc&&pc.connectionState!=='connected'){alert('Sem resposta. A pessoa pode ter saído.');encerrar(true);}},45000);
 }
 let sinaisVistos={};
 async function receberSinal(d){
   const chaveSinal=d.tipo+'|'+d.de+'|'+(d.ts||'')+'|'+JSON.stringify(d.sdp||d.candidato||'').slice(0,80);
-  if(sinaisVistos[chaveSinal])return; sinaisVistos[chaveSinal]=1;
+  if(sinaisVistos[chaveSinal])return; sinaisVistos[chaveSinal]=1; if(Object.keys(sinaisVistos).length>500)sinaisVistos={};
   if(d.de===eu.id)return;
   if(d.tipo==='convite'||d.tipo==='convite-offline'){
     if(eu.sexo==='homem'&&d.sexoRemetente==='homem')return;
+    if(d.tipo==='convite-offline'&&Date.now()-(d.ts||0)>600000){avisarCelular('📹 She Social',(d.nome||'Alguém')+' tentou te ligar por vídeo!');return;}
     chamadaAtual={id:d.de,nome:d.nome,foto:d.foto};
     $('incNome').textContent=d.nome;
     $('incFoto').src=d.foto||'';
     $('incoming').classList.remove('hidden');
     if(navigator.vibrate)navigator.vibrate([300,150,300]);
-    if(Notification&&Notification.permission==='granted')new Notification('She Social 💗',{body:d.nome+' está te ligando por vídeo'});
+    if('Notification' in window&&Notification.permission==='granted')new Notification('She Social 💗',{body:d.nome+' está te ligando por vídeo'});
     return;
   }
   if(!pc)return;
@@ -373,18 +374,21 @@ async function receberSinal(d){
 $('acceptBtn').onclick=async()=>{
   $('incoming').classList.add('hidden');
   $('callScreen').classList.remove('hidden');
-  await prepararMidia();
+  try{await prepararMidia();}catch(e){alert('Permita câmera e microfone para atender.');encerrar(true);return;}
   sinal(chamadaAtual.id,{tipo:'aceita',de:eu.id});
 };
 $('declineBtn').onclick=()=>{
   $('incoming').classList.add('hidden');
   if(chamadaAtual)sinal(chamadaAtual.id,{tipo:'recusada',de:eu.id});
+  chamadaAtual=null;
 };
 function encerrar(avisar=true){
   if(avisar&&chamadaAtual)sinal(chamadaAtual.id,{tipo:'fim',de:eu.id});
   if(pc)pc.close(); pc=null;
   if(localStream)localStream.getTracks().forEach(t=>t.stop());
-  $('callScreen').classList.add('hidden');
+  $('callScreen').classList.add('hidden');$('incoming').classList.add('hidden');
+  $('remoteVideo').srcObject=null;$('localVideo').srcObject=null;localStream=null;window._iceFila=[];
+  $('muteBtn').textContent='🎙️';$('camBtn').textContent='📷';
   chamadaAtual=null;
 }
 $('hangBtn').onclick=()=>encerrar(true);
@@ -432,7 +436,7 @@ $('btnLogin').onclick=async()=>{
       }catch(e){$('loginStatus').textContent='❌ Username ou senha incorretos.';}
       c.end();
     });
-    setTimeout(()=>{if(!achou){c.end();$('loginStatus').textContent='❌ Conta não encontrada. Confira o username ou crie uma conta nova.';}},7000);
+    setTimeout(()=>{if(!achou&&!eu){c.end();$('loginStatus').textContent='❌ Conta não encontrada. Confira o username ou crie uma conta nova.';}},7000);
   });
 };
 let editFotoData='';
