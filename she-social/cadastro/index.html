@@ -153,7 +153,7 @@ async function sb(tabela,metodo,corpo,query){
   return null;
 }
 const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
-let eu=null, clientes=[], pessoas={}, filtro='todos', pc=null, localStream=null, chamadaAtual=null, verifyStream=null, fotoData='';
+let eu=null, clientes=[], pessoas={}, seguindo={}, seguidores={}, filtro='todos', pc=null, localStream=null, chamadaAtual=null, verifyStream=null, fotoData='';
 
 function idNovo(){return [...crypto.getRandomValues(new Uint8Array(8))].map(b=>b.toString(16).padStart(2,'0')).join('');}
 async function criptografar(obj,senha){
@@ -199,7 +199,6 @@ $('btnVerificar').onclick=async()=>{
   if(emUso){$('cadStatus').textContent='❌ Esse username já está em uso. Escolha outro.';return;}
   eu={id:localStorage.getItem('she_id')||idNovo(),nome,username,sexo:$('sexo').value,foto:fotoData,verificado:true,criadoEm:Date.now()};
   localStorage.setItem('she_id',eu.id);
-        if(!pacote.salt){const novo=await criptografar(eu,senha);localStorage.setItem('she_conta',JSON.stringify(novo));publicarConta(novo);}
   const senha=$('senha').value; if(senha.length<6){$('cadStatus').textContent='Crie uma senha com pelo menos 6 caracteres.';return;}
   const protegido=await criptografar(eu,senha);
   localStorage.setItem('she_conta',JSON.stringify(protegido));
@@ -223,7 +222,7 @@ function entrar(){
   $('regra').textContent=eu.sexo==='mulher'
     ?'Você pode ligar para mulheres e homens da lista, online ou offline.'
     :'Você recebe ligações das mulheres. Fique online para aceitar na hora; se estiver offline, o aviso chega quando entrar.';
-  conectarRede();
+  conectarRede(); carregarBanco();
 }
 $('btnSair').onclick=()=>{localStorage.removeItem('she_sessao');publicarPresenca(false);setTimeout(()=>location.reload(),400);};
 $('filtroTodos').onclick=()=>{filtro='todos';render();};
@@ -235,7 +234,7 @@ function conectarRede(){
     clientes.push(c);
     c.on('connect',()=>{
       c.subscribe('shesocial/v1/usuarios/#');
-      c.subscribe('shesocial/v1/presenca/#');
+      c.subscribe('shesocial/v1/presenca/#');c.subscribe('shesocial/v1/seguindo/#');
       c.subscribe('shesocial/v1/chamada/'+eu.id);
       publicarDiretorio(); publicarPresenca(true);
     });
@@ -407,7 +406,6 @@ $('btnLogin').onclick=()=>{
         achou=true;
         localStorage.setItem('she_conta',JSON.stringify(pacote));
         localStorage.setItem('she_id',eu.id);
-        if(!pacote.salt){const novo=await criptografar(eu,senha);localStorage.setItem('she_conta',JSON.stringify(novo));publicarConta(novo);}
         $('login').classList.add('hidden'); entrar();
       }catch(e){$('loginStatus').textContent='❌ Username ou senha incorretos.';}
       c.end();
