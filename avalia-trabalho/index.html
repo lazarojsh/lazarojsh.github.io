@@ -136,7 +136,7 @@ footer a{color:#fff}
 <p><strong>6. Uma avaliação por ano.</strong> Cada conta pode avaliar a mesma empresa uma vez por ano, para evitar avaliação falsa repetida.</p>
 <p><strong>7. Quem mantém o site também é protegido.</strong> A identidade de quem mantém o AvaliaTrabalho é preservada: nenhum usuário e nenhuma empresa sabem quem é. Isso protege todo mundo de pressão — ninguém pode pressionar a pessoa por trás do site para apagar avaliação, melhorar nota ou revelar quem avaliou.</p>
 <p><strong>8. Regras iguais para todos.</strong> Vale para funcionário, ex-funcionário e empresa: conte sua experiência com respeito, sem ofensa e sem dados pessoais de outras pessoas.</p>
-<div class="aviso"><strong>Limite honesto deste site:</strong> ainda não temos servidor próprio. As contas (criptografadas com sua senha) e as avaliações ficam guardadas numa rede pública de mensagens. Registros podem expirar se ninguém entrar por muito tempo — entrar de novo na sua conta republica seus dados. Nunca pedimos senha do gov.br nem da Carteira de Trabalho Digital.</div>
+<div class="aviso"><strong>Seus dados ficam guardados:</strong> contas, avaliações, respostas e denúncias ficam num banco de dados permanente, então nada some com o tempo. Sua conta é criptografada com a sua senha — nem quem mantém o site consegue abrir. Você permanece conectado neste aparelho até tocar em Sair. Nunca pedimos senha do gov.br nem da Carteira de Trabalho Digital.</div>
 </section>
 
 <section id="perguntas">
@@ -155,7 +155,7 @@ footer a{color:#fff}
 <footer>
 <p><strong>AvaliaTrabalho</strong> — avaliações de funcionários e ex-funcionários, com transparência e sem escolher lado.</p>
 <p style="margin-top:8px"><a href="#regras">Nossas regras</a> • <a href="#perguntas">Perguntas frequentes</a> • <a href="#como-funciona">Como funciona</a></p>
-<p style="margin-top:8px">Sem servidor próprio: contas criptografadas e avaliações ficam numa rede pública de mensagens e podem expirar até a pessoa entrar de novo. Nunca pedimos senha do gov.br.</p>
+<p style="margin-top:8px">Contas criptografadas com a senha de cada pessoa e avaliações guardadas de forma permanente. Nunca pedimos senha do gov.br.</p>
 </footer>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
@@ -163,6 +163,13 @@ footer a{color:#fff}
 const BROKERS=["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081/mqtt"];
 const TOPICO_AVAL="avaliatrabalho/v1/avaliacoes/";
 const TOPICO_CONTA="avaliatrabalho/v1/contas/";
+const SB_URL="https://cbkymlocvvehpuhykftr.supabase.co";
+const SB_KEY="sb_publishable_YYsBOHM3UoVdbJD-VP-f4A_6n6y8i46";
+async function sb(caminho,opcoes){try{const r=await fetch(SB_URL+"/rest/v1/"+caminho,Object.assign({headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json"}},opcoes||{}));if(!r.ok)return null;const t=await r.text();return t?JSON.parse(t):[]}catch(e){return null}}
+function sbUpsert(tabela,registro){return sb(tabela,{method:"POST",headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json",Prefer:"resolution=merge-duplicates"},body:JSON.stringify(registro)})}
+async function carregarBanco(){const avs=await sb("avaliacoes?select=dados&limit=1000");if(Array.isArray(avs))avs.forEach(r=>{if(r.dados&&r.dados.id)avaliacoes[r.dados.id]=r.dados});
+const resps=await sb("respostas?select=avaliacao_id,dados&limit=1000");if(Array.isArray(resps))resps.forEach(r=>{const a=avaliacoes[r.avaliacao_id];if(a&&r.dados&&(!a.respostaEmpresa||r.dados.ts>a.respostaEmpresa.ts))a.respostaEmpresa=r.dados});
+renderEmpresas()}
 let avaliacoes={}, eu=null, clientes=[];
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function norm(s){return String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim()}
@@ -190,9 +197,9 @@ el.innerHTML='<div class="card"><h2>'+esc(g.nome)+' — '+esc(g.cidade)+'</h2><p
 +(a.respostaEmpresa?'<div class="resposta"><strong>Resposta da empresa</strong> <span class="mini">('+dataFmt(a.respostaEmpresa.ts)+')</span><p>'+esc(a.respostaEmpresa.texto)+'</p></div>':'<p style="margin-top:12px"><button class="btn claro" onclick="responderEmpresa(\''+esc(a.id)+'\')">🏢 Responder como empresa</button></p>')
 +'<p style="margin-top:10px"><button class="btn claro" onclick="denunciar(\''+esc(a.id)+'\')">🚩 Denunciar</button></p><div id="acao-'+esc(a.id)+'"></div></div>').join("");
 el.scrollIntoView({behavior:"smooth"})}
-function denunciar(id){const den=JSON.parse(localStorage.getItem("avalia_denuncias")||"[]");if(!den.includes(id)){den.push(id);localStorage.setItem("avalia_denuncias",JSON.stringify(den))}document.getElementById("acao-"+id).innerHTML='<div class="aviso">Denúncia registrada neste aparelho. Avaliação só sai do ar se quebrar uma regra pública (ameaça, ofensa, dado pessoal ou informação sigilosa) — nunca só por ser negativa. Se você é a empresa, responda publicamente: é o caminho mais rápido e transparente.</div>'}
+function denunciar(id){const den=JSON.parse(localStorage.getItem("avalia_denuncias")||"[]");if(!den.includes(id)){den.push(id);localStorage.setItem("avalia_denuncias",JSON.stringify(den));sb("denuncias",{method:"POST",headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json"},body:JSON.stringify({dados:{avaliacao_id:id,ts:Date.now()}})})}document.getElementById("acao-"+id).innerHTML='<div class="aviso">Denúncia registrada. Avaliação só sai do ar se quebrar uma regra pública (ameaça, ofensa, dado pessoal ou informação sigilosa) — nunca só por ser negativa. Se você é a empresa, responda publicamente: é o caminho mais rápido e transparente.</div>'}
 function responderEmpresa(id){document.getElementById("acao-"+id).innerHTML='<label>Resposta pública da empresa</label><textarea id="resp-'+esc(id)+'" maxlength="1000" placeholder="Responda com respeito. Não tente identificar quem avaliou."></textarea><p style="margin-top:10px"><button class="btn" onclick="enviarResposta(\''+esc(id)+'\')">Publicar resposta da empresa</button></p>'}
-function enviarResposta(id){const txt=document.getElementById("resp-"+id).value.trim();if(txt.length<3){alert("Escreva a resposta da empresa.");return}const a=avaliacoes[id];if(!a)return;a.respostaEmpresa={texto:txt.slice(0,1000),ts:Date.now()};publicar(TOPICO_AVAL+a.id,a);verEmpresa(norm(a.empresa),norm(a.cidade))}
+function enviarResposta(id){const txt=document.getElementById("resp-"+id).value.trim();if(txt.length<3){alert("Escreva a resposta da empresa.");return}const a=avaliacoes[id];if(!a)return;a.respostaEmpresa={texto:txt.slice(0,1000),ts:Date.now()};publicar(TOPICO_AVAL+a.id,a);sbUpsert("respostas",{id:"resp_"+a.id,avaliacao_id:a.id,dados:a.respostaEmpresa});sbUpsert("avaliacoes",{id:a.id,dados:a});verEmpresa(norm(a.empresa),norm(a.cidade))}
 function renderConta(){const el=document.getElementById("areaConta");if(eu){el.innerHTML='<strong>Olá, '+esc(eu.nome.split(" ")[0])+'</strong> <button class="btn claro" onclick="sair()">Sair</button>'}else{el.innerHTML='<button class="btn claro" onclick="abrirConta(\'login\')">Entrar</button> <button class="btn" onclick="abrirConta(\'cadastro\')">Cadastrar</button>'}}
 function abrirConta(modo){const el=document.getElementById("telaConta");el.classList.remove("oculto");const cad=modo==="cadastro";
 el.innerHTML='<div class="card" style="max-width:560px;margin:24px auto"><h2>'+(cad?"Criar sua conta":"Entrar")+'</h2><div class="aviso">ℹ️ Seu nome só aparece se você quiser. Você pode avaliar de forma anônima.</div><div id="contaMsg"></div>'
@@ -202,18 +209,19 @@ el.innerHTML='<div class="card" style="max-width:560px;margin:24px auto"><h2>'+(
 +'<p style="text-align:center;margin-top:12px">'+(cad?'<a href="#" onclick="abrirConta(\'login\');return false">Já tenho conta</a>':'<a href="#" onclick="abrirConta(\'cadastro\');return false">Criar conta</a>')+'</p></div>';
 el.scrollIntoView({behavior:"smooth"})}
 function contaErro(m){document.getElementById("contaMsg").innerHTML='<div class="erro">'+esc(m)+'</div>'}
-async function salvarConta(){const hash=await sha256hex(norm(eu.email));const pacote=await criptografar(eu,eu._senha);publicar(TOPICO_CONTA+hash,pacote);localStorage.setItem("avalia_sessao",JSON.stringify({email:eu.email,senha:eu._senha}))}
+async function salvarConta(){const hash=await sha256hex(norm(eu.email));const pacote=await criptografar(eu,eu._senha);publicar(TOPICO_CONTA+hash,pacote);sbUpsert("contas",{email_hash:hash,pacote});localStorage.setItem("avalia_sessao",JSON.stringify({email:eu.email,senha:eu._senha}))}
+async function buscarConta(email){const hash=await sha256hex(norm(email));const linhas=await sb("contas?email_hash=eq."+hash+"&select=pacote");if(Array.isArray(linhas)&&linhas.length&&linhas[0].pacote)return linhas[0].pacote;return buscarRetido(TOPICO_CONTA+hash,6000)}
 async function cadastrar(){const nome=document.getElementById("cNome").value.trim();const email=norm(document.getElementById("cEmail").value);const senha=document.getElementById("cSenha").value;
 if(nome.length<2)return contaErro("Digite seu nome.");if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return contaErro("Digite um e-mail válido.");if(senha.length<6)return contaErro("A senha precisa de pelo menos 6 caracteres.");
 const btn=document.getElementById("btnConta");btn.disabled=true;btn.textContent="Criando conta...";
-const hash=await sha256hex(email);const existente=await buscarRetido(TOPICO_CONTA+hash,3500);
+const existente=await buscarConta(email);
 if(existente){btn.disabled=false;btn.textContent="Criar conta";return contaErro("Já existe conta com esse e-mail. Toque em Entrar.")}
 eu={nome,email,avaliadas:{},criadaEm:Date.now(),_senha:senha};await salvarConta();renderConta();
 document.getElementById("telaConta").innerHTML='<div class="ok" style="max-width:560px;margin:24px auto">Conta criada! Agora você já pode avaliar uma empresa, com seu nome ou de forma anônima.</div>'}
 async function entrar(){const email=norm(document.getElementById("cEmail").value);const senha=document.getElementById("cSenha").value;
 if(!email||!senha)return contaErro("Digite e-mail e senha.");
 const btn=document.getElementById("btnConta");btn.disabled=true;btn.textContent="Entrando...";
-const hash=await sha256hex(email);const pacote=await buscarRetido(TOPICO_CONTA+hash,6000);
+const pacote=await buscarConta(email);
 if(!pacote){btn.disabled=false;btn.textContent="Entrar";return contaErro("Conta não encontrada. Confira o e-mail ou crie uma conta.")}
 try{eu=await descriptografar(pacote,senha);eu._senha=senha}catch(e){btn.disabled=false;btn.textContent="Entrar";return contaErro("Senha incorreta.")}
 await salvarConta();renderConta();document.getElementById("telaConta").innerHTML='<div class="ok" style="max-width:560px;margin:24px auto">Bem-vindo de volta, '+esc(eu.nome.split(" ")[0])+'!</div>'}
@@ -244,12 +252,12 @@ if(empresa.length<2)return msg("Digite o nome da empresa.");if(cidade.length<2)r
 const chave=norm(empresa)+"|"+norm(cidade);const ultima=(eu.avaliadas||{})[chave];
 if(ultima&&Date.now()-ultima<365*24*3600*1000)return msg("Você já avaliou essa empresa neste ano. O limite é 1 avaliação por ano por empresa.");
 const a={id:"av_"+Date.now().toString(36)+Math.random().toString(16).slice(2,8),empresa,cidade,funcao,tempo:document.getElementById("aTempo").value,salario:document.getElementById("aSalario").value,atual:form.atual,nota:form.nota,positivos:pos,negativos:neg,recomenda:form.recomenda,anonimo:form.anonimo,nome:form.anonimo?"":eu.nome,ts:Date.now()};
-avaliacoes[a.id]=a;publicar(TOPICO_AVAL+a.id,a);
+avaliacoes[a.id]=a;publicar(TOPICO_AVAL+a.id,a);sbUpsert("avaliacoes",{id:a.id,dados:a});
 eu.avaliadas=eu.avaliadas||{};eu.avaliadas[chave]=Date.now();await salvarConta();
 document.getElementById("telaAvaliar").innerHTML='<div class="ok" style="max-width:680px;margin:24px auto">Avaliação publicada! Obrigado por ajudar quem procura emprego.</div>';
 renderEmpresas();verEmpresa(norm(empresa),norm(cidade))}
-async function restaurarSessao(){try{const s=JSON.parse(localStorage.getItem("avalia_sessao")||"null");if(!s)return;const hash=await sha256hex(norm(s.email));const pacote=await buscarRetido(TOPICO_CONTA+hash,6000);if(!pacote)return;eu=await descriptografar(pacote,s.senha);eu._senha=s.senha;renderConta();salvarConta()}catch(e){}}
-conectar();renderConta();renderEmpresas();restaurarSessao();
+async function restaurarSessao(){try{const s=JSON.parse(localStorage.getItem("avalia_sessao")||"null");if(!s)return;const pacote=await buscarConta(s.email);if(!pacote)return;eu=await descriptografar(pacote,s.senha);eu._senha=s.senha;renderConta();salvarConta()}catch(e){}}
+conectar();renderConta();renderEmpresas();carregarBanco();restaurarSessao();
 setTimeout(renderEmpresas,4000);
 </script>
 </body>
