@@ -84,6 +84,21 @@ summary{font-weight:700;color:#0b3d91;cursor:pointer;font-size:18px}
 footer{background:#0b3d91;color:#dcecff;padding:28px 16px;text-align:center;font-size:15px}
 footer a{color:#fff}
 @media(max-width:640px){.hero h1{font-size:27px}body{font-size:17px}.btn.grande{font-size:19px}}
+#chatBotao{position:fixed;right:16px;bottom:16px;z-index:60;display:flex;align-items:center;gap:8px;background:none;border:none;cursor:pointer;padding:0}
+#chatBotao .balao{background:#fff;border:2px solid #b9d2f2;color:#0b3d91;font-weight:700;border-radius:999px;padding:8px 14px;font-size:15px;box-shadow:0 4px 14px rgba(11,61,145,.18)}
+#chatBotao .avatar{width:62px;height:62px;border-radius:50%;border:3px solid #0b5ed7;overflow:hidden;background:#dcecff;box-shadow:0 4px 14px rgba(11,61,145,.25);position:relative;flex:none}
+#chatBotao .avatar svg{width:100%;height:100%;display:block}
+#chatJanela{position:fixed;right:16px;bottom:92px;z-index:61;width:min(380px,calc(100vw - 24px));max-height:min(640px,calc(100dvh - 120px));overflow:auto;background:#fff;border:2px solid #b9d2f2;border-radius:18px;box-shadow:0 12px 36px rgba(11,61,145,.28)}
+#chatJanela .cab{background:#0b5ed7;color:#fff;padding:14px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0}
+#chatJanela .cab .avatar{width:42px;height:42px;border-radius:50%;overflow:hidden;background:#dcecff;flex:none}
+#chatJanela .cab svg{width:100%;height:100%;display:block}
+#chatJanela .corpo{padding:16px}
+#chatFio{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.msgEu{align-self:flex-end;background:#0b5ed7;color:#fff;border-radius:14px 14px 4px 14px;padding:10px 14px;max-width:88%}
+.msgResp{align-self:flex-start;background:#e7f0fe;color:#12233d;border-radius:14px 14px 14px 4px;padding:10px 14px;max-width:88%}
+.msgCat{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;opacity:.85}
+@media(max-width:640px){#chatBotao .balao{display:none}#chatJanela{right:12px;bottom:88px}}
+
 </style>
 </head>
 <body>
@@ -151,18 +166,27 @@ footer a{color:#fff}
 <details><summary>Quem pode avaliar?</summary><p>Funcionários atuais e ex-funcionários, informando função e tempo de empresa. O salário é opcional e aparece em faixa. Cada conta avalia a mesma empresa uma vez por ano.</p></details>
 <details><summary>A empresa pode apagar uma avaliação negativa?</summary><p>Não. Empresa não paga para melhorar nota nem esconder avaliação. Avaliação só sai se quebrar regra pública, com aviso no lugar. A empresa verificada pode responder publicamente.</p></details>
 <details><summary>Quem pode responder como empresa?</summary><p>Só a própria empresa, depois de verificada. A verificação envia um código/link para o e-mail cadastrado no CNPJ na Receita Federal: só quem controla essa caixa de e-mail confirma e ganha o selo “✓ Empresa verificada”. A empresa só responde às avaliações do próprio CNPJ e nunca vê quem avaliou de forma anônima. Atenção: em muitas empresas, o e-mail cadastrado na Receita é o do contador — nesse caso, peça ao contador para encaminhar o código ou atualizar o e-mail do CNPJ.</p></details>
+<details><summary>Como mando uma sugestão, dúvida ou reclamação?</summary><p>Toque no botão do trabalhador no canto inferior direito da tela. Para falar com a gente é preciso estar logado na sua conta — assim a resposta volta para você no mesmo chat. Escolha Sugestão, Dúvida ou Reclamação, escreva e envie.</p></details>
 <details><summary>Quais são as melhores empresas para trabalhar?</summary><p>As de nota mais alta e mais avaliações aparecem na busca. Notas com poucas avaliações vêm marcadas como “poucas avaliações”.</p></details>
 </section>
 
 <section id="telaEmpresa" class="oculto"></section>
 <section id="telaConta" class="oculto"></section>
 <section id="telaAvaliar" class="oculto"></section>
+<section id="telaResponsavel" class="oculto"></section>
 </main>
 <footer>
 <p><strong>AvaliaTrabalho</strong> — avaliações de funcionários e ex-funcionários, com transparência e sem escolher lado.</p>
-<p style="margin-top:8px"><a href="#regras">Nossas regras</a> • <a href="#perguntas">Perguntas frequentes</a> • <a href="#como-funciona">Como funciona</a></p>
+<p style="margin-top:8px"><a href="#" onclick="abrirChat();return false">Fale com a gente</a> • <a href="#regras">Nossas regras</a> • <a href="#perguntas">Perguntas frequentes</a> • <a href="#como-funciona">Como funciona</a></p>
+<p style="margin-top:8px"><a href="#" onclick="abrirAreaResponsavel();return false" style="font-size:13px;opacity:.75">Área do responsável</a></p>
 <p style="margin-top:8px">Contas confirmadas por e-mail e avaliações guardadas de forma permanente. Nunca pedimos senha do gov.br.</p>
 </footer>
+
+<button id="chatBotao" onclick="abrirChat()" aria-label="Fale com a gente"><span class="balao">Oi! Precisa de ajuda?</span><span class="avatar"><svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="100" height="100" fill="#bcd9fb"/><circle cx="50" cy="42" r="20" fill="#b97a4e"/><path d="M28 40a22 22 0 0 1 44 0z" fill="#f7b500"/><rect x="24" y="38" width="52" height="7" rx="3.5" fill="#e09c00"/><rect x="44" y="17" width="12" height="9" rx="3" fill="#f7b500"/><circle cx="43" cy="44" r="2.6" fill="#26221f"/><circle cx="57" cy="44" r="2.6" fill="#26221f"/><path d="M42 54q8 7 16 0" stroke="#26221f" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M18 100c2-20 14-30 32-30s30 10 32 30z" fill="#f97316"/><path d="M38 72l12 16 12-16 6 4-18 24-18-24z" fill="#fde68a"/><rect x="47" y="86" width="6" height="14" fill="#d6d3d1"/></svg></span></button>
+<div id="chatJanela" class="oculto" role="dialog" aria-label="Fale com a gente">
+<div class="cab"><span class="avatar"><svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="100" height="100" fill="#bcd9fb"/><circle cx="50" cy="42" r="20" fill="#b97a4e"/><path d="M28 40a22 22 0 0 1 44 0z" fill="#f7b500"/><rect x="24" y="38" width="52" height="7" rx="3.5" fill="#e09c00"/><rect x="44" y="17" width="12" height="9" rx="3" fill="#f7b500"/><circle cx="43" cy="44" r="2.6" fill="#26221f"/><circle cx="57" cy="44" r="2.6" fill="#26221f"/><path d="M42 54q8 7 16 0" stroke="#26221f" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M18 100c2-20 14-30 32-30s30 10 32 30z" fill="#f97316"/><path d="M38 72l12 16 12-16 6 4-18 24-18-24z" fill="#fde68a"/><rect x="47" y="86" width="6" height="14" fill="#d6d3d1"/></svg></span><div style="flex:1"><strong>Fale com a gente</strong><br><span style="font-size:14px">Sugestão, dúvida ou reclamação</span></div><button onclick="fecharChat()" aria-label="Fechar" style="background:none;border:none;color:#fff;font-size:24px;cursor:pointer">✕</button></div>
+<div class="corpo" id="chatCorpo"></div>
+</div>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
 "use strict";
@@ -450,6 +474,92 @@ if(r.ok&&r.dados&&r.dados.access_token){guardarSessaoAuth(r.dados);sessao=JSON.p
 else{localStorage.removeItem("avalia_auth");sessao=null}}
 if(sessao&&sessao.email){await carregarPerfil(norm(sessao.email),null,sessao.nome||"",true);return}}}catch(e){}
 try{const s=JSON.parse(localStorage.getItem("avalia_sessao")||"null");if(!s)return;const pacote=await buscarConta(s.email);const perfil=await perfilDoPacote(pacote,s.senha);if(!perfil)return;eu=perfil;eu.email=s.email;eu.avaliadas=eu.avaliadas||{};eu._senha=s.senha;eu._auth=false;eu._verificado=!!perfil.verificado;renderConta()}catch(e){}}
+
+const HASH_RESPONSAVEL="616c4b174ca6373f818c7c05d5968f6062e38e666801ee8d4837b0e7028a6583";
+let chatTipo="duvida",chatMensagens=[];
+async function hashConta(email){return sha256hex(norm(email))}
+async function ehResponsavel(){if(!eu)return false;return (await hashConta(eu.email))===HASH_RESPONSAVEL}
+function fecharChat(){document.getElementById("chatJanela").classList.add("oculto")}
+async function abrirChat(){const j=document.getElementById("chatJanela");j.classList.remove("oculto");const corpo=document.getElementById("chatCorpo");
+if(!eu){corpo.innerHTML='<p><strong>Para falar com a gente, entre na sua conta.</strong></p><p style="margin:10px 0">Assim a gente sabe para quem responder e a resposta aparece aqui no chat quando você voltar logado. Não aceitamos mensagem sem conta, para evitar abuso e spam.</p><p style="margin-top:14px"><button class="btn grande" onclick="fecharChat();abrirConta(\'login\')">Entrar</button></p><p style="margin-top:10px"><button class="btn claro grande" onclick="fecharChat();abrirConta(\'cadastro\')">Criar conta grátis</button></p>';return}
+corpo.innerHTML='<p>Como podemos ajudar, <strong>'+esc(eu.nome.split(" ")[0])+'</strong>?</p>'
++'<div class="escolhas" style="margin-top:10px"><button id="ct-sugestao" onclick="escolherChatTipo(\'sugestao\')">💡 Sugestão</button><button id="ct-duvida" onclick="escolherChatTipo(\'duvida\')">❓ Dúvida</button><button id="ct-reclamacao" onclick="escolherChatTipo(\'reclamacao\')">⚠️ Reclamação</button></div>'
++'<div id="chatFio"><p class="mini">Carregando conversa...</p></div>'
++'<label>Sua mensagem</label><textarea id="chatTexto" maxlength="1000" placeholder="Escreva aqui..."></textarea>'
++'<label>E-mail para resposta (opcional)</label><input id="chatEmail" type="email" maxlength="120" value="'+esc(eu.email)+'" placeholder="seuemail@exemplo.com"><p class="mini">A resposta aparece aqui no chat, nesta conta. Se deixar um e-mail, podemos responder por lá também.</p>'
++'<div id="chatMsg"></div><p style="margin-top:14px"><button class="btn grande" id="btnChatEnviar" onclick="enviarChat()">Enviar</button></p>';
+escolherChatTipo(chatTipo);await carregarChat()}
+function escolherChatTipo(t){chatTipo=t;["sugestao","duvida","reclamacao"].forEach(x=>{const b=document.getElementById("ct-"+x);if(b)b.classList.toggle("sel",x===t)})}
+function rotuloTipo(t){return t==="sugestao"?"💡 Sugestão":t==="reclamacao"?"⚠️ Reclamação":"❓ Dúvida"}
+async function buscarMensagensChat(){const lista=[];
+const den=await sb("denuncias?select=id,dados&order=id.desc&limit=500");
+if(Array.isArray(den))den.forEach(r=>{const d=r.dados||{};if(d.tipo==="contato_chat"||d.tipo==="contato_resposta")lista.push(Object.assign({_linha:r.id,_fonte:"denuncias"},d))});
+const men=await sb("mensagens?select=*&order=criado_em.desc&limit=500");
+if(Array.isArray(men))men.forEach(r=>{const c=r.contato||{};lista.push({_linha:r.id,_fonte:"mensagens",tipo:c.resposta?"contato_resposta":"contato_chat",id:r.id,conversa_id:c.conversa_id||"",conta_hash:c.conta_hash||"",nome:c.nome||"",email_contato:c.email||"",categoria:r.tipo,texto:r.texto,ts:new Date(r.criado_em).getTime()||0,lida:!!r.lida})});
+const vistos={};return lista.filter(m=>{const k=m.id||m._fonte+m._linha;if(vistos[k])return false;vistos[k]=1;return true}).sort((a,b)=>(a.ts||0)-(b.ts||0))}
+async function carregarChat(){if(!eu)return;const hash=await hashConta(eu.email);const todas=await buscarMensagensChat();
+chatMensagens=todas.filter(m=>m.conta_hash===hash);
+const fio=document.getElementById("chatFio");if(!fio)return;
+if(!chatMensagens.length){fio.innerHTML='<p class="mini">Nenhuma mensagem ainda. Escolha o tipo, escreva e toque em Enviar.</p>';return}
+fio.innerHTML=chatMensagens.map(m=>m.tipo==="contato_resposta"
+?'<div class="msgResp"><div class="msgCat">AvaliaTrabalho</div>'+esc(m.texto)+'<div class="mini">'+dataFmt(m.ts)+'</div></div>'
+:'<div class="msgEu"><div class="msgCat">'+esc(rotuloTipo(m.categoria))+'</div>'+esc(m.texto)+'<div class="mini" style="color:#dcecff">'+dataFmt(m.ts)+'</div></div>').join("");
+fio.scrollTop=fio.scrollHeight}
+async function gravarMensagemChat(dados){const men=await sb("mensagens",{method:"POST",headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json"},body:JSON.stringify({id:dados.id,tipo:dados.categoria,texto:dados.texto,contato:{conversa_id:dados.conversa_id,conta_hash:dados.conta_hash,nome:dados.nome,email:dados.email_contato,resposta:dados.tipo==="contato_resposta"},respostas:[],lida:!!dados.lida})});
+if(men!==null)return true;
+const den=await sb("denuncias",{method:"POST",headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json"},body:JSON.stringify({dados})});
+return den!==null}
+async function enviarChat(){if(!eu){abrirChat();return}
+const texto=document.getElementById("chatTexto").value.trim();const email=norm(document.getElementById("chatEmail").value);const msg=document.getElementById("chatMsg");
+if(texto.length<3){msg.innerHTML='<div class="erro">Escreva sua mensagem.</div>';return}
+if(email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){msg.innerHTML='<div class="erro">Confira o e-mail para resposta, ou deixe vazio.</div>';return}
+const ultimo=+localStorage.getItem("avalia_chat_ultimo")||0;
+if(Date.now()-ultimo<15000){msg.innerHTML='<div class="erro">Espere alguns segundos para enviar outra mensagem.</div>';return}
+const btn=document.getElementById("btnChatEnviar");btn.disabled=true;btn.textContent="Enviando...";
+const hash=await hashConta(eu.email);
+const dados={tipo:"contato_chat",id:"msg_"+Date.now().toString(36)+Math.random().toString(16).slice(2,8),conversa_id:"chat_"+hash.slice(0,24),conta_hash:hash,nome:eu.nome,email_contato:email,categoria:chatTipo,texto:texto.slice(0,1000),ts:Date.now(),lida:false};
+const ok=await gravarMensagemChat(dados);
+btn.disabled=false;btn.textContent="Enviar";
+if(!ok){msg.innerHTML='<div class="erro">Não foi possível enviar agora. Tente de novo em alguns minutos.</div>';return}
+localStorage.setItem("avalia_chat_ultimo",String(Date.now()));
+document.getElementById("chatTexto").value="";
+msg.innerHTML='<div class="ok">Mensagem enviada! A resposta aparece aqui no chat, nesta conta.</div>';
+await carregarChat()}
+async function abrirAreaResponsavel(){const el=document.getElementById("telaResponsavel");el.classList.remove("oculto");
+if(!eu){el.innerHTML='<div class="card" style="max-width:560px;margin:24px auto"><h2>Área do responsável</h2><p>Entre na sua conta para acessar.</p><p style="margin-top:14px"><button class="btn grande" onclick="abrirConta(\'login\')">Entrar</button></p></div>';el.scrollIntoView({behavior:"smooth"});return}
+if(!(await ehResponsavel())){el.innerHTML='<div class="card" style="max-width:560px;margin:24px auto"><h2>Área restrita</h2><p>Esta área é só para quem mantém o AvaliaTrabalho.</p></div>';el.scrollIntoView({behavior:"smooth"});return}
+el.innerHTML='<div class="card"><h2>📬 Mensagens do chat</h2><p class="mini">Sugestões, dúvidas e reclamações enviadas pelo botão do trabalhador. Só contas logadas enviam.</p><div id="respLista"><p class="mini">Carregando...</p></div></div>';
+el.scrollIntoView({behavior:"smooth"});await carregarAreaResponsavel()}
+async function carregarAreaResponsavel(){const todas=await buscarMensagensChat();const conversas={};
+todas.forEach(m=>{const k=m.conversa_id||m.conta_hash;if(!conversas[k])conversas[k]={chave:k,conta_hash:m.conta_hash,nome:m.nome||"",email:m.email_contato||"",msgs:[]};conversas[k].msgs.push(m);if(m.nome)conversas[k].nome=m.nome;if(m.email_contato)conversas[k].email=m.email_contato});
+const lista=Object.values(conversas).sort((a,b)=>(b.msgs[b.msgs.length-1].ts||0)-(a.msgs[a.msgs.length-1].ts||0));
+const el=document.getElementById("respLista");if(!el)return;
+if(!lista.length){el.innerHTML='<p>Nenhuma mensagem ainda.</p>';return}
+el.innerHTML=lista.map(c=>{const naoLidas=c.msgs.filter(m=>m.tipo==="contato_chat"&&!m.lida).length;
+return '<div class="card" style="'+(naoLidas?"border:2px solid #f5a623":"")+'"><h3>'+esc(c.nome||"Usuário")+(naoLidas?' <span class="selo amarelo">'+naoLidas+' não lida(s)</span>':"")+'</h3>'
++'<p class="mini">'+esc(c.email||"sem e-mail de contato")+'</p><div id="chatFio" style="display:flex;flex-direction:column;gap:8px;margin:12px 0">'
++c.msgs.map(m=>m.tipo==="contato_resposta"
+?'<div class="msgResp"><div class="msgCat">AvaliaTrabalho (você)</div>'+esc(m.texto)+'<div class="mini">'+dataFmt(m.ts)+'</div></div>'
+:'<div class="msgEu"><div class="msgCat">'+esc(rotuloTipo(m.categoria))+'</div>'+esc(m.texto)+'<div class="mini" style="color:#dcecff">'+dataFmt(m.ts)+(m.lida?"":" • não lida")+'</div></div>').join("")
++'</div><label>Responder</label><textarea id="respChat-'+esc(c.chave)+'" maxlength="1000" placeholder="Sua resposta aparece no chat da pessoa, logada na conta dela."></textarea>'
++'<p style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn" onclick="responderChat(\''+esc(c.chave)+'\')">Enviar resposta</button>'
++(naoLidas?'<button class="btn claro" onclick="marcarChatLida(\''+esc(c.chave)+'\')">Marcar como lida</button>':"")+'</p><div id="respMsg-'+esc(c.chave)+'"></div></div>'}).join("")}
+async function marcarChatLida(chave){if(!(await ehResponsavel()))return;const todas=await buscarMensagensChat();
+for(const m of todas.filter(x=>(x.conversa_id||x.conta_hash)===chave&&x.tipo==="contato_chat"&&!x.lida)){
+if(m._fonte==="mensagens"){await sb("mensagens?id=eq."+encodeURIComponent(m._linha),{method:"PATCH",headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json"},body:JSON.stringify({lida:true})})}
+else{const dados=Object.assign({},m,{lida:true});delete dados._linha;delete dados._fonte;
+await sb("denuncias?id=eq."+encodeURIComponent(m._linha),{method:"PATCH",headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json"},body:JSON.stringify({dados})})}}
+await carregarAreaResponsavel()}
+async function responderChat(chave){if(!(await ehResponsavel()))return;
+const texto=document.getElementById("respChat-"+chave).value.trim();const msg=document.getElementById("respMsg-"+chave);
+if(texto.length<2){msg.innerHTML='<div class="erro">Escreva a resposta.</div>';return}
+const todas=await buscarMensagensChat();const conv=todas.filter(m=>(m.conversa_id||m.conta_hash)===chave);
+const base=conv[conv.length-1]||{};
+const dados={tipo:"contato_resposta",id:"msg_"+Date.now().toString(36)+Math.random().toString(16).slice(2,8),conversa_id:chave,conta_hash:base.conta_hash||"",nome:"AvaliaTrabalho",email_contato:base.email_contato||"",categoria:base.categoria||"duvida",texto:texto.slice(0,1000),ts:Date.now(),lida:true};
+const ok=await gravarMensagemChat(dados);
+if(!ok){msg.innerHTML='<div class="erro">Não foi possível enviar a resposta agora.</div>';return}
+await marcarChatLida(chave)}
+
 conectar();renderConta();renderEmpresas();carregarBanco();restaurarSessao();
 setTimeout(renderEmpresas,4000);
 </script>
