@@ -27,10 +27,10 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
 {"@type":"Question","name":"Como saber se a empresa é boa para trabalhar?","acceptedAnswer":{"@type":"Answer","text":"Leia avaliações de funcionários e ex-funcionários sobre ambiente de trabalho, salário e benefícios, cultura da empresa e qualidade de vida no trabalho. No AvaliaTrabalho cada avaliação mostra pontos positivos, pontos negativos, função, tempo de empresa e se a pessoa recomenda a empresa."}},
-{"@type":"Question","name":"Vale a pena trabalhar nessa empresa?","acceptedAnswer":{"@type":"Answer","text":"Compare a nota média, o número de avaliações e os pontos positivos e negativos relatados por quem trabalha ou trabalhou lá. A empresa também pode responder publicamente, para você ver os dois lados."}},
+{"@type":"Question","name":"Vale a pena trabalhar nessa empresa?","acceptedAnswer":{"@type":"Answer","text":"Compare a nota média, o número de avaliações e os pontos positivos e negativos relatados por quem trabalha ou trabalhou lá. A empresa verificada também pode responder publicamente, para você ver os dois lados."}},
 {"@type":"Question","name":"Posso avaliar uma empresa de forma anônima?","acceptedAnswer":{"@type":"Answer","text":"Sim. Você cria sua conta, mas na hora de avaliar escolhe aparecer com seu nome ou de forma anônima. Quem escolhe anônimo nunca é revelado, nem para a empresa."}},
 {"@type":"Question","name":"Quem pode avaliar uma empresa?","acceptedAnswer":{"@type":"Answer","text":"Funcionários atuais e ex-funcionários. A pessoa informa função, tempo de empresa e, se quiser, a faixa de salário. Cada conta pode avaliar a mesma empresa uma vez por ano."}},
-{"@type":"Question","name":"A empresa pode apagar uma avaliação negativa?","acceptedAnswer":{"@type":"Answer","text":"Não. Empresa não paga para melhorar nota nem para esconder avaliação. Avaliação só sai do ar se quebrar uma regra pública, e fica um aviso no lugar explicando o motivo. A empresa pode responder publicamente."}},
+{"@type":"Question","name":"A empresa pode apagar uma avaliação negativa?","acceptedAnswer":{"@type":"Answer","text":"Não. Empresa não paga para melhorar nota nem para esconder avaliação. Avaliação só sai do ar se quebrar uma regra pública, e fica um aviso no lugar explicando o motivo. A empresa verificada pode responder publicamente."}},
 {"@type":"Question","name":"Quais são as melhores empresas para trabalhar?","acceptedAnswer":{"@type":"Answer","text":"As empresas com melhores notas e mais avaliações de funcionários aparecem na busca do AvaliaTrabalho. Notas com poucas avaliações vêm marcadas, para você não tirar conclusão com pouca informação."}}
 ]}
 </script>
@@ -91,6 +91,7 @@ footer a{color:#fff}
 <a class="logo" href="./">🏢 Avalia<span>Trabalho</span></a>
 <nav>
 <a href="#empresas">Empresas</a><a href="#como-funciona">Como funciona</a><a href="#regras">Nossas regras</a><a href="#perguntas">Perguntas</a>
+<a href="#" onclick="abrirVerificarEmpresa();return false">🏢 Sou a empresa</a>
 <span id="areaConta"></span>
 </nav></div></header>
 <main>
@@ -102,7 +103,7 @@ footer a{color:#fff}
 <button class="btn" onclick="buscar()">🔍 Buscar</button>
 </div>
 <button class="btn grande" style="max-width:680px" onclick="abrirAvaliar()">⭐ Avaliar uma empresa</button>
-<p class="mini" style="margin-top:12px">Grátis • Sem escolher lado: a empresa também pode responder • Empresa não paga para melhorar a nota</p>
+<p class="mini" style="margin-top:12px">Grátis • Sem escolher lado: a empresa verificada também pode responder • Empresa não paga para melhorar a nota</p>
 </section>
 
 <section id="empresas">
@@ -117,7 +118,7 @@ footer a{color:#fff}
 <div class="passos">
 <div class="passo"><div class="num">1</div><h3>Crie sua conta e confirme o e-mail</h3><p>Nome, e-mail e senha. Chega um e-mail com link: clique em confirmar e pronto. Seu nome só aparece se você quiser; você pode avaliar de forma anônima.</p></div>
 <div class="passo"><div class="num">2</div><h3>Avalie a empresa</h3><p>Função, tempo de empresa, salário (se quiser), pontos positivos e negativos, e se recomenda. Se souber o CNPJ da empresa, ajuda a identificar a empresa certa.</p></div>
-<div class="passo"><div class="num">3</div><h3>Ajude quem procura emprego</h3><p>Sua avaliação mostra se vale a pena trabalhar lá. A empresa pode responder publicamente.</p></div>
+<div class="passo"><div class="num">3</div><h3>Ajude quem procura emprego</h3><p>Sua avaliação mostra se vale a pena trabalhar lá. A empresa, depois de verificada, pode responder publicamente.</p></div>
 </div>
 </section>
 
@@ -128,7 +129,7 @@ footer a{color:#fff}
 
 <section id="regras" class="card">
 <h2>Nossas regras — transparência, sem escolher lado</h2>
-<p><strong>1. Os dois lados falam.</strong> Quem avalia conta sua experiência. A empresa pode responder publicamente. Ninguém edita nem apaga a fala do outro.</p>
+<p><strong>1. Os dois lados falam.</strong> Quem avalia conta sua experiência. A empresa verificada pode responder publicamente. Ninguém edita nem apaga a fala do outro.</p>
 <p><strong>2. Nada some em silêncio.</strong> Avaliação só sai do ar se quebrar uma regra pública: ameaça, ofensa, dado pessoal de alguém ou informação sigilosa. Se sair, fica um aviso no lugar dizendo o motivo e a data.</p>
 <p><strong>3. Empresa não paga pela nota.</strong> Nenhuma empresa paga para melhorar a nota, esconder avaliação ou aparecer primeiro na busca.</p>
 <p><strong>4. Anonimato protegido.</strong> Quem escolhe avaliar de forma anônima nunca é revelado, nem para a empresa. A conta existe só para evitar abuso, como avaliar a mesma empresa várias vezes.</p>
@@ -137,20 +138,23 @@ footer a{color:#fff}
 <p><strong>7. Quem mantém o site também é protegido.</strong> A identidade de quem mantém o AvaliaTrabalho é preservada: nenhum usuário e nenhuma empresa sabem quem é. Isso protege todo mundo de pressão — ninguém pode pressionar a pessoa por trás do site para apagar avaliação, melhorar nota ou revelar quem avaliou.</p>
 <p><strong>8. Conta confirmada por e-mail.</strong> Ao criar a conta, enviamos um e-mail com link de confirmação. A pessoa clica no link e a conta fica verificada — isso evita cadastro com e-mail de outra pessoa. Confirmar o e-mail não mostra seu nome nas avaliações anônimas.</p>
 <p><strong>9. Regras iguais para todos.</strong> Vale para funcionário, ex-funcionário e empresa: conte sua experiência com respeito, sem ofensa e sem dados pessoais de outras pessoas.</p>
+<p><strong>10. Só empresa verificada responde.</strong> Para responder uma avaliação, a empresa precisa passar por verificação: enviamos um código/link para o e-mail cadastrado no CNPJ na Receita Federal, e só quem tem acesso a essa caixa consegue confirmar. A resposta sai com o selo “✓ Empresa verificada” e a empresa só responde às avaliações do próprio CNPJ. Respostas antigas, de antes da verificação, ficam marcadas como “resposta sem verificação”. A verificação prova o controle do e-mail cadastrado na Receita — que às vezes é o e-mail do contador da empresa.</p>
 <div class="aviso"><strong>Seus dados ficam guardados:</strong> contas, avaliações, respostas e denúncias ficam num banco de dados permanente, então nada some com o tempo. Sua senha fica protegida pelo sistema de login e sua conta é confirmada por e-mail. Você permanece conectado neste aparelho até tocar em Sair. Nunca pedimos senha do gov.br nem da Carteira de Trabalho Digital.</div>
 </section>
 
 <section id="perguntas">
 <h2 style="color:#0b3d91;margin:28px 0 14px">Perguntas frequentes</h2>
 <details><summary>Como saber se a empresa é boa para trabalhar?</summary><p>Leia avaliações de funcionários e ex-funcionários sobre ambiente de trabalho, salário e benefícios, cultura da empresa e qualidade de vida no trabalho. Cada avaliação mostra pontos positivos, pontos negativos, função, tempo de empresa e se a pessoa recomenda.</p></details>
-<details><summary>Vale a pena trabalhar nessa empresa?</summary><p>Compare a nota média, o número de avaliações e os relatos de quem trabalha ou trabalhou lá. A empresa também pode responder, para você ver os dois lados antes de decidir.</p></details>
+<details><summary>Vale a pena trabalhar nessa empresa?</summary><p>Compare a nota média, o número de avaliações e os relatos de quem trabalha ou trabalhou lá. A empresa verificada também pode responder, para você ver os dois lados antes de decidir.</p></details>
 <details><summary>Posso avaliar uma empresa de forma anônima?</summary><p>Sim. Você cria sua conta, mas na hora de avaliar escolhe: com meu nome ou anônimo. Quem escolhe anônimo nunca é revelado, nem para a empresa.</p></details>
 <details><summary>Preciso confirmar meu e-mail para avaliar?</summary><p>Sim. Ao criar a conta, você recebe um e-mail com um link. Clique em confirmar e sua conta fica verificada para entrar e avaliar. Se o e-mail não chegar, confira a caixa de spam ou peça para reenviar na tela de entrada.</p></details>
 <details><summary>Quem pode avaliar?</summary><p>Funcionários atuais e ex-funcionários, informando função e tempo de empresa. O salário é opcional e aparece em faixa. Cada conta avalia a mesma empresa uma vez por ano.</p></details>
-<details><summary>A empresa pode apagar uma avaliação negativa?</summary><p>Não. Empresa não paga para melhorar nota nem esconder avaliação. Avaliação só sai se quebrar regra pública, com aviso no lugar. A empresa pode responder publicamente.</p></details>
+<details><summary>A empresa pode apagar uma avaliação negativa?</summary><p>Não. Empresa não paga para melhorar nota nem esconder avaliação. Avaliação só sai se quebrar regra pública, com aviso no lugar. A empresa verificada pode responder publicamente.</p></details>
+<details><summary>Quem pode responder como empresa?</summary><p>Só a própria empresa, depois de verificada. A verificação envia um código/link para o e-mail cadastrado no CNPJ na Receita Federal: só quem controla essa caixa de e-mail confirma e ganha o selo “✓ Empresa verificada”. A empresa só responde às avaliações do próprio CNPJ e nunca vê quem avaliou de forma anônima. Atenção: em muitas empresas, o e-mail cadastrado na Receita é o do contador — nesse caso, peça ao contador para encaminhar o código ou atualizar o e-mail do CNPJ.</p></details>
 <details><summary>Quais são as melhores empresas para trabalhar?</summary><p>As de nota mais alta e mais avaliações aparecem na busca. Notas com poucas avaliações vêm marcadas como “poucas avaliações”.</p></details>
 </section>
 
+<section id="telaEmpresa" class="oculto"></section>
 <section id="telaConta" class="oculto"></section>
 <section id="telaAvaliar" class="oculto"></section>
 </main>
@@ -228,12 +232,93 @@ el.innerHTML='<div class="grade">'+grupos.map(g=>{const m=media(g.lista);const u
 function verEmpresaChave(chave){const g=empresasAgrupadas().find(x=>x.chave===chave);if(!g)return;const m=media(g.lista);const el=document.getElementById("detalheEmpresa");el.classList.remove("oculto");
 el.innerHTML='<div class="card"><h2>'+esc(g.nome)+' — '+esc(g.cidade)+'</h2>'+(g.cnpj?'<p class="mini">CNPJ: '+esc(formatarCNPJ(g.cnpj))+'</p>':'')+'<p><span class="estrelas">'+estrelas(m)+'</span> <strong>'+m.toFixed(1).replace(".",",")+'</strong> • '+g.lista.length+' avaliação(ões)'+(g.lista.length<5?' <span class="selo amarelo">poucas avaliações — tire conclusões com cuidado</span>':'')+'</p></div>'
 +g.lista.slice().sort((a,b)=>b.ts-a.ts).map(a=>'<div class="card"><p><span class="estrelas">'+estrelas(a.nota)+'</span> <strong>'+(a.anonimo?"Anônimo":esc(a.nome))+'</strong></p><p><span class="selo">'+(a.atual?"Funcionário atual":"Ex-funcionário")+'</span><span class="selo verde">vínculo declarado</span>'+(a.recomenda?'<span class="selo verde">recomenda</span>':'<span class="selo">não recomenda</span>')+'</p><p class="mini">'+esc(a.funcao)+' • '+esc(a.tempo)+' de empresa'+(a.salario?' • Salário: '+esc(a.salario):'')+' • '+dataFmt(a.ts)+'</p><p class="pos" style="margin-top:10px">👍 <strong>Pontos positivos:</strong> '+esc(a.positivos)+'</p><p class="neg">👎 <strong>Pontos negativos:</strong> '+esc(a.negativos)+'</p>'
-+(a.respostaEmpresa?'<div class="resposta"><strong>Resposta da empresa</strong> <span class="mini">('+dataFmt(a.respostaEmpresa.ts)+')</span><p>'+esc(a.respostaEmpresa.texto)+'</p></div>':'<p style="margin-top:12px"><button class="btn claro" onclick="responderEmpresa(\''+esc(a.id)+'\')">🏢 Responder como empresa</button></p>')
++(a.respostaEmpresa?'<div class="resposta"><strong>Resposta da empresa</strong> '+(a.respostaEmpresa.verificada?'<span class="selo verde">✓ Empresa verificada</span>':'<span class="selo amarelo">resposta sem verificação (anterior à verificação)</span>')+' <span class="mini">('+dataFmt(a.respostaEmpresa.ts)+')</span><p>'+esc(a.respostaEmpresa.texto)+'</p>'+(empresaVerificadaPara(a)?'<p style="margin-top:10px"><button class="btn claro" onclick="responderEmpresa(\''+esc(a.id)+'\')">✏️ Editar resposta da empresa</button></p>':'')+'</div>':'<p style="margin-top:12px"><button class="btn claro" onclick="responderEmpresa(\''+esc(a.id)+'\')">🏢 Responder como empresa</button></p>')
 +'<p style="margin-top:10px"><button class="btn claro" onclick="denunciar(\''+esc(a.id)+'\')">🚩 Denunciar</button></p><div id="acao-'+esc(a.id)+'"></div></div>').join("");
 el.scrollIntoView({behavior:"smooth"})}
 function denunciar(id){const den=JSON.parse(localStorage.getItem("avalia_denuncias")||"[]");if(!den.includes(id)){den.push(id);localStorage.setItem("avalia_denuncias",JSON.stringify(den));sb("denuncias",{method:"POST",headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json"},body:JSON.stringify({dados:{avaliacao_id:id,ts:Date.now()}})})}document.getElementById("acao-"+id).innerHTML='<div class="aviso">Denúncia registrada. Avaliação só sai do ar se quebrar uma regra pública (ameaça, ofensa, dado pessoal ou informação sigilosa) — nunca só por ser negativa. Se você é a empresa, responda publicamente: é o caminho mais rápido e transparente.</div>'}
-function responderEmpresa(id){document.getElementById("acao-"+id).innerHTML='<label>Resposta pública da empresa</label><textarea id="resp-'+esc(id)+'" maxlength="1000" placeholder="Responda com respeito. Não tente identificar quem avaliou."></textarea><p style="margin-top:10px"><button class="btn" onclick="enviarResposta(\''+esc(id)+'\')">Publicar resposta da empresa</button></p>'}
-function enviarResposta(id){const txt=document.getElementById("resp-"+id).value.trim();if(txt.length<3){alert("Escreva a resposta da empresa.");return}const a=avaliacoes[id];if(!a)return;a.respostaEmpresa={texto:txt.slice(0,1000),ts:Date.now()};publicar(TOPICO_AVAL+a.id,a);sbUpsert("respostas",{id:"resp_"+a.id,avaliacao_id:a.id,dados:a.respostaEmpresa});sbUpsert("avaliacoes",{id:a.id,dados:a});verEmpresaChave(chaveEmpresa(a))}
+function mascararEmail(email){const partes=String(email||"").split("@");if(partes.length!==2)return "";const u=partes[0];return (u.length<=2?u[0]+"****":u.slice(0,2)+"****")+"@"+partes[1]}
+function empresasVerificadasLocais(){try{return JSON.parse(localStorage.getItem("avalia_empresas_verificadas")||"{}")}catch(e){return{}}}
+function minhasEmpresasVerificadas(){if(!eu)return[];const locais=(empresasVerificadasLocais()[norm(eu.email)]||[]);const perfil=eu.empresasVerificadas||[];const mapa={};[...perfil,...locais].forEach(v=>{if(v&&v.cnpj)mapa[soDigitos(v.cnpj)]=v});return Object.values(mapa)}
+function empresaVerificadaPara(a){if(!eu||!a)return null;const lista=minhasEmpresasVerificadas();const cnpjA=soDigitos(a.cnpj);
+if(cnpjA.length===14)return lista.find(v=>soDigitos(v.cnpj)===cnpjA)||null;
+return lista.find(v=>{const nomeOk=norm(v.nome)&& (norm(a.empresa).includes(norm(v.nome))||norm(v.nome).includes(norm(a.empresa)));const cidadeOk=!v.cidade||norm(a.cidade).includes(norm(String(v.cidade).split(" - ")[0]));return nomeOk&&cidadeOk})||null}
+async function registrarEmpresaVerificada(v){if(!eu)return;eu.empresasVerificadas=minhasEmpresasVerificadas().filter(x=>soDigitos(x.cnpj)!==soDigitos(v.cnpj));eu.empresasVerificadas.push(v);
+const todas=empresasVerificadasLocais();todas[norm(eu.email)]=eu.empresasVerificadas;localStorage.setItem("avalia_empresas_verificadas",JSON.stringify(todas));
+await salvarConta();
+sbUpsert("empresas_verificadas",{cnpj:soDigitos(v.cnpj),email_mascarado:v.emailMascarado||"",verificado_em:new Date(v.verificadoEm||Date.now()).toISOString(),dados:{nome:v.nome||"",cidade:v.cidade||"",conta:norm(eu.email)}})}
+let verificacao={};
+function abrirVerificarEmpresa(cnpjPre,avaliacaoId){if(!eu){abrirConta("cadastro");return}
+verificacao={avaliacaoId:avaliacaoId||null};
+const el=document.getElementById("telaEmpresa");el.classList.remove("oculto");
+const jaVerificadas=minhasEmpresasVerificadas();
+el.innerHTML='<div class="card" style="max-width:640px;margin:24px auto"><h2>🏢 Sou a empresa — verificar minha empresa</h2>'
++'<p>Só a própria empresa responde às avaliações, e só depois de verificada. A verificação é simples: você informa o <strong>CNPJ</strong>, e nós enviamos um código/link para o <strong>e-mail cadastrado nesse CNPJ na Receita Federal</strong>. Quem tem acesso a essa caixa de e-mail confirma — e a empresa ganha o selo <span class="selo verde">✓ Empresa verificada</span>.</p>'
++'<div class="aviso">⚠️ Atenção: em muitas empresas, o e-mail cadastrado na Receita é o <strong>e-mail do contador</strong>. Se for o seu caso, peça ao contador para encaminhar o código, ou atualize o e-mail do CNPJ na Receita. A verificação prova o controle desse e-mail cadastrado.</div>'
++(jaVerificadas.length?'<div class="ok">Empresas já verificadas na sua conta:<br>'+jaVerificadas.map(v=>'<strong>'+esc(v.nome||"Empresa")+'</strong> — CNPJ '+esc(formatarCNPJ(v.cnpj))+' <span class="selo verde">✓ verificada</span>').join("<br>")+'</div>':"")
++'<div id="verifMsg"></div>'
++'<label>CNPJ da empresa</label><input id="vCnpj" type="text" inputmode="numeric" maxlength="18" placeholder="00.000.000/0000-00" value="'+esc(cnpjPre?formatarCNPJ(cnpjPre):"")+'" oninput="this.value=formatarCNPJ(this.value)">'
++'<p style="margin-top:16px"><button class="btn grande" id="btnVerif" onclick="consultarEmpresaVerificacao()">Consultar empresa</button></p>'
++'<div id="verifEtapa"></div>'
++'<p class="mini" style="margin-top:12px">A empresa verificada só responde às avaliações do próprio CNPJ e nunca vê quem avaliou de forma anônima.</p></div>';
+el.scrollIntoView({behavior:"smooth"})}
+async function consultarEmpresaVerificacao(){const cnpj=soDigitos(document.getElementById("vCnpj").value);const msg=document.getElementById("verifMsg");const etapa=document.getElementById("verifEtapa");
+if(!cnpjValido(cnpj)){msg.innerHTML='<div class="erro">Confira o CNPJ digitado.</div>';return}
+msg.innerHTML="";etapa.innerHTML='<p class="mini">Consultando a base pública da Receita Federal...</p>';
+let nome="",cidade="",situacao="",email="";
+const dados=await buscarCNPJ("https://brasilapi.com.br/api/cnpj/v1/"+cnpj);
+if(dados&&!dados.naoEncontrado){nome=caixaLegivel(dados.nome_fantasia||dados.razao_social||"");cidade=caixaLegivel(dados.municipio||"")+(dados.uf?" - "+dados.uf:"");situacao=String(dados.descricao_situacao_cadastral||"").toUpperCase();email=String(dados.email||"").trim()}
+if(!email){const alt=await buscarCNPJ("https://publica.cnpj.ws/cnpj/"+cnpj);
+if(alt&&!alt.naoEncontrado&&alt.estabelecimento){email=String(alt.estabelecimento.email||"").trim();
+if(!nome)nome=caixaLegivel(alt.estabelecimento.nome_fantasia||alt.razao_social||"");
+if(!cidade&&alt.estabelecimento.cidade)cidade=caixaLegivel(alt.estabelecimento.cidade.nome||"")+(alt.estabelecimento.estado?" - "+alt.estabelecimento.estado.sigla:"");
+if(!situacao)situacao=String(alt.estabelecimento.situacao_cadastral||"").toUpperCase()}}
+if(!nome&&!email){etapa.innerHTML='<div class="erro">Não encontramos esse CNPJ na base pública, ou a consulta está fora do ar. Confira os números e tente de novo em alguns minutos.</div>';return}
+verificacao.cnpj=cnpj;verificacao.nome=nome;verificacao.cidade=cidade;verificacao.email=norm(email);
+let html='<div class="ok">Empresa encontrada: <strong>'+esc(nome||"—")+'</strong>'+(cidade?' — '+esc(cidade):"")+(situacao?' • Situação: '+esc(situacao.toLowerCase()):"")+'<br>CNPJ '+esc(formatarCNPJ(cnpj))+'</div>';
+if(email&&/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){
+html+='<p>Vamos enviar um código/link de verificação para o e-mail cadastrado na Receita:</p><p style="font-size:20px;font-weight:800;margin:10px 0">'+esc(mascararEmail(email))+'</p>'
++'<p class="mini">Mostramos o e-mail mascarado para proteger o endereço. Se essa caixa é do contador, peça para ele encaminhar o código.</p>'
++'<p style="margin-top:14px"><button class="btn grande" id="btnCodigo" onclick="enviarCodigoEmpresa()">Enviar código para esse e-mail</button></p><div id="verifCodigo"></div>'}
+else{html+='<div class="aviso">Este CNPJ <strong>não tem e-mail cadastrado</strong> na base pública da Receita, então não conseguimos enviar o código de verificação. Você pode atualizar o e-mail do CNPJ na Receita Federal (pelo contador) e voltar aqui, ou pedir uma verificação manual: registramos seu pedido e analisamos sem prazo prometido.</div>'
++'<p style="margin-top:14px"><button class="btn grande" onclick="pedirVerificacaoManual()">Pedir verificação manual</button></p><div id="verifCodigo"></div>'}
+etapa.innerHTML=html}
+async function enviarCodigoEmpresa(){if(!verificacao.email||!verificacao.cnpj)return;const btn=document.getElementById("btnCodigo");btn.disabled=true;btn.textContent="Enviando...";
+localStorage.setItem("avalia_verif_pendente",JSON.stringify({cnpj:verificacao.cnpj,nome:verificacao.nome,cidade:verificacao.cidade,emailEmpresa:verificacao.email,conta:norm(eu.email),avaliacaoId:verificacao.avaliacaoId||null,ts:Date.now()}));
+const r=await authChamar("otp?redirect_to="+encodeURIComponent(SITE_URL),{email:verificacao.email,create_user:true,data:{nome:verificacao.nome||"Empresa"},options:{email_redirect_to:SITE_URL}});
+btn.disabled=false;btn.textContent="Reenviar código para esse e-mail";
+const el=document.getElementById("verifCodigo");
+if(!r.ok){el.innerHTML='<div class="erro">Não foi possível enviar agora (limite de envios ou instabilidade). Espere alguns minutos e tente de novo.</div>';return}
+el.innerHTML='<div class="ok">Código/link enviado para <strong>'+esc(mascararEmail(verificacao.email))+'</strong>. Abra essa caixa de e-mail e clique no link para confirmar — ou digite abaixo o código de 6 dígitos, se o e-mail trouxer um.</div>'
++'<label>Código de 6 dígitos (se veio no e-mail)</label><input id="vCodigo" type="text" inputmode="numeric" maxlength="6" placeholder="000000">'
++'<p style="margin-top:14px"><button class="btn grande" onclick="confirmarCodigoEmpresa()">Confirmar código e verificar empresa</button></p><div id="verifConfirm"></div>'}
+async function confirmarCodigoEmpresa(){const token=soDigitos(document.getElementById("vCodigo").value);const el=document.getElementById("verifConfirm");
+if(token.length!==6){el.innerHTML='<div class="erro">Digite o código de 6 dígitos que chegou no e-mail da empresa — ou clique no link do e-mail.</div>';return}
+const r=await authChamar("verify",{type:"email",email:verificacao.email,token});
+if(!r.ok){el.innerHTML='<div class="erro">Código incorreto ou vencido. Confira o e-mail mais recente ou reenvie o código.</div>';return}
+await concluirVerificacaoEmpresa(verificacao.cnpj,verificacao.nome,verificacao.cidade,verificacao.email,verificacao.avaliacaoId)}
+async function concluirVerificacaoEmpresa(cnpj,nome,cidade,emailEmpresa,avaliacaoId){
+await registrarEmpresaVerificada({cnpj:soDigitos(cnpj),nome:nome||"",cidade:cidade||"",emailMascarado:mascararEmail(emailEmpresa||""),verificadoEm:Date.now()});
+localStorage.removeItem("avalia_verif_pendente");
+const el=document.getElementById("telaEmpresa");el.classList.remove("oculto");
+el.innerHTML='<div class="card" style="max-width:640px;margin:24px auto"><div class="ok">🎉 Empresa verificada! <strong>'+esc(nome||"")+'</strong> — CNPJ '+esc(formatarCNPJ(cnpj))+' <span class="selo verde">✓ Empresa verificada</span></div><p>Agora sua conta pode responder às avaliações desta empresa. As respostas saem com o selo de empresa verificada.</p>'
++(avaliacaoId?'<p style="margin-top:14px"><button class="btn grande" onclick="responderEmpresa(\''+esc(avaliacaoId)+'\')">Responder à avaliação agora</button></p>':"")+'</div>';
+el.scrollIntoView({behavior:"smooth"});
+if(avaliacaoId&&avaliacoes[avaliacaoId])verEmpresaChave(chaveEmpresa(avaliacoes[avaliacaoId]))}
+function pedirVerificacaoManual(){sb("denuncias",{method:"POST",headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json"},body:JSON.stringify({dados:{tipo:"verificacao_empresa_manual",cnpj:verificacao.cnpj||"",nome:verificacao.nome||"",cidade:verificacao.cidade||"",email_contato:eu?norm(eu.email):"",ts:Date.now()}})});
+document.getElementById("verifCodigo").innerHTML='<div class="ok">Pedido de verificação manual registrado. Não prometemos prazo: enquanto isso, a empresa ainda não pode responder. Atualizar o e-mail do CNPJ na Receita e verificar pelo código é o caminho mais rápido.</div>'}
+function responderEmpresa(id){const a=avaliacoes[id];if(!a)return;
+if(!eu){abrirConta("cadastro");return}
+const verificada=empresaVerificadaPara(a);
+const caixa=document.getElementById("acao-"+id);
+if(!verificada){caixa.innerHTML='<div class="aviso">🏢 Só a <strong>própria empresa, depois de verificada</strong>, pode responder a esta avaliação. A verificação envia um código/link para o e-mail cadastrado no CNPJ na Receita Federal.</div><p style="margin-top:10px"><button class="btn" onclick="abrirVerificarEmpresa(\''+esc(soDigitos(a.cnpj))+'\',\''+esc(a.id)+'\')">Verificar minha empresa</button></p>';
+caixa.scrollIntoView({behavior:"smooth"});return}
+caixa.innerHTML='<div class="ok">Você responde como <strong>'+esc(verificada.nome||a.empresa)+'</strong> <span class="selo verde">✓ Empresa verificada</span></div><label>Resposta pública da empresa</label><textarea id="resp-'+esc(id)+'" maxlength="1000" placeholder="Responda com respeito. Não tente identificar quem avaliou.">'+esc(a.respostaEmpresa&&a.respostaEmpresa.verificada?a.respostaEmpresa.texto:"")+'</textarea><p style="margin-top:10px"><button class="btn" onclick="enviarResposta(\''+esc(id)+'\')">Publicar resposta da empresa verificada</button></p>';
+caixa.scrollIntoView({behavior:"smooth"})}
+function enviarResposta(id){const a=avaliacoes[id];if(!a)return;const verificada=empresaVerificadaPara(a);
+if(!verificada){alert("Só a empresa verificada pode responder. Faça a verificação da empresa primeiro.");return}
+const txt=document.getElementById("resp-"+id).value.trim();if(txt.length<3){alert("Escreva a resposta da empresa.");return}
+a.respostaEmpresa={texto:txt.slice(0,1000),ts:Date.now(),verificada:true,cnpj:soDigitos(verificada.cnpj)};
+publicar(TOPICO_AVAL+a.id,a);sbUpsert("respostas",{id:"resp_"+a.id,avaliacao_id:a.id,dados:a.respostaEmpresa});sbUpsert("avaliacoes",{id:a.id,dados:a});verEmpresaChave(chaveEmpresa(a))}
 function renderConta(){const el=document.getElementById("areaConta");if(eu){el.innerHTML='<strong>Olá, '+esc(eu.nome.split(" ")[0])+'</strong>'+(eu._verificado?' <span class="selo verde">e-mail confirmado ✓</span>':'')+' <button class="btn claro" onclick="sair()">Sair</button>'}else{el.innerHTML='<button class="btn claro" onclick="abrirConta(\'login\')">Entrar</button> <button class="btn" onclick="abrirConta(\'cadastro\')">Cadastrar</button>'}}
 function abrirConta(modo){const el=document.getElementById("telaConta");el.classList.remove("oculto");const cad=modo==="cadastro";
 el.innerHTML='<div class="card" style="max-width:560px;margin:24px auto"><h2>'+(cad?"Criar sua conta":"Entrar")+'</h2><div class="aviso">ℹ️ Seu nome só aparece se você quiser. Você pode avaliar de forma anônima.</div><div id="contaMsg"></div>'
@@ -244,8 +329,8 @@ el.innerHTML='<div class="card" style="max-width:560px;margin:24px auto"><h2>'+(
 el.scrollIntoView({behavior:"smooth"})}
 function contaErro(m){document.getElementById("contaMsg").innerHTML='<div class="erro">'+esc(m)+'</div>'}
 async function salvarConta(){const hash=await sha256hex(norm(eu.email));let pacote;
-if(eu._senha){pacote=await criptografar({nome:eu.nome,email:eu.email,avaliadas:eu.avaliadas||{},criadaEm:eu.criadaEm||Date.now(),verificado:!!eu._verificado},eu._senha)}
-else{pacote={v:3,perfil:{nome:eu.nome,email:eu.email,avaliadas:eu.avaliadas||{},criadaEm:eu.criadaEm||Date.now(),verificado:!!eu._verificado}}}
+if(eu._senha){pacote=await criptografar({nome:eu.nome,email:eu.email,avaliadas:eu.avaliadas||{},empresasVerificadas:eu.empresasVerificadas||[],criadaEm:eu.criadaEm||Date.now(),verificado:!!eu._verificado},eu._senha)}
+else{pacote={v:3,perfil:{nome:eu.nome,email:eu.email,avaliadas:eu.avaliadas||{},empresasVerificadas:eu.empresasVerificadas||[],criadaEm:eu.criadaEm||Date.now(),verificado:!!eu._verificado}}}
 publicar(TOPICO_CONTA+hash,pacote);sbUpsert("contas",{email_hash:hash,pacote});
 if(eu._senha&&!eu._auth)localStorage.setItem("avalia_sessao",JSON.stringify({email:eu.email,senha:eu._senha}))}
 async function perfilDoPacote(pacote,senha){if(!pacote)return null;
@@ -341,6 +426,19 @@ let email="",nome="";
 try{const ru=await fetch(SB_URL+"/auth/v1/user",{headers:{apikey:SB_KEY,Authorization:"Bearer "+tokenHash}});if(ru.ok){const u=await ru.json();email=norm(u.email||"");nome=u.user_metadata?u.user_metadata.nome||"":""}}catch(e){}
 guardarSessaoAuth({access_token:tokenHash,refresh_token:refresh,expires_in:parseInt(hash.get("expires_in")||"3600",10),user:{email,user_metadata:{nome}}});
 history.replaceState(null,"",location.pathname+location.search);
+let pendente=null;try{pendente=JSON.parse(localStorage.getItem("avalia_verif_pendente")||"null")}catch(e){}
+if(email&&pendente&&norm(pendente.emailEmpresa)===email&&Date.now()-(pendente.ts||0)<7*24*3600*1000){
+const contaOriginal=pendente.conta;
+if(contaOriginal&&contaOriginal!==email){const todas=empresasVerificadasLocais();const lista=(todas[contaOriginal]||[]).filter(v=>soDigitos(v.cnpj)!==soDigitos(pendente.cnpj));
+lista.push({cnpj:soDigitos(pendente.cnpj),nome:pendente.nome||"",cidade:pendente.cidade||"",emailMascarado:mascararEmail(email),verificadoEm:Date.now()});
+todas[contaOriginal]=lista;localStorage.setItem("avalia_empresas_verificadas",JSON.stringify(todas));
+sbUpsert("empresas_verificadas",{cnpj:soDigitos(pendente.cnpj),email_mascarado:mascararEmail(email),verificado_em:new Date().toISOString(),dados:{nome:pendente.nome||"",cidade:pendente.cidade||"",conta:contaOriginal}});
+localStorage.removeItem("avalia_verif_pendente");
+const el=document.getElementById("telaEmpresa");el.classList.remove("oculto");
+el.innerHTML='<div class="card" style="max-width:640px;margin:24px auto"><div class="ok">🎉 Empresa verificada! <strong>'+esc(pendente.nome||"")+'</strong> — CNPJ '+esc(formatarCNPJ(pendente.cnpj))+' <span class="selo verde">✓ Empresa verificada</span></div><p>A verificação foi ligada à sua conta <strong>'+esc(contaOriginal)+'</strong>. Entre com essa conta para responder às avaliações da empresa.</p><p style="margin-top:14px"><button class="btn grande" onclick="abrirConta(\'login\')">Entrar com minha conta</button></p></div>';
+el.scrollIntoView({behavior:"smooth"});return}
+await carregarPerfil(email,null,nome,true);
+await concluirVerificacaoEmpresa(pendente.cnpj,pendente.nome,pendente.cidade,email,pendente.avaliacaoId);return}
 if(email){await carregarPerfil(email,null,nome,true);
 const el=document.getElementById("telaConta");el.classList.remove("oculto");
 el.innerHTML='<div class="ok" style="max-width:560px;margin:24px auto">🎉 Conta confirmada! Bem-vindo(a)'+(eu&&eu.nome?", "+esc(eu.nome.split(" ")[0]):"")+'. Agora você já pode avaliar uma empresa, com seu nome ou de forma anônima.</div>';
