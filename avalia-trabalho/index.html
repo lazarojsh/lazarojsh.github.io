@@ -178,7 +178,34 @@ function norm(s){return String(s||"").toLowerCase().normalize("NFD").replace(/[\
 function soDigitos(v){return String(v||"").replace(/\D/g,"")}
 function formatarCNPJ(v){const d=soDigitos(v).slice(0,14);if(d.length<=2)return d;if(d.length<=5)return d.slice(0,2)+"."+d.slice(2);if(d.length<=8)return d.slice(0,2)+"."+d.slice(2,5)+"."+d.slice(5);if(d.length<=12)return d.slice(0,2)+"."+d.slice(2,5)+"."+d.slice(5,8)+"/"+d.slice(8);return d.slice(0,2)+"."+d.slice(2,5)+"."+d.slice(5,8)+"/"+d.slice(8,12)+"-"+d.slice(12)}
 function cnpjValido(v){const d=soDigitos(v);if(d.length!==14||/^(\d)\1{13}$/.test(d))return false;const calc=n=>{let soma=0,peso=n-7;for(let i=0;i<n;i++){soma+=+d[i]*peso--;if(peso<2)peso=9}const r=soma%11;return r<2?0:11-r};return calc(12)===+d[12]&&calc(13)===+d[13]}
-function mascaraCNPJ(el){el.value=formatarCNPJ(el.value)}
+function mascaraCNPJ(el){el.value=formatarCNPJ(el.value);agendarConsultaCNPJ()}
+let cnpjTimer=null,cnpjConsultado="",cnpjDados=null;
+function caixaLegivel(t){return String(t||"").toLowerCase().replace(/(^|\s)(\S)/g,(m,a,b)=>a+b.toUpperCase()).replace(/\b(Sa|S\/a|Ltda|Me|Epp|Eireli)\b/g,m=>m.toUpperCase())}
+function agendarConsultaCNPJ(){clearTimeout(cnpjTimer);const el=document.getElementById("aCnpj");if(!el)return;const d=soDigitos(el.value);
+if(d.length<14||!cnpjValido(d)){const st=document.getElementById("cnpjStatus");if(st&&d.length<14)st.innerHTML="";if(d!==cnpjConsultado)cnpjDados=null;return}
+if(d===cnpjConsultado)return;cnpjTimer=setTimeout(()=>consultarCNPJ(d),600)}
+async function buscarCNPJ(url){const ctrl=new AbortController();const t=setTimeout(()=>ctrl.abort(),6000);
+try{const r=await fetch(url,{signal:ctrl.signal});clearTimeout(t);if(r.status===404)return{naoEncontrado:true};if(!r.ok)return null;return await r.json()}catch(e){clearTimeout(t);return null}}
+async function consultarCNPJ(d){const st=document.getElementById("cnpjStatus");if(!st)return;cnpjConsultado=d;
+st.innerHTML='<p class="mini">Consultando o CNPJ na base pública da Receita Federal...</p>';
+let dados=await buscarCNPJ("https://brasilapi.com.br/api/cnpj/v1/"+d);
+if(!dados||dados.naoEncontrado){const alt=await buscarCNPJ("https://minhareceita.org/"+d);if(alt&&!alt.naoEncontrado)dados=alt;else if(dados&&dados.naoEncontrado&&alt&&alt.naoEncontrado){st.innerHTML='<div class="aviso">Não encontramos esse CNPJ na base pública. Confira os números — ou preencha o nome e a cidade na mão e siga normalmente.</div>';return}else if(!dados){st.innerHTML="";cnpjConsultado="";return}}
+const razao=caixaLegivel(dados.razao_social||"");const fantasia=caixaLegivel(dados.nome_fantasia||"");
+const nome=fantasia||razao;const cidade=caixaLegivel(dados.municipio||"")+(dados.uf?" - "+dados.uf:"");
+const situacao=String(dados.descricao_situacao_cadastral||"").toUpperCase();
+cnpjDados={nome,cidade};
+const campoNome=document.getElementById("aEmpresa"),campoCidade=document.getElementById("aCidade");
+let preencheu=false,conflito=false;
+if(campoNome&&!campoNome.value.trim()&&nome){campoNome.value=nome;preencheu=true}else if(campoNome&&nome&&norm(campoNome.value)!==norm(nome))conflito=true;
+if(campoCidade&&!campoCidade.value.trim()&&cidade){campoCidade.value=cidade;preencheu=true}else if(campoCidade&&cidade&&norm(campoCidade.value)!==norm(cidade))conflito=true;
+let html='<div class="ok">✓ Empresa encontrada na Receita Federal<br><strong>'+esc(razao||nome)+'</strong>'+(cidade?' — '+esc(cidade):'')+(situacao?' • Situação: '+esc(situacao.toLowerCase()):'')+'</div>';
+if(situacao&&situacao!=="ATIVA")html+='<div class="aviso">⚠️ Atenção: esta empresa consta como '+esc(situacao.toLowerCase())+' na Receita Federal. Você ainda pode avaliar — ex-funcionário pode avaliar empresa fechada.</div>';
+if(preencheu)html+='<p class="mini">Preenchemos o nome e a cidade para você. Confira antes de publicar.</p>';
+if(conflito)html+='<p style="margin-top:8px"><button type="button" class="btn claro" onclick="usarDadosReceita()">Usar nome e cidade da Receita</button></p>';
+st.innerHTML=html}
+function usarDadosReceita(){if(!cnpjDados)return;const n=document.getElementById("aEmpresa"),c=document.getElementById("aCidade");
+if(n&&cnpjDados.nome)n.value=cnpjDados.nome;if(c&&cnpjDados.cidade)c.value=cnpjDados.cidade;
+const st=document.getElementById("cnpjStatus");if(st)st.innerHTML='<div class="ok">✓ Nome e cidade atualizados com os dados da Receita Federal.</div>'}
 function chaveEmpresa(a){const c=soDigitos(a.cnpj);return c.length===14?"cnpj:"+c:norm(a.empresa)+"|"+norm(a.cidade)}
 function estrelas(n){n=Math.round(n);return "★".repeat(n)+"☆".repeat(5-n)}
 function dataFmt(ts){try{return new Date(ts).toLocaleDateString("pt-BR")}catch(e){return ""}}
@@ -278,11 +305,11 @@ async function sair(){try{const a=JSON.parse(localStorage.getItem("avalia_auth")
 eu=null;localStorage.removeItem("avalia_sessao");localStorage.removeItem("avalia_auth");renderConta()}
 let form={nota:0,atual:true,recomenda:true,anonimo:false};
 function escolha(campo,valor,btn){form[campo]=valor;btn.parentElement.querySelectorAll("button").forEach(b=>b.classList.remove("sel"));btn.classList.add("sel")}
-function abrirAvaliar(){if(!eu){abrirConta("cadastro");return}form={nota:0,atual:true,recomenda:true,anonimo:false};const el=document.getElementById("telaAvaliar");el.classList.remove("oculto");
+function abrirAvaliar(){if(!eu){abrirConta("cadastro");return}form={nota:0,atual:true,recomenda:true,anonimo:false};cnpjConsultado="";cnpjDados=null;const el=document.getElementById("telaAvaliar");el.classList.remove("oculto");
 el.innerHTML='<div class="card" style="max-width:680px;margin:24px auto"><h2>Avaliar uma empresa</h2><div class="aviso">ℹ️ Seu nome só aparece se você quiser. Você pode avaliar de forma anônima.</div><div id="avalMsg"></div>'
 +'<label>Nome da empresa</label><input id="aEmpresa" type="text" maxlength="100" placeholder="Ex.: Mercado Bom Preço">'
 +'<label>Cidade</label><input id="aCidade" type="text" maxlength="80" placeholder="Ex.: Ipatinga - MG">'
-+'<label>CNPJ da empresa (se souber)</label><input id="aCnpj" type="text" inputmode="numeric" maxlength="18" placeholder="00.000.000/0000-00" oninput="mascaraCNPJ(this)"><p class="mini">Opcional. Se souber o CNPJ, ajuda a identificar a empresa certa e a não confundir com outra de mesmo nome.</p>'
++'<label>CNPJ da empresa (se souber)</label><input id="aCnpj" type="text" inputmode="numeric" maxlength="18" placeholder="00.000.000/0000-00" oninput="mascaraCNPJ(this)"><p class="mini">Opcional. Se souber o CNPJ, ajuda a identificar a empresa certa. Ao completar o CNPJ, buscamos o nome e a cidade na base pública da Receita Federal para você.</p><div id="cnpjStatus"></div>'
 +'<label>Sua função / cargo</label><input id="aFuncao" type="text" maxlength="80" placeholder="Ex.: Auxiliar de serviços gerais">'
 +'<label>Tempo de empresa</label><select id="aTempo"><option>menos de 6 meses</option><option>6 meses a 1 ano</option><option>1 a 2 anos</option><option>2 a 5 anos</option><option>mais de 5 anos</option></select>'
 +'<label>Salário (opcional, em faixa)</label><select id="aSalario"><option value="">Prefiro não dizer</option><option>até R$ 1.500</option><option>R$ 1.500 a R$ 2.000</option><option>R$ 2.000 a R$ 3.000</option><option>R$ 3.000 a R$ 5.000</option><option>acima de R$ 5.000</option></select>'
