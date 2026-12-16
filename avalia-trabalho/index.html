@@ -478,12 +478,12 @@ if(sessao&&!sessao.email&&sessao.access_token){try{const ru=await fetch(SB_URL+"
 if(sessao&&sessao.email){await carregarPerfil(norm(sessao.email),null,sessao.nome||"",true);return}}}catch(e){}
 try{const s=JSON.parse(localStorage.getItem("avalia_sessao")||"null");if(!s)return;const pacote=await buscarConta(s.email);const perfil=await perfilDoPacote(pacote,s.senha);if(!perfil)return;eu=perfil;eu.email=norm(s.email);eu.avaliadas=eu.avaliadas||{};eu._senha=s.senha;eu._auth=false;eu._verificado=!!perfil.verificado;renderConta()}catch(e){}}
 
-const HASHES_RESPONSAVEL=["616c4b174ca6373f818c7c05d5968f6062e38e666801ee8d4837b0e7028a6583","81682b6d55617dc5b8b947f90f95a07ca1320bd05fb35162359fadf0823f219e","0f3a5f22718f68e87ef18738e7aedb363be39c9ab800f2f31507021114e51d69","327756063b4c836744785228945228129ba777b6f93c2a1af77112a1677fd74a"];
+const HASH_RESPONSAVEL="616c4b174ca6373f818c7c05d5968f6062e38e666801ee8d4837b0e7028a6583";
 let chatTipo="duvida",chatMensagens=[];
 async function hashConta(email){return sha256hex(norm(email))}
 async function ehResponsavel(){if(!eu)return false;let email=norm(eu.email);
 if(!email){try{const a=JSON.parse(localStorage.getItem("avalia_auth")||"null");if(a&&a.email)email=norm(a.email)}catch(e){}}
-if(!email)return false;eu.email=email;return HASHES_RESPONSAVEL.includes(await hashConta(email))}
+if(!email)return false;eu.email=email;return (await hashConta(email))===HASH_RESPONSAVEL}
 function fecharChat(){document.getElementById("chatJanela").classList.add("oculto")}
 async function abrirChat(){const j=document.getElementById("chatJanela");j.classList.remove("oculto");const corpo=document.getElementById("chatCorpo");
 if(!eu){corpo.innerHTML='<p><strong>Para falar com a gente, entre na sua conta.</strong></p><p style="margin:10px 0">Assim a gente sabe para quem responder e a resposta aparece aqui no chat quando você voltar logado. Não aceitamos mensagem sem conta, para evitar abuso e spam.</p><p style="margin-top:14px"><button class="btn grande" onclick="fecharChat();abrirConta(\'login\')">Entrar</button></p><p style="margin-top:10px"><button class="btn claro grande" onclick="fecharChat();abrirConta(\'cadastro\')">Criar conta grátis</button></p>';return}
