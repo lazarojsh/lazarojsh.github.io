@@ -363,8 +363,10 @@ if(senha){try{return await descriptografar(pacote,senha)}catch(e){return null}}
 return null}async function buscarConta(email){const hash=await sha256hex(norm(email));const linhas=await sb("contas?email_hash=eq."+hash+"&select=pacote");if(Array.isArray(linhas)&&linhas.length&&linhas[0].pacote)return linhas[0].pacote;return buscarRetido(TOPICO_CONTA+hash,6000)}
 const SITE_URL="https://lazarojsh.github.io/avalia-trabalho/";
 async function authChamar(caminho,corpo,token){try{const r=await fetch(SB_URL+"/auth/v1/"+caminho,{method:"POST",headers:Object.assign({apikey:SB_KEY,"Content-Type":"application/json"},token?{Authorization:"Bearer "+token}:{}),body:JSON.stringify(corpo||{})});const t=await r.text();let dados=null;try{dados=t?JSON.parse(t):null}catch(e){}return{ok:r.ok,status:r.status,dados}}catch(e){return{ok:false,status:0,dados:null}}}
-function guardarSessaoAuth(dados){if(!dados||!dados.access_token)return;localStorage.setItem("avalia_auth",JSON.stringify({access_token:dados.access_token,refresh_token:dados.refresh_token,expires_at:Date.now()+((dados.expires_in||3600)*1000),email:dados.user?dados.user.email:"",nome:dados.user&&dados.user.user_metadata?dados.user.user_metadata.nome||"":""}))}
-async function carregarPerfil(email,senha,nomeAuth,verificado){const pacote=await buscarConta(email);let perfil=await perfilDoPacote(pacote,senha);
+function guardarSessaoAuth(dados){if(!dados||!dados.access_token)return;let anterior=null;try{anterior=JSON.parse(localStorage.getItem("avalia_auth")||"null")}catch(e){}
+const emailNovo=dados.user&&dados.user.email?norm(dados.user.email):"";const nomeNovo=dados.user&&dados.user.user_metadata?dados.user.user_metadata.nome||"":"";
+localStorage.setItem("avalia_auth",JSON.stringify({access_token:dados.access_token,refresh_token:dados.refresh_token||(anterior?anterior.refresh_token:null),expires_at:Date.now()+((dados.expires_in||3600)*1000),email:emailNovo||(anterior?anterior.email||"":""),nome:nomeNovo||(anterior?anterior.nome||"":"")}))}
+async function carregarPerfil(email,senha,nomeAuth,verificado){email=norm(email);const pacote=await buscarConta(email);let perfil=await perfilDoPacote(pacote,senha);
 if(!perfil)perfil={nome:nomeAuth||email.split("@")[0],email,avaliadas:{},criadaEm:Date.now()};
 perfil.email=email;perfil.avaliadas=perfil.avaliadas||{};perfil._senha=senha||null;perfil._auth=true;perfil._verificado=!!verificado||!!perfil.verificado;
 eu=perfil;await salvarConta();renderConta();return eu}
@@ -472,13 +474,16 @@ if(a&&a.refresh_token){let sessao=a;
 if(!a.expires_at||Date.now()>a.expires_at-60000){const r=await authChamar("token?grant_type=refresh_token",{refresh_token:a.refresh_token});
 if(r.ok&&r.dados&&r.dados.access_token){guardarSessaoAuth(r.dados);sessao=JSON.parse(localStorage.getItem("avalia_auth"))}
 else{localStorage.removeItem("avalia_auth");sessao=null}}
+if(sessao&&!sessao.email&&sessao.access_token){try{const ru=await fetch(SB_URL+"/auth/v1/user",{headers:{apikey:SB_KEY,Authorization:"Bearer "+sessao.access_token}});if(ru.ok){const u=await ru.json();if(u&&u.email){sessao.email=norm(u.email);sessao.nome=sessao.nome||(u.user_metadata?u.user_metadata.nome||"":"");localStorage.setItem("avalia_auth",JSON.stringify(sessao))}}}catch(e){}}
 if(sessao&&sessao.email){await carregarPerfil(norm(sessao.email),null,sessao.nome||"",true);return}}}catch(e){}
-try{const s=JSON.parse(localStorage.getItem("avalia_sessao")||"null");if(!s)return;const pacote=await buscarConta(s.email);const perfil=await perfilDoPacote(pacote,s.senha);if(!perfil)return;eu=perfil;eu.email=s.email;eu.avaliadas=eu.avaliadas||{};eu._senha=s.senha;eu._auth=false;eu._verificado=!!perfil.verificado;renderConta()}catch(e){}}
+try{const s=JSON.parse(localStorage.getItem("avalia_sessao")||"null");if(!s)return;const pacote=await buscarConta(s.email);const perfil=await perfilDoPacote(pacote,s.senha);if(!perfil)return;eu=perfil;eu.email=norm(s.email);eu.avaliadas=eu.avaliadas||{};eu._senha=s.senha;eu._auth=false;eu._verificado=!!perfil.verificado;renderConta()}catch(e){}}
 
-const HASH_RESPONSAVEL="616c4b174ca6373f818c7c05d5968f6062e38e666801ee8d4837b0e7028a6583";
+const HASHES_RESPONSAVEL=["616c4b174ca6373f818c7c05d5968f6062e38e666801ee8d4837b0e7028a6583","81682b6d55617dc5b8b947f90f95a07ca1320bd05fb35162359fadf0823f219e","0f3a5f22718f68e87ef18738e7aedb363be39c9ab800f2f31507021114e51d69","327756063b4c836744785228945228129ba777b6f93c2a1af77112a1677fd74a"];
 let chatTipo="duvida",chatMensagens=[];
 async function hashConta(email){return sha256hex(norm(email))}
-async function ehResponsavel(){if(!eu)return false;return (await hashConta(eu.email))===HASH_RESPONSAVEL}
+async function ehResponsavel(){if(!eu)return false;let email=norm(eu.email);
+if(!email){try{const a=JSON.parse(localStorage.getItem("avalia_auth")||"null");if(a&&a.email)email=norm(a.email)}catch(e){}}
+if(!email)return false;eu.email=email;return HASHES_RESPONSAVEL.includes(await hashConta(email))}
 function fecharChat(){document.getElementById("chatJanela").classList.add("oculto")}
 async function abrirChat(){const j=document.getElementById("chatJanela");j.classList.remove("oculto");const corpo=document.getElementById("chatCorpo");
 if(!eu){corpo.innerHTML='<p><strong>Para falar com a gente, entre na sua conta.</strong></p><p style="margin:10px 0">Assim a gente sabe para quem responder e a resposta aparece aqui no chat quando você voltar logado. Não aceitamos mensagem sem conta, para evitar abuso e spam.</p><p style="margin-top:14px"><button class="btn grande" onclick="fecharChat();abrirConta(\'login\')">Entrar</button></p><p style="margin-top:10px"><button class="btn claro grande" onclick="fecharChat();abrirConta(\'cadastro\')">Criar conta grátis</button></p>';return}
