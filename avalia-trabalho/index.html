@@ -595,6 +595,7 @@ if(!ok){msg.innerHTML='<div class="erro">Não foi possível enviar a resposta ag
 await marcarChatLida(chave)}
 
 conectar();renderConta();renderEmpresas();carregarBanco();restaurarSessao();
+try{const buscaUrl=new URLSearchParams(location.search).get("busca");if(buscaUrl){document.getElementById("busca").value=buscaUrl.slice(0,80);termoBusca=norm(buscaUrl);renderEmpresas()}}catch(e){}
 setTimeout(renderEmpresas,4000);
 </script>
 </body>
