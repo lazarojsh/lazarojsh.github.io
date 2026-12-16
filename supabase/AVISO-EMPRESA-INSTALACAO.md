@@ -1,9 +1,10 @@
 # Aviso por e-mail para empresa avaliada — instalação (passos no painel)
 
-Estado em 16/12/2026: código pronto e testado localmente (mock), **ainda não
-ativado**. Falta só o que exige login nos painéis Brevo e Supabase. Nenhuma
-chave secreta vai no site nem neste repositório: as chaves ficam nos
-"secrets" da Edge Function.
+Estado em 16/12/2026: **ativado e testado em dry_run** (Edge Function
+`avisar-empresa` + webhook `avisar-empresa-nova-avaliacao` ativos no
+Supabase; nenhum e-mail real enviado ainda no teste). Pergunta do FAQ
+publicada no site. Nenhuma chave secreta vai no site nem neste
+repositório: as chaves ficam nos "secrets" da Edge Function.
 
 Como funciona depois de ativado: avaliação nova com CNPJ é gravada →
 Database Webhook chama a Edge Function `avisar-empresa` → ela busca o
@@ -58,11 +59,11 @@ nunca bloqueia a avaliação.
    cadastrado):
    `{"type":"INSERT","table":"avaliacoes","record":{"dados":{"id":"av_teste","empresa":"Empresa Exemplo","cidade":"Ipatinga - MG","cnpj":"00000000000191","nota":4}}}`
 
-6. **Depois de ativado e testado**: adicionar ao FAQ do site a pergunta
-   "A empresa fica sabendo que foi avaliada?" (texto pronto abaixo) e
-   atualizar este arquivo/README dizendo que está no ar.
+6. **Depois de ativado e testado** (feito em 16/12/2026, teste dry_run ok):
+   pergunta "A empresa fica sabendo que foi avaliada?" publicada no FAQ
+   do site e este arquivo/README atualizados como ativado.
 
-Texto do FAQ (só publicar depois de ativado):
+Texto do FAQ (publicado em 16/12/2026):
 "A empresa fica sabendo que foi avaliada? — Se a avaliação tiver o CNPJ da
 empresa, enviamos um aviso para o e-mail cadastrado naquele CNPJ na
 Receita Federal, convidando a empresa a ver e responder publicamente — no
