@@ -372,7 +372,7 @@ el.innerHTML='<div class="card" style="max-width:560px;margin:24px auto"><h2>'+(
 +(cad?'<label>Nome</label><input id="cNome" type="text" maxlength="80" placeholder="Seu nome">':'')
 +'<label>E-mail</label><input id="cEmail" type="email" maxlength="120" placeholder="seuemail@exemplo.com"><label>Senha</label><input id="cSenha" type="password" maxlength="80" placeholder="'+(cad?"Mínimo 6 caracteres":"Digite sua senha")+'">'
 +'<p style="margin-top:18px"><button class="btn grande" id="btnConta" onclick="'+(cad?"cadastrar()":"entrar()")+'">'+(cad?"Criar conta":"Entrar")+'</button></p>'
-+'<p style="text-align:center;margin-top:12px">'+(cad?'<a href="#" onclick="abrirConta(\'login\');return false">Já tenho conta</a>':'<a href="#" onclick="abrirConta(\'cadastro\');return false">Criar conta</a>')+'</p></div>';
++'<p style="text-align:center;margin-top:12px">'+(cad?'<a href="#" onclick="abrirConta(\'login\');return false">Já tenho conta</a>':'<a href="#" onclick="abrirConta(\'cadastro\');return false">Criar conta</a> · <a href="#" onclick="esqueciSenha();return false">Esqueci a senha</a>')+'</p></div>';
 el.scrollIntoView({behavior:"smooth"})}
 function contaErro(m){document.getElementById("contaMsg").innerHTML='<div class="erro">'+esc(m)+'</div>'}
 async function salvarConta(){const hash=await sha256hex(norm(eu.email));let pacote;
@@ -435,6 +435,8 @@ async function verificarContaAntiga(){if(!eu||!eu._senha)return;const r=await au
 const el=document.getElementById("reenvioMsg");
 if(r.ok){if(el)el.innerHTML='<div class="ok">Link enviado! Abra seu e-mail e clique em Confirmar minha conta.</div>'}
 else if(el)el.innerHTML='<div class="erro">Não foi possível enviar agora. Tente de novo em alguns minutos.</div>'}
+async function salvarNovaSenha(){const senha=document.getElementById("novaSenha").value;const el=document.getElementById("novaSenhaMsg");if(senha.length<6){el.innerHTML='<div class="erro">A senha precisa de pelo menos 6 caracteres.</div>';return}try{const a=JSON.parse(localStorage.getItem("avalia_auth")||"null");const r=await fetch(SB_URL+"/auth/v1/user",{method:"PUT",headers:{apikey:SB_KEY,"Content-Type":"application/json",Authorization:"Bearer "+(a?a.access_token:"")},body:JSON.stringify({password:senha})});if(r.ok){if(eu){eu._senha=senha;eu._verificado=true;await salvarConta();renderConta()}el.innerHTML='<div class="ok">Senha alterada! Você já está logado com e-mail confirmado ✓</div>'}else el.innerHTML='<div class="erro">Não foi possível alterar agora. Peça um novo link em Esqueci a senha.</div>'}catch(e){el.innerHTML='<div class="erro">Não foi possível alterar agora.</div>'}}
+async function esqueciSenha(){const email=norm(document.getElementById("cEmail").value);if(!email)return contaErro("Digite seu e-mail primeiro, depois toque em Esqueci a senha.");const r=await authChamar("recover?redirect_to="+encodeURIComponent(SITE_URL),{email});contaErro(r.ok?"Enviamos um link para "+email+". Abra o e-mail e clique para definir uma nova senha.":"Não foi possível enviar agora. Espere alguns minutos e tente de novo.")}
 async function sair(){try{const a=JSON.parse(localStorage.getItem("avalia_auth")||"null");if(a&&a.access_token)await authChamar("logout",{},a.access_token)}catch(e){}
 eu=null;localStorage.removeItem("avalia_sessao");localStorage.removeItem("avalia_auth");renderConta()}
 let form={nota:0,atual:true,recomenda:true,anonimo:false};
@@ -475,6 +477,7 @@ let email="",nome="";
 try{const ru=await fetch(SB_URL+"/auth/v1/user",{headers:{apikey:SB_KEY,Authorization:"Bearer "+tokenHash}});if(ru.ok){const u=await ru.json();email=norm(u.email||"");nome=u.user_metadata?u.user_metadata.nome||"":""}}catch(e){}
 guardarSessaoAuth({access_token:tokenHash,refresh_token:refresh,expires_in:parseInt(hash.get("expires_in")||"3600",10),user:{email,user_metadata:{nome}}});
 history.replaceState(null,"",location.pathname+location.search);
+if(tipo==="recovery"&&email){await carregarPerfil(email,null,nome,true);const el=document.getElementById("telaConta");el.classList.remove("oculto");el.innerHTML='<div class="card" style="max-width:560px;margin:24px auto"><h2>Definir nova senha</h2><label>Nova senha</label><input id="novaSenha" type="password" maxlength="80" placeholder="Mínimo 6 caracteres"><p style="margin-top:14px"><button class="btn grande" onclick="salvarNovaSenha()">Salvar nova senha</button></p><div id="novaSenhaMsg"></div></div>';el.scrollIntoView({behavior:"smooth"});return}
 let pendente=null;try{pendente=JSON.parse(localStorage.getItem("avalia_verif_pendente")||"null")}catch(e){}
 if(email&&pendente&&norm(pendente.emailEmpresa)===email&&Date.now()-(pendente.ts||0)<7*24*3600*1000){
 const contaOriginal=pendente.conta;
@@ -499,7 +502,7 @@ if(r.ok&&r.dados&&r.dados.access_token){guardarSessaoAuth(r.dados);sessao=JSON.p
 else{localStorage.removeItem("avalia_auth");sessao=null}}
 if(sessao&&!sessao.email&&sessao.access_token){try{const ru=await fetch(SB_URL+"/auth/v1/user",{headers:{apikey:SB_KEY,Authorization:"Bearer "+sessao.access_token}});if(ru.ok){const u=await ru.json();if(u&&u.email){sessao.email=norm(u.email);sessao.nome=sessao.nome||(u.user_metadata?u.user_metadata.nome||"":"");localStorage.setItem("avalia_auth",JSON.stringify(sessao))}}}catch(e){}}
 if(sessao&&sessao.email){await carregarPerfil(norm(sessao.email),null,sessao.nome||"",true);return}}}catch(e){}
-try{const s=JSON.parse(localStorage.getItem("avalia_sessao")||"null");if(!s)return;const pacote=await buscarConta(s.email);const perfil=await perfilDoPacote(pacote,s.senha);if(!perfil)return;eu=perfil;eu.email=norm(s.email);eu.avaliadas=eu.avaliadas||{};eu._senha=s.senha;eu._auth=false;eu._verificado=!!perfil.verificado;renderConta()}catch(e){}}
+try{const s=JSON.parse(localStorage.getItem("avalia_sessao")||"null");if(!s)return;if(s.email&&s.senha){const ra=await authChamar("token?grant_type=password",{email:norm(s.email),password:s.senha});if(ra.ok&&ra.dados&&ra.dados.access_token){guardarSessaoAuth(ra.dados);await carregarPerfil(norm(s.email),s.senha,"",true);return}}const pacote=await buscarConta(s.email);const perfil=await perfilDoPacote(pacote,s.senha);if(!perfil)return;eu=perfil;eu.email=norm(s.email);eu.avaliadas=eu.avaliadas||{};eu._senha=s.senha;eu._auth=false;eu._verificado=!!perfil.verificado;renderConta()}catch(e){}}
 
 const HASH_RESPONSAVEL="616c4b174ca6373f818c7c05d5968f6062e38e666801ee8d4837b0e7028a6583";
 let chatTipo="duvida",chatMensagens=[];
