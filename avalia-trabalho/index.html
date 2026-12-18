@@ -260,7 +260,7 @@ el.innerHTML='<div class="card"><h2>'+esc(g.nome)+' — '+esc(g.cidade)+'</h2>'+
 +'<p style="margin-top:10px"><button class="btn claro" onclick="denunciar(\''+esc(a.id)+'\')">🚩 Denunciar</button></p><div id="acao-'+esc(a.id)+'"></div></div>').join("");
 el.scrollIntoView({behavior:"smooth"})}
 function denunciar(id){const el=document.getElementById("acao-"+id);if(!eu||!eu._verificado){el.innerHTML='<div class="aviso">Para denunciar, entre com uma conta de e-mail confirmado. Isso evita denúncias falsas em massa. <button class="btn claro" onclick="abrirConta(\'entrar\')">Entrar</button></div>';return}const den=JSON.parse(localStorage.getItem("avalia_denuncias")||"[]");
-if(den.includes(id)){el.innerHTML='<div class="aviso">Você já denunciou esta avaliação neste aparelho.</div>';return}
+if(den.includes(id+"|"+norm(eu.email))){el.innerHTML='<div class="aviso">Você já denunciou esta avaliação com esta conta.</div>';return}
 el.innerHTML='<div class="card" style="margin-top:10px"><h3>🚩 Denunciar avaliação</h3>'
 +'<label>Motivo<select id="denMotivo-'+esc(id)+'"><option>Ameaça ou ofensa</option><option>Dado pessoal exposto</option><option>Informação sigilosa da empresa</option><option>Informação falsa</option><option>Outro</option></select></label>'
 +'<label>Explique em poucas palavras o que está errado (opcional)<textarea id="denTexto-'+esc(id)+'" maxlength="500" rows="3" placeholder="Até 500 caracteres"></textarea></label>'
@@ -280,7 +280,7 @@ if(arquivo){if(!["image/jpeg","image/png","image/webp"].includes(arquivo.type)||
 try{print=await reduzirImagem(arquivo)}catch(e){el.innerHTML='<div class="aviso">Não consegui ler essa imagem. Tente outra ou envie sem print.</div>';return}
 if(print.length>900000){el.innerHTML='<div class="aviso">Print muito grande mesmo reduzido. Tente uma imagem menor ou envie sem print.</div>';return}}
 const den=JSON.parse(localStorage.getItem("avalia_denuncias")||"[]");
-if(!den.includes(id)){den.push(id);localStorage.setItem("avalia_denuncias",JSON.stringify(den));
+const chaveDen=id+"|"+norm(eu.email);if(!den.includes(chaveDen)){den.push(chaveDen);localStorage.setItem("avalia_denuncias",JSON.stringify(den));
 const gravouDen=await sb("denuncias",{method:"POST",body:JSON.stringify({dados:{tipo:"denuncia_avaliacao",avaliacao_id:id,empresa:(avaliacoes[id]||{}).empresa||"",cidade:(avaliacoes[id]||{}).cidade||"",motivo,texto,print,ts:Date.now()}})});if(gravouDen===null){el.innerHTML='<div class="aviso">Não foi possível registrar a denúncia. Confira se seu e-mail está confirmado e tente de novo.</div>';return}}
 el.innerHTML='<div class="aviso">Denúncia registrada. Avaliação só sai do ar se quebrar uma regra pública (ameaça, ofensa, dado pessoal ou informação sigilosa) — nunca só por ser negativa. Se você é a empresa, responda publicamente: é o caminho mais rápido e transparente.</div>'}
 function mascararEmail(email){const partes=String(email||"").split("@");if(partes.length!==2)return "";const u=partes[0];return (u.length<=2?u[0]+"****":u.slice(0,2)+"****")+"@"+partes[1]}
