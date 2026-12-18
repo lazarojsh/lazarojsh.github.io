@@ -259,7 +259,7 @@ el.innerHTML='<div class="card"><h2>'+esc(g.nome)+' — '+esc(g.cidade)+'</h2>'+
 +(a.respostaEmpresa?'<div class="resposta"><strong>Resposta da empresa</strong> '+(a.respostaEmpresa.verificada?'<span class="selo verde">✓ Empresa verificada</span>':'<span class="selo amarelo">resposta sem verificação (anterior à verificação)</span>')+' <span class="mini">('+dataFmt(a.respostaEmpresa.ts)+')</span><p>'+esc(a.respostaEmpresa.texto)+'</p>'+(empresaVerificadaPara(a)?'<p style="margin-top:10px"><button class="btn claro" onclick="responderEmpresa(\''+esc(a.id)+'\')">✏️ Editar resposta da empresa</button></p>':'')+'</div>':'<p style="margin-top:12px"><button class="btn claro" onclick="responderEmpresa(\''+esc(a.id)+'\')">🏢 Responder como empresa</button></p>')
 +'<p style="margin-top:10px"><button class="btn claro" onclick="denunciar(\''+esc(a.id)+'\')">🚩 Denunciar</button></p><div id="acao-'+esc(a.id)+'"></div></div>').join("");
 el.scrollIntoView({behavior:"smooth"})}
-function denunciar(id){const el=document.getElementById("acao-"+id);const den=JSON.parse(localStorage.getItem("avalia_denuncias")||"[]");
+function denunciar(id){const el=document.getElementById("acao-"+id);if(!eu||!eu._verificado){el.innerHTML='<div class="aviso">Para denunciar, entre com uma conta de e-mail confirmado. Isso evita denúncias falsas em massa. <button class="btn claro" onclick="abrirConta(\'entrar\')">Entrar</button></div>';return}const den=JSON.parse(localStorage.getItem("avalia_denuncias")||"[]");
 if(den.includes(id)){el.innerHTML='<div class="aviso">Você já denunciou esta avaliação neste aparelho.</div>';return}
 el.innerHTML='<div class="card" style="margin-top:10px"><h3>🚩 Denunciar avaliação</h3>'
 +'<label>Motivo<select id="denMotivo-'+esc(id)+'"><option>Ameaça ou ofensa</option><option>Dado pessoal exposto</option><option>Informação sigilosa da empresa</option><option>Informação falsa</option><option>Outro</option></select></label>'
@@ -272,7 +272,7 @@ img.onload=()=>{URL.revokeObjectURL(url);const maior=Math.max(img.width,img.heig
 const c=document.createElement("canvas");c.width=Math.round(img.width*escala);c.height=Math.round(img.height*escala);
 c.getContext("2d").drawImage(img,0,0,c.width,c.height);resolve(c.toDataURL("image/jpeg",0.72))};
 img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("imagem"))};img.src=url})}
-async function enviarDenuncia(id){const el=document.getElementById("acao-"+id);
+async function enviarDenuncia(id){const el=document.getElementById("acao-"+id);if(!eu||!eu._verificado){el.innerHTML='<div class="aviso">Para denunciar, entre com uma conta de e-mail confirmado.</div>';return}
 const motivo=document.getElementById("denMotivo-"+id).value;
 const texto=document.getElementById("denTexto-"+id).value.trim().slice(0,500);
 const arquivo=document.getElementById("denPrint-"+id).files[0];let print="";
@@ -281,7 +281,7 @@ try{print=await reduzirImagem(arquivo)}catch(e){el.innerHTML='<div class="aviso"
 if(print.length>900000){el.innerHTML='<div class="aviso">Print muito grande mesmo reduzido. Tente uma imagem menor ou envie sem print.</div>';return}}
 const den=JSON.parse(localStorage.getItem("avalia_denuncias")||"[]");
 if(!den.includes(id)){den.push(id);localStorage.setItem("avalia_denuncias",JSON.stringify(den));
-await sb("denuncias",{method:"POST",body:JSON.stringify({dados:{tipo:"denuncia_avaliacao",avaliacao_id:id,empresa:(avaliacoes[id]||{}).empresa||"",cidade:(avaliacoes[id]||{}).cidade||"",motivo,texto,print,ts:Date.now()}})})}
+const gravouDen=await sb("denuncias",{method:"POST",body:JSON.stringify({dados:{tipo:"denuncia_avaliacao",avaliacao_id:id,empresa:(avaliacoes[id]||{}).empresa||"",cidade:(avaliacoes[id]||{}).cidade||"",motivo,texto,print,ts:Date.now()}})});if(gravouDen===null){el.innerHTML='<div class="aviso">Não foi possível registrar a denúncia. Confira se seu e-mail está confirmado e tente de novo.</div>';return}}
 el.innerHTML='<div class="aviso">Denúncia registrada. Avaliação só sai do ar se quebrar uma regra pública (ameaça, ofensa, dado pessoal ou informação sigilosa) — nunca só por ser negativa. Se você é a empresa, responda publicamente: é o caminho mais rápido e transparente.</div>'}
 function mascararEmail(email){const partes=String(email||"").split("@");if(partes.length!==2)return "";const u=partes[0];return (u.length<=2?u[0]+"****":u.slice(0,2)+"****")+"@"+partes[1]}
 function empresasVerificadasLocais(){try{return JSON.parse(localStorage.getItem("avalia_empresas_verificadas")||"{}")}catch(e){return{}}}
