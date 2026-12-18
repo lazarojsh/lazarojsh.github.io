@@ -193,7 +193,6 @@ footer a{color:#fff}
 <script>
 "use strict";
 const BROKERS=["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081/mqtt"];
-const TOPICO_AVAL="avaliatrabalho/v1/avaliacoes/";
 const TOPICO_CONTA="avaliatrabalho/v1/contas/";
 const SB_URL="https://cbkymlocvvehpuhykftr.supabase.co";
 const SB_KEY="sb_publishable_YYsBOHM3UoVdbJD-VP-f4A_6n6y8i46";
@@ -203,7 +202,7 @@ function sbUpsert(tabela,registro){return sb(tabela,{method:"POST",headers:{Pref
 async function carregarBanco(){const avs=await sb("avaliacoes?select=dados&limit=1000");if(Array.isArray(avs))avs.forEach(r=>{if(r.dados&&r.dados.id)avaliacoes[r.dados.id]=r.dados});
 const resps=await sb("respostas?select=avaliacao_id,dados&limit=1000");if(Array.isArray(resps))resps.forEach(r=>{const a=avaliacoes[r.avaliacao_id];if(a&&r.dados&&(!a.respostaEmpresa||r.dados.ts>a.respostaEmpresa.ts))a.respostaEmpresa=r.dados});
 renderEmpresas()}
-let avaliacoes={}, eu=null, clientes=[];
+let avaliacoes={}, eu=null;
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function norm(s){return String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim()}
 function soDigitos(v){return String(v||"").replace(/\D/g,"")}
@@ -246,8 +245,6 @@ function unb64(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
 async function chaveSenha(senha,salt){const km=await crypto.subtle.importKey("raw",new TextEncoder().encode(senha),"PBKDF2",false,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:150000,hash:"SHA-256"},km,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
 async function criptografar(obj,senha){const salt=crypto.getRandomValues(new Uint8Array(16));const iv=crypto.getRandomValues(new Uint8Array(12));const k=await chaveSenha(senha,salt);const dados=await crypto.subtle.encrypt({name:"AES-GCM",iv},k,new TextEncoder().encode(JSON.stringify(obj)));return{v:2,salt:b64(salt),iv:b64(iv),dados:b64(dados)}}
 async function descriptografar(pacote,senha){const k=await chaveSenha(senha,unb64(pacote.salt));const dados=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(pacote.iv)},k,unb64(pacote.dados));return JSON.parse(new TextDecoder().decode(dados))}
-function conectar(){BROKERS.forEach(url=>{try{const c=mqtt.connect(url,{clientId:"avalia_"+Math.random().toString(16).slice(2,9),keepalive:30});c.on("connect",()=>c.subscribe(TOPICO_AVAL+"+",{qos:1}));c.on("message",(t,m)=>{try{const a=JSON.parse(m.toString());if(a&&a.id){avaliacoes[a.id]=a;renderEmpresas()}}catch(e){}});c.on("error",()=>{});clientes.push(c)}catch(e){}})}
-function publicar(topico,obj){const msg=JSON.stringify(obj);clientes.forEach(c=>{try{if(c.connected)c.publish(topico,msg,{qos:1,retain:true})}catch(e){}})}
 function buscarRetido(topico,ms){return new Promise(res=>{let feito=false;const c=mqtt.connect(BROKERS[0],{clientId:"avalia_busca_"+Math.random().toString(16).slice(2,9)});const fim=v=>{if(!feito){feito=true;try{c.end(true)}catch(e){}res(v)}};c.on("connect",()=>c.subscribe(topico,{qos:1}));c.on("message",(t,m)=>{try{fim(JSON.parse(m.toString()))}catch(e){fim(null)}});c.on("error",()=>fim(null));setTimeout(()=>fim(null),ms||5000)})}
 function empresasAgrupadas(){const g={};Object.values(avaliacoes).forEach(a=>{const k=chaveEmpresa(a);if(!g[k])g[k]={chave:k,nome:a.empresa,cidade:a.cidade,cnpj:soDigitos(a.cnpj),lista:[]};g[k].lista.push(a)});Object.values(g).forEach(gr=>{const ult=gr.lista.slice().sort((a,b)=>b.ts-a.ts)[0];gr.nome=ult.empresa;gr.cidade=ult.cidade;if(soDigitos(ult.cnpj))gr.cnpj=soDigitos(ult.cnpj)});return Object.values(g).sort((x,y)=>y.lista.length-x.lista.length)}
 function media(lista){return lista.reduce((s,a)=>s+(+a.nota||0),0)/lista.length}
@@ -368,7 +365,7 @@ function enviarResposta(id){const a=avaliacoes[id];if(!a)return;const verificada
 if(!verificada){alert("Só a empresa verificada pode responder. Faça a verificação da empresa primeiro.");return}
 const txt=document.getElementById("resp-"+id).value.trim();if(txt.length<3){alert("Escreva a resposta da empresa.");return}
 a.respostaEmpresa={texto:txt.slice(0,1000),ts:Date.now(),verificada:true,cnpj:soDigitos(verificada.cnpj)};
-publicar(TOPICO_AVAL+a.id,a);sbUpsert("respostas",{id:"resp_"+a.id,avaliacao_id:a.id,dados:a.respostaEmpresa});verEmpresaChave(chaveEmpresa(a))}
+sbUpsert("respostas",{id:"resp_"+a.id,avaliacao_id:a.id,dados:a.respostaEmpresa}).then(r=>{if(r===null){alert("Não foi possível publicar a resposta agora. Tente de novo.");return}verEmpresaChave(chaveEmpresa(a))})}
 function renderConta(){const el=document.getElementById("areaConta");if(eu){el.innerHTML='<strong>Olá, '+esc(eu.nome.split(" ")[0])+'</strong>'+(eu._verificado?' <span class="selo verde">e-mail confirmado ✓</span>':'')+' <button class="btn claro" onclick="sair()">Sair</button>'}else{el.innerHTML='<button class="btn claro" onclick="abrirConta(\'login\')">Entrar</button> <button class="btn" onclick="abrirConta(\'cadastro\')">Cadastrar</button>'}}
 function abrirConta(modo){const el=document.getElementById("telaConta");el.classList.remove("oculto");const cad=modo==="cadastro";
 el.innerHTML='<div class="card" style="max-width:560px;margin:24px auto"><h2>'+(cad?"Criar sua conta":"Entrar")+'</h2><div class="aviso">ℹ️ Seu nome só aparece se você quiser. Você pode avaliar de forma anônima.</div><div id="contaMsg"></div>'
@@ -467,7 +464,7 @@ const cnpj=soDigitos(document.getElementById("aCnpj").value);if(cnpj&&!cnpjValid
 const chave=cnpj?"cnpj:"+cnpj:norm(empresa)+"|"+norm(cidade);const ultima=Math.max((eu.avaliadas||{})[chave]||0,(eu.avaliadas||{})[norm(empresa)+"|"+norm(cidade)]||0)||null;
 if(ultima&&Date.now()-ultima<365*24*3600*1000)return msg("Você já avaliou essa empresa neste ano. O limite é 1 avaliação por ano por empresa.");
 const a={cnpj:cnpj||"",id:"av_"+Date.now().toString(36)+Math.random().toString(16).slice(2,8),empresa,cidade,funcao,tempo:document.getElementById("aTempo").value,salario:document.getElementById("aSalario").value,atual:form.atual,nota:form.nota,positivos:pos,negativos:neg,recomenda:form.recomenda,anonimo:form.anonimo,nome:form.anonimo?"":eu.nome,ts:Date.now()};
-avaliacoes[a.id]=a;publicar(TOPICO_AVAL+a.id,a);sbUpsert("avaliacoes",{id:a.id,dados:a});
+const gravou=await sbUpsert("avaliacoes",{id:a.id,dados:a});if(gravou===null)return msg("Não foi possível publicar. Confira se seu e-mail está confirmado e tente de novo.");avaliacoes[a.id]=a;
 eu.avaliadas=eu.avaliadas||{};eu.avaliadas[chave]=Date.now();await salvarConta();
 document.getElementById("telaAvaliar").innerHTML='<div class="ok" style="max-width:680px;margin:24px auto">Avaliação publicada! Obrigado por ajudar quem procura emprego.</div>';
 renderEmpresas();verEmpresaChave(chaveEmpresa(a))}
@@ -627,7 +624,7 @@ const ok=await gravarMensagemChat(dados);
 if(!ok){msg.innerHTML='<div class="erro">Não foi possível enviar a resposta agora.</div>';return}
 await marcarChatLida(chave)}
 
-conectar();renderConta();renderEmpresas();carregarBanco();restaurarSessao();
+renderConta();renderEmpresas();carregarBanco();restaurarSessao();
 try{const buscaUrl=new URLSearchParams(location.search).get("busca");if(buscaUrl){document.getElementById("busca").value=buscaUrl.slice(0,80);termoBusca=norm(buscaUrl);renderEmpresas()}}catch(e){}
 setTimeout(renderEmpresas,4000);
 </script>
