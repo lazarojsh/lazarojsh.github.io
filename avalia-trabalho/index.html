@@ -442,7 +442,7 @@ async function sair(){try{const a=JSON.parse(localStorage.getItem("avalia_auth")
 eu=null;localStorage.removeItem("avalia_sessao");localStorage.removeItem("avalia_auth");renderConta()}
 let form={nota:0,atual:true,recomenda:true,anonimo:false};
 function escolha(campo,valor,btn){form[campo]=valor;btn.parentElement.querySelectorAll("button").forEach(b=>b.classList.remove("sel"));btn.classList.add("sel")}
-function abrirAvaliar(){if(!eu){abrirConta("cadastro");return}form={nota:0,atual:true,recomenda:true,anonimo:false};cnpjConsultado="";cnpjDados=null;const el=document.getElementById("telaAvaliar");el.classList.remove("oculto");
+function abrirAvaliar(){if(!eu){abrirConta("cadastro");return}if(!eu._verificado){abrirConta("entrar");alert("Para avaliar, confirme seu e-mail primeiro. Isso protege o site contra avaliações falsas. Se sua conta é antiga, entre e toque em Enviar link de confirmação.");return}form={nota:0,atual:true,recomenda:true,anonimo:false};cnpjConsultado="";cnpjDados=null;const el=document.getElementById("telaAvaliar");el.classList.remove("oculto");
 el.innerHTML='<div class="card" style="max-width:680px;margin:24px auto"><h2>Avaliar uma empresa</h2><div class="aviso">ℹ️ Seu nome só aparece se você quiser. Você pode avaliar de forma anônima.</div><div id="avalMsg"></div>'
 +'<label>Nome da empresa</label><input id="aEmpresa" type="text" maxlength="100" placeholder="Ex.: Mercado Bom Preço">'
 +'<label>Cidade</label><input id="aCidade" type="text" maxlength="80" placeholder="Ex.: Ipatinga - MG">'
@@ -460,7 +460,7 @@ el.innerHTML='<div class="card" style="max-width:680px;margin:24px auto"><h2>Ava
 +'<p class="mini" style="margin-top:10px">Limite de 1 avaliação por ano para a mesma empresa. Função e tempo são declarados por você (vínculo declarado).</p></div>';
 el.scrollIntoView({behavior:"smooth"})}
 function darNota(n){form.nota=n;document.querySelectorAll("#aEstrelas button").forEach((b,i)=>b.classList.toggle("on",i<n))}
-async function enviarAvaliacao(){const msg=m=>{document.getElementById("avalMsg").innerHTML='<div class="erro">'+esc(m)+'</div>'};
+async function enviarAvaliacao(){if(!eu||!eu._verificado){alert("Para avaliar, confirme seu e-mail primeiro.");return}const msg=m=>{document.getElementById("avalMsg").innerHTML='<div class="erro">'+esc(m)+'</div>'};
 const empresa=document.getElementById("aEmpresa").value.trim();const cidade=document.getElementById("aCidade").value.trim();const funcao=document.getElementById("aFuncao").value.trim();
 const pos=document.getElementById("aPos").value.trim();const neg=document.getElementById("aNeg").value.trim();
 const cnpj=soDigitos(document.getElementById("aCnpj").value);if(cnpj&&!cnpjValido(cnpj))return msg("Confira o CNPJ digitado.");if(empresa.length<2)return msg("Digite o nome da empresa.");if(cidade.length<2)return msg("Digite a cidade.");if(funcao.length<2)return msg("Digite sua função.");if(!form.nota)return msg("Dê uma nota em estrelas.");if(pos.length<5)return msg("Conte os pontos positivos.");if(neg.length<5)return msg("Conte os pontos negativos.");
