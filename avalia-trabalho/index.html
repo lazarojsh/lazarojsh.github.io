@@ -263,10 +263,60 @@ if(!grupos.length){el.innerHTML='<div class="card"><h3>'+(termoBusca?"Nenhuma em
 el.innerHTML='<div class="grade">'+grupos.map(g=>{const m=media(g.lista);const ult=g.lista.slice().sort((a,b)=>b.ts-a.ts)[0];return '<div class="card"><h3>'+esc(g.nome)+'</h3><p class="mini">'+esc(g.cidade)+(g.cnpj?' • CNPJ: '+esc(formatarCNPJ(g.cnpj)):'')+'</p><p><span class="estrelas">'+estrelas(m)+'</span> <strong>'+m.toFixed(1).replace(".",",")+'</strong> • '+g.lista.length+' avaliação(ões)'+(g.lista.length<5?' <span class="selo amarelo">poucas avaliações</span>':'')+'</p><p class="pos">👍 '+esc((ult.positivos||"").slice(0,110))+'</p><p class="neg">👎 '+esc((ult.negativos||"").slice(0,110))+'</p><p style="margin-top:12px"><button class="btn claro" onclick="verEmpresaChave(decodeURIComponent(\''+encodeURIComponent(g.chave)+'\'))">Ver avaliações</button></p></div>'}).join("")+"</div>"}
 function verEmpresaChave(chave){const g=empresasAgrupadas().find(x=>x.chave===chave);if(!g)return;const m=media(g.lista);const el=document.getElementById("detalheEmpresa");el.classList.remove("oculto");
 el.innerHTML='<div class="card"><h2>'+esc(g.nome)+' — '+esc(g.cidade)+'</h2>'+(g.cnpj?'<p class="mini">CNPJ: '+esc(formatarCNPJ(g.cnpj))+'</p>':'')+'<p><span class="estrelas">'+estrelas(m)+'</span> <strong>'+m.toFixed(1).replace(".",",")+'</strong> • '+g.lista.length+' avaliação(ões)'+(g.lista.length<5?' <span class="selo amarelo">poucas avaliações — tire conclusões com cuidado</span>':'')+'</p></div>'
-+g.lista.slice().sort((a,b)=>b.ts-a.ts).map(a=>'<div class="card"><p><span class="estrelas">'+estrelas(a.nota)+'</span> <strong>'+(a.anonimo?"Anônimo":esc(a.nome))+'</strong></p><p><span class="selo">'+(a.atual?"Funcionário atual":"Ex-funcionário")+'</span>'+(a.comprovante?'<span class="selo verde">comprovante anexado</span>':'<span class="selo verde">vínculo declarado</span>')+(a.recomenda?'<span class="selo verde">recomenda</span>':'<span class="selo">não recomenda</span>')+'</p><p class="mini">'+esc(a.funcao)+' • '+esc(a.tempo)+' de empresa'+(a.salario?' • Salário: '+esc(a.salario):'')+' • '+dataFmt(a.ts)+'</p>'+(a.comprovante&&String(a.comprovante).startsWith('data:image/')?'<p style="margin-top:10px"><img src="'+a.comprovante+'" alt="Comprovante de vínculo" style="max-width:260px;border-radius:8px;cursor:pointer" onclick="window.open(this.src)"><br><span class="mini">Comprovante anexado publicamente por quem avaliou. Toque para ampliar.</span></p>':'')+'<p class="pos" style="margin-top:10px">👍 <strong>Pontos positivos:</strong> '+esc(a.positivos)+'</p><p class="neg">👎 <strong>Pontos negativos:</strong> '+esc(a.negativos)+'</p>'
-+(a.respostaEmpresa?'<div class="resposta"><strong>Resposta da empresa</strong> '+(a.respostaEmpresa.verificada?'<span class="selo verde">✓ Empresa verificada</span>':'<span class="selo amarelo">resposta sem verificação (anterior à verificação)</span>')+' <span class="mini">('+dataFmt(a.respostaEmpresa.ts)+')</span><p>'+esc(a.respostaEmpresa.texto)+'</p>'+(empresaVerificadaPara(a)?'<p style="margin-top:10px"><button class="btn claro" onclick="responderEmpresa(\''+esc(a.id)+'\')">✏️ Editar resposta da empresa</button></p>':'')+'</div>':'<p style="margin-top:12px"><button class="btn claro" onclick="responderEmpresa(\''+esc(a.id)+'\')">🏢 Responder como empresa</button></p>')
-+'<p style="margin-top:10px"><button class="btn claro" onclick="denunciar(\''+esc(a.id)+'\')">🚩 Denunciar</button></p><div id="acao-'+esc(a.id)+'"></div></div>').join("");
++g.lista.slice().sort((a,b)=>b.ts-a.ts).map(a=>'<div class="card"><p><span class="estrelas">'+estrelas(a.nota)+'</span> <strong>'+(a.anonimo?"Anônimo":esc(a.nome))+'</strong></p><p><span class="selo">'+(a.atual?"Funcionário atual":"Ex-funcionário")+'</span>'+(a.comprovante?'<span class="selo verde">comprovante anexado</span>':'<span class="selo verde">vínculo declarado</span>')+(a.recomenda?'<span class="selo verde">recomenda</span>':'<span class="selo">não recomenda</span>')+'</p><p class="mini">'+esc(a.funcao)+' • '+esc(a.tempo)+' de empresa'+(a.salario?' • Salário: '+esc(a.salario):'')+' • '+dataFmt(a.ts)+seloEditado(a.editadoEm)+'</p>'+(a.comprovante&&String(a.comprovante).startsWith('data:image/')?'<p style="margin-top:10px"><img src="'+a.comprovante+'" alt="Comprovante de vínculo" style="max-width:260px;border-radius:8px;cursor:pointer" onclick="window.open(this.src)"><br><span class="mini">Comprovante anexado publicamente por quem avaliou. Toque para ampliar.</span></p>':'')+'<p class="pos" style="margin-top:10px">👍 <strong>Pontos positivos:</strong> '+esc(a.positivos)+'</p><p class="neg">👎 <strong>Pontos negativos:</strong> '+esc(a.negativos)+'</p>'
++(a.respostaEmpresa?'<div class="resposta"><strong>Resposta da empresa</strong> '+(a.respostaEmpresa.verificada?'<span class="selo verde">✓ Empresa verificada</span>':'<span class="selo amarelo">resposta sem verificação (anterior à verificação)</span>')+' <span class="mini">('+dataFmt(a.respostaEmpresa.ts)+')</span>'+seloEditado(a.respostaEmpresa.editadoEm)+'<p>'+esc(a.respostaEmpresa.texto)+'</p>'+(empresaVerificadaPara(a)?'<p style="margin-top:10px;text-align:right"><a href="#" onclick="responderEmpresa(\''+esc(a.id)+'\');return false" style="color:#5a6e96;font-size:14px">Editar resposta</a><br><a href="#" onclick="pedirExcluirResposta(\''+esc(a.id)+'\');return false" style="color:#aa5a5a;font-size:13px">Excluir resposta</a></p>':'')+'</div>':'<p style="margin-top:12px"><button class="btn claro" onclick="responderEmpresa(\''+esc(a.id)+'\')">🏢 Responder como empresa</button></p>')
++'<p style="margin-top:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><button class="btn claro" onclick="denunciar(\''+esc(a.id)+'\')">🚩 Denunciar</button>'+(minhaAvaliacao(a)?'<span style="text-align:right"><a href="#" onclick="editarAvaliacao(\''+esc(a.id)+'\');return false" style="color:#5a6e96;font-size:14px">Editar</a><br><a href="#" onclick="pedirExcluirAvaliacao(\''+esc(a.id)+'\');return false" style="color:#aa5a5a;font-size:13px">Excluir minha avaliação</a></span>':"")+'</p><div id="acao-'+esc(a.id)+'"></div></div>').join("");
 el.scrollIntoView({behavior:"smooth"})}
+
+function minhaAvaliacao(a){return !!(eu&&eu.minhasAvaliacoes&&eu.minhasAvaliacoes[a.id])}
+function seloEditado(ts){return ts?' <span class="selo amarelo">editado em '+dataFmt(ts)+'</span>':""}
+function confirmarExcluir(titulo,texto,acao){fecharConviteSite();
+const fundo=document.createElement("div");fundo.id="conviteSite";
+fundo.style.cssText="position:fixed;inset:0;background:rgba(8,20,45,.65);z-index:9999;display:flex;align-items:center;justify-content:center;padding:18px";
+fundo.innerHTML='<div style="background:#fff;border-radius:24px;max-width:420px;width:100%;padding:26px 24px;text-align:center;position:relative">'
++'<button aria-label="Fechar" onclick="fecharConviteSite()" style="position:absolute;top:12px;right:12px;width:38px;height:38px;border-radius:50%;border:0;background:#f0f4fa;font-size:22px;cursor:pointer;color:#5a6478">×</button>'
++'<h3 style="margin:10px 0">'+titulo+'</h3><p>'+texto+'</p>'
++'<p style="margin-top:18px"><button class="btn grande" style="background:#d72d2d;color:#fff" onclick="'+acao+'">Sim, excluir</button></p>'
++'<p style="margin-top:12px"><a href="#" onclick="fecharConviteSite();return false" style="color:#5a6478">Cancelar</a></p></div>';
+document.body.appendChild(fundo)}
+function pedirExcluirAvaliacao(id){confirmarExcluir("Excluir sua avaliação?","Ela sai do ar na hora e não dá para desfazer. Ninguém fica sabendo que foi você.","excluirAvaliacao('"+id+"')")}
+async function excluirAvaliacao(id){const a=avaliacoes[id];if(!a||!minhaAvaliacao(a))return;
+const ok=await sb("rpc/excluir_avaliacao",{method:"POST",body:JSON.stringify({p_id:id,p_token:eu.minhasAvaliacoes[id]})});
+fecharConviteSite();
+if(ok!==true){alert("Não foi possível excluir agora. Tente de novo em alguns minutos.");return}
+delete avaliacoes[id];delete eu.minhasAvaliacoes[id];await salvarConta();renderEmpresas();
+const el=document.getElementById("detalheEmpresa");el.innerHTML='<div class="ok" style="max-width:680px;margin:24px auto">Avaliação excluída. Ela já saiu do ar.</div>'}
+function editarAvaliacao(id){const a=avaliacoes[id];if(!a||!minhaAvaliacao(a))return;
+const el=document.getElementById("acao-"+id);
+el.innerHTML='<div class="card" style="margin-top:10px"><h3>✏️ Editar minha avaliação</h3><p class="mini">Empresa e CNPJ não mudam. Ao salvar, aparece o selo “editado” com a data, visível para todo mundo.</p>'
++'<label>Nota<select id="edNota-'+esc(id)+'">'+[5,4,3,2,1].map(n=>'<option value="'+n+'"'+(a.nota===n?" selected":"")+'>'+estrelas(n)+' ('+n+')</option>').join("")+'</select></label>'
++'<label>Sua função<input id="edFuncao-'+esc(id)+'" type="text" maxlength="80" value="'+esc(a.funcao||"")+'"></label>'
++'<label>Tempo de empresa<input id="edTempo-'+esc(id)+'" type="text" maxlength="40" value="'+esc(a.tempo||"")+'"></label>'
++'<label>Salário (faixa, opcional)<input id="edSalario-'+esc(id)+'" type="text" maxlength="40" value="'+esc(a.salario||"")+'"></label>'
++'<label><input id="edAtual-'+esc(id)+'" type="checkbox" style="width:auto"'+(a.atual?" checked":"")+'> Ainda trabalho lá</label>'
++'<label><input id="edRecomenda-'+esc(id)+'" type="checkbox" style="width:auto"'+(a.recomenda?" checked":"")+'> Recomendo trabalhar lá</label>'
++'<label>Pontos positivos<textarea id="edPos-'+esc(id)+'" maxlength="1000" rows="3">'+esc(a.positivos||"")+'</textarea></label>'
++'<label>Pontos negativos<textarea id="edNeg-'+esc(id)+'" maxlength="1000" rows="3">'+esc(a.negativos||"")+'</textarea></label>'
++'<div id="edMsg-'+esc(id)+'"></div>'
++'<p style="margin-top:12px"><button class="btn" onclick="salvarEdicaoAvaliacao(\''+esc(id)+'\')">Salvar edição</button> <button class="btn claro" onclick="document.getElementById(\'acao-'+esc(id)+'\').innerHTML=\'\'">Cancelar</button></p></div>';
+el.scrollIntoView({behavior:"smooth"})}
+async function salvarEdicaoAvaliacao(id){const a=avaliacoes[id];if(!a||!minhaAvaliacao(a))return;
+const pos=document.getElementById("edPos-"+id).value.trim(),neg=document.getElementById("edNeg-"+id).value.trim();
+const msg=document.getElementById("edMsg-"+id);
+if(pos.length<5||neg.length<5){msg.innerHTML='<div class="erro">Conte os pontos positivos e negativos (mínimo 5 caracteres cada).</div>';return}
+const novos=Object.assign({},a,{nota:+document.getElementById("edNota-"+id).value,funcao:document.getElementById("edFuncao-"+id).value.trim().slice(0,80),tempo:document.getElementById("edTempo-"+id).value.trim().slice(0,40),salario:document.getElementById("edSalario-"+id).value.trim().slice(0,40),atual:document.getElementById("edAtual-"+id).checked,recomenda:document.getElementById("edRecomenda-"+id).checked,positivos:pos.slice(0,1000),negativos:neg.slice(0,1000),editadoEm:Date.now()});
+delete novos.respostaEmpresa;
+const ok=await sb("rpc/editar_avaliacao",{method:"POST",body:JSON.stringify({p_id:id,p_token:eu.minhasAvaliacoes[id],p_dados:novos})});
+if(ok!==true){msg.innerHTML='<div class="erro">Não foi possível salvar a edição agora. Tente de novo em alguns minutos.</div>';return}
+const resp=a.respostaEmpresa;avaliacoes[id]=novos;if(resp)avaliacoes[id].respostaEmpresa=resp;
+renderEmpresas();verEmpresaChave(chaveEmpresa(novos))}
+function pedirExcluirResposta(id){confirmarExcluir("Excluir a resposta da empresa?","Ela sai do ar na hora e não dá para desfazer. A avaliação do funcionário continua no ar.","excluirResposta('"+id+"')")}
+async function excluirResposta(id){const a=avaliacoes[id];if(!a)return;
+const ok=await sb("rpc/excluir_resposta_empresa",{method:"POST",body:JSON.stringify({p_avaliacao_id:id})});
+fecharConviteSite();
+if(ok!==true){alert("Não foi possível excluir a resposta agora. Confira se você está logado na conta da empresa verificada.");return}
+delete a.respostaEmpresa;verEmpresaChave(chaveEmpresa(a))}
+
 function denunciar(id){const el=document.getElementById("acao-"+id);if(!eu||!eu._verificado){el.innerHTML='<div class="aviso">Para denunciar, entre com uma conta de e-mail confirmado. Isso evita denúncias falsas em massa. <button class="btn claro" onclick="abrirConta(\'entrar\')">Entrar</button></div>';return}const den=JSON.parse(localStorage.getItem("avalia_denuncias")||"[]");
 if(den.includes(id+"|"+norm(eu.email))){el.innerHTML='<div class="aviso">Você já denunciou esta avaliação com esta conta.</div>';return}
 el.innerHTML='<div class="card" style="margin-top:10px"><h3>🚩 Denunciar avaliação</h3>'
@@ -373,7 +423,7 @@ caixa.scrollIntoView({behavior:"smooth"})}
 function enviarResposta(id){const a=avaliacoes[id];if(!a)return;const verificada=empresaVerificadaPara(a);
 if(!verificada){alert("Só a empresa verificada pode responder. Faça a verificação da empresa primeiro.");return}
 const txt=document.getElementById("resp-"+id).value.trim();if(txt.length<3){alert("Escreva a resposta da empresa.");return}
-a.respostaEmpresa={texto:txt.slice(0,1000),ts:Date.now(),verificada:true,cnpj:soDigitos(verificada.cnpj)};
+const editando=!!(a.respostaEmpresa&&a.respostaEmpresa.verificada);a.respostaEmpresa={texto:txt.slice(0,1000),ts:editando?a.respostaEmpresa.ts:Date.now(),editadoEm:editando?Date.now():null,verificada:true,cnpj:soDigitos(verificada.cnpj)};
 sbUpsert("respostas",{id:"resp_"+a.id,avaliacao_id:a.id,dados:a.respostaEmpresa}).then(r=>{if(r===null){alert("Não foi possível publicar a resposta agora. Tente de novo.");return}verEmpresaChave(chaveEmpresa(a))})}
 function renderConta(){const el=document.getElementById("areaConta");if(eu){el.innerHTML='<strong>Olá, '+esc(eu.nome.split(" ")[0])+'</strong>'+(eu._verificado?' <span class="selo verde">e-mail confirmado ✓</span>':'')+' <button class="btn claro" onclick="sair()">Sair</button>'}else{el.innerHTML='<button class="btn claro" onclick="abrirConta(\'login\')">Entrar</button> <button class="btn" onclick="abrirConta(\'cadastro\')">Cadastrar</button>'}}
 function abrirConta(modo){const el=document.getElementById("telaConta");el.classList.remove("oculto");const cad=modo==="cadastro";
@@ -386,8 +436,8 @@ el.innerHTML='<div class="card" style="max-width:560px;margin:24px auto"><h2>'+(
 renderTurnstile("tsConta");el.scrollIntoView({behavior:"smooth"})}
 function contaErro(m){document.getElementById("contaMsg").innerHTML='<div class="erro">'+esc(m)+'</div>'}
 async function salvarConta(){const hash=await sha256hex(norm(eu.email));let pacote;
-if(eu._senha){pacote=await criptografar({nome:eu.nome,email:eu.email,avaliadas:eu.avaliadas||{},empresasVerificadas:eu.empresasVerificadas||[],criadaEm:eu.criadaEm||Date.now(),verificado:!!eu._verificado},eu._senha)}
-else{pacote={v:3,perfil:{nome:eu.nome,email:eu.email,avaliadas:eu.avaliadas||{},empresasVerificadas:eu.empresasVerificadas||[],criadaEm:eu.criadaEm||Date.now(),verificado:!!eu._verificado}}}
+if(eu._senha){pacote=await criptografar({nome:eu.nome,email:eu.email,avaliadas:eu.avaliadas||{},empresasVerificadas:eu.empresasVerificadas||[],minhasAvaliacoes:eu.minhasAvaliacoes||{},criadaEm:eu.criadaEm||Date.now(),verificado:!!eu._verificado},eu._senha)}
+else{pacote={v:3,perfil:{nome:eu.nome,email:eu.email,avaliadas:eu.avaliadas||{},empresasVerificadas:eu.empresasVerificadas||[],minhasAvaliacoes:eu.minhasAvaliacoes||{},criadaEm:eu.criadaEm||Date.now(),verificado:!!eu._verificado}}}
 const salvoRpc=await sb("rpc/salvar_conta",{method:"POST",body:JSON.stringify({p_hash:hash,p_pacote:pacote})});if(salvoRpc===null)sbUpsert("contas",{email_hash:hash,pacote});
 if(eu._senha&&!eu._auth)localStorage.setItem("avalia_sessao",JSON.stringify({email:eu.email,senha:eu._senha}))}
 async function perfilDoPacote(pacote,senha){if(!pacote)return null;
@@ -488,9 +538,9 @@ const cnpj=soDigitos(document.getElementById("aCnpj").value);if(cnpj&&!cnpjValid
 const chave=cnpj?"cnpj:"+cnpj:norm(empresa)+"|"+norm(cidade);const ultima=Math.max((eu.avaliadas||{})[chave]||0,(eu.avaliadas||{})[norm(empresa)+"|"+norm(cidade)]||0)||null;
 if(ultima&&Date.now()-ultima<365*24*3600*1000)return msg("Você já avaliou essa empresa neste ano. O limite é 1 avaliação por ano por empresa.");
 let comprovante="";if(!form.anonimo){const arq=document.getElementById("aComprovante").files[0];if(arq){if(!document.getElementById("aComprovanteOk").checked)return msg("Confirme que entendeu que a foto do comprovante ficará pública e que cobriu seus dados pessoais.");try{comprovante=await reduzirImagem(arq)}catch(e){return msg("Não consegui ler essa imagem. Tente outra ou publique sem comprovante.")}if(comprovante.length>900000)return msg("Foto muito grande mesmo reduzida. Tente uma imagem menor ou publique sem comprovante.")}}
-const a={comprovante,cnpj:cnpj||"",id:"av_"+Date.now().toString(36)+Math.random().toString(16).slice(2,8),empresa,cidade,funcao,tempo:document.getElementById("aTempo").value,salario:document.getElementById("aSalario").value,atual:form.atual,nota:form.nota,positivos:pos,negativos:neg,recomenda:form.recomenda,anonimo:form.anonimo,nome:form.anonimo?"":eu.nome,ts:Date.now()};
+const tokenDono=[...crypto.getRandomValues(new Uint8Array(24))].map(x=>x.toString(16).padStart(2,"0")).join("");const a={dono_hash:await sha256hex(tokenDono),comprovante,cnpj:cnpj||"",id:"av_"+Date.now().toString(36)+Math.random().toString(16).slice(2,8),empresa,cidade,funcao,tempo:document.getElementById("aTempo").value,salario:document.getElementById("aSalario").value,atual:form.atual,nota:form.nota,positivos:pos,negativos:neg,recomenda:form.recomenda,anonimo:form.anonimo,nome:form.anonimo?"":eu.nome,ts:Date.now()};
 const gravou=await sbUpsert("avaliacoes",{id:a.id,dados:a});if(gravou===null)return msg("Não foi possível publicar. Confira se seu e-mail está confirmado e tente de novo.");avaliacoes[a.id]=a;
-eu.avaliadas=eu.avaliadas||{};eu.avaliadas[chave]=Date.now();await salvarConta();
+eu.avaliadas=eu.avaliadas||{};eu.avaliadas[chave]=Date.now();eu.minhasAvaliacoes=eu.minhasAvaliacoes||{};eu.minhasAvaliacoes[a.id]=tokenDono;await salvarConta();
 document.getElementById("telaAvaliar").innerHTML='<div class="ok" style="max-width:680px;margin:24px auto">Avaliação publicada! Obrigado por ajudar quem procura emprego.</div>';
 renderEmpresas();verEmpresaChave(chaveEmpresa(a));mostrarConviteSite()}
 
