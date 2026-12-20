@@ -85,6 +85,8 @@ summary{font-weight:700;color:#0b3d91;cursor:pointer;font-size:18px}
 footer{background:#0b3d91;color:#dcecff;padding:28px 16px;text-align:center;font-size:15px}
 footer a{color:#fff}
 @media(max-width:640px){.hero h1{font-size:27px}body{font-size:17px}.btn.grande{font-size:19px}}
+#btnMenu{display:none;background:none;border:2px solid #b9d2f2;border-radius:10px;font-size:24px;line-height:1;padding:8px 12px;cursor:pointer;color:#0b3d91;margin-left:auto}
+@media(max-width:760px){.topo{flex-wrap:nowrap;padding:10px 14px;gap:10px}.logo{font-size:22px;white-space:nowrap}#btnMenu{display:block}nav{display:none;position:absolute;top:100%;left:0;right:0;background:#fff;flex-direction:column;align-items:stretch;gap:2px;padding:10px 16px 16px;border-bottom:2px solid #dbe7f7;box-shadow:0 12px 24px rgba(11,61,145,.14)}nav.aberto{display:flex}nav a{padding:12px 8px;border-bottom:1px solid #eef3fb}nav #areaConta{padding:12px 8px 2px}.hero{padding:24px 16px}}
 #chatBotao{position:fixed;right:16px;bottom:16px;z-index:60;display:flex;align-items:center;gap:8px;background:none;border:none;cursor:pointer;padding:0}
 #chatBotao .balao{background:#fff;border:2px solid #b9d2f2;color:#0b3d91;font-weight:700;border-radius:999px;padding:8px 14px;font-size:15px;box-shadow:0 4px 14px rgba(11,61,145,.18)}
 #chatBotao .avatar{width:62px;height:62px;border-radius:50%;border:3px solid #0b5ed7;overflow:hidden;background:#dcecff;box-shadow:0 4px 14px rgba(11,61,145,.25);position:relative;flex:none}
@@ -106,7 +108,8 @@ footer a{color:#fff}
 <body>
 <header><div class="topo">
 <a class="logo" href="./">🏢 Avalia<span>Trabalho</span></a>
-<nav>
+<button id="btnMenu" aria-label="Abrir menu" aria-expanded="false" onclick="alternarMenu()">☰</button>
+<nav id="menuPrincipal">
 <a href="#empresas">Empresas</a><a href="#como-funciona">Como funciona</a><a href="#regras">Nossas regras</a><a href="#perguntas">Perguntas</a><a href="transparencia.html">Transparência</a>
 <a href="#" onclick="abrirVerificarEmpresa();return false">🏢 Sou a empresa</a>
 <span id="areaConta"></span>
@@ -247,7 +250,10 @@ async function chaveSenha(senha,salt){const km=await crypto.subtle.importKey("ra
 async function criptografar(obj,senha){const salt=crypto.getRandomValues(new Uint8Array(16));const iv=crypto.getRandomValues(new Uint8Array(12));const k=await chaveSenha(senha,salt);const dados=await crypto.subtle.encrypt({name:"AES-GCM",iv},k,new TextEncoder().encode(JSON.stringify(obj)));return{v:2,salt:b64(salt),iv:b64(iv),dados:b64(dados)}}
 async function descriptografar(pacote,senha){const k=await chaveSenha(senha,unb64(pacote.salt));const dados=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(pacote.iv)},k,unb64(pacote.dados));return JSON.parse(new TextDecoder().decode(dados))}
 function buscarRetido(topico,ms){return new Promise(res=>{let feito=false;const c=mqtt.connect(BROKERS[0],{clientId:"avalia_busca_"+Math.random().toString(16).slice(2,9)});const fim=v=>{if(!feito){feito=true;try{c.end(true)}catch(e){}res(v)}};c.on("connect",()=>c.subscribe(topico,{qos:1}));c.on("message",(t,m)=>{try{fim(JSON.parse(m.toString()))}catch(e){fim(null)}});c.on("error",()=>fim(null));setTimeout(()=>fim(null),ms||5000)})}
-function empresasAgrupadas(){const g={};Object.values(avaliacoes).forEach(a=>{const k=chaveEmpresa(a);if(!g[k])g[k]={chave:k,nome:a.empresa,cidade:a.cidade,cnpj:soDigitos(a.cnpj),lista:[]};g[k].lista.push(a)});Object.values(g).forEach(gr=>{const ult=gr.lista.slice().sort((a,b)=>b.ts-a.ts)[0];gr.nome=ult.empresa;gr.cidade=ult.cidade;if(soDigitos(ult.cnpj))gr.cnpj=soDigitos(ult.cnpj)});return Object.values(g).sort((x,y)=>y.lista.length-x.lista.length)}
+const AVALIACOES_TESTE_OCULTAS=new Set(["av_mxpfiava6d8b63","av_mxv09iz961535b"]);
+function alternarMenu(){const n=document.getElementById("menuPrincipal");const aberto=n.classList.toggle("aberto");document.getElementById("btnMenu").setAttribute("aria-expanded",aberto?"true":"false")}
+document.addEventListener("click",e=>{const n=document.getElementById("menuPrincipal");if(n&&n.classList.contains("aberto")&&e.target.closest("#menuPrincipal a")){n.classList.remove("aberto");document.getElementById("btnMenu").setAttribute("aria-expanded","false")}});
+function empresasAgrupadas(){const g={};Object.values(avaliacoes).filter(a=>!AVALIACOES_TESTE_OCULTAS.has(a.id)).forEach(a=>{const k=chaveEmpresa(a);if(!g[k])g[k]={chave:k,nome:a.empresa,cidade:a.cidade,cnpj:soDigitos(a.cnpj),lista:[]};g[k].lista.push(a)});Object.values(g).forEach(gr=>{const ult=gr.lista.slice().sort((a,b)=>b.ts-a.ts)[0];gr.nome=ult.empresa;gr.cidade=ult.cidade;if(soDigitos(ult.cnpj))gr.cnpj=soDigitos(ult.cnpj)});return Object.values(g).sort((x,y)=>y.lista.length-x.lista.length)}
 function media(lista){return lista.reduce((s,a)=>s+(+a.nota||0),0)/lista.length}
 let termoBusca="";
 function buscar(){termoBusca=norm(document.getElementById("busca").value);renderEmpresas();document.getElementById("empresas").scrollIntoView({behavior:"smooth"})}
