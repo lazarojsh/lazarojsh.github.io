@@ -466,8 +466,7 @@ const cod=(r.dados&&(r.dados.error_code||r.dados.code))||"";const msg=(r.dados&&
 if(cod==="email_not_confirmed"||/not confirmed/i.test(msg)){btn.disabled=false;btn.textContent="Entrar";telaConfirmarEmail(email,"Sua conta existe, mas o e-mail ainda não foi confirmado. Clique no link que enviamos para ativar.");return}
 const pacote=await buscarConta(email);const perfil=await perfilDoPacote(pacote,senha);
 btn.disabled=false;btn.textContent="Entrar";
-if(perfil){eu=perfil;eu.email=email;eu.avaliadas=eu.avaliadas||{};eu._senha=senha;eu._auth=false;eu._verificado=false;await salvarConta();renderConta();
-document.getElementById("telaConta").innerHTML='<div class="card" style="max-width:560px;margin:24px auto"><div class="ok">Bem-vindo de volta, '+esc(eu.nome.split(" ")[0])+'!</div><p>Seu e-mail já pode estar confirmado, mas a senha digitada não confere com a da conta confirmada — por isso o site não reconheceu a confirmação. Toque abaixo para receber um link em <strong>'+esc(email)+'</strong> e definir a senha da conta confirmada. Depois entre com essa senha.</p><div id="tsRecuperacao" style="margin-top:14px"></div><p style="margin-top:14px"><button class="btn grande" onclick="reenviarRecuperacao(\''+esc(email)+'\')">Receber link para definir a senha</button></p><div id="reenvioMsg"></div></div>';renderTurnstile("tsRecuperacao");return}
+if(perfil){return contaErro("Senha incorreta. Confira a senha e tente de novo. Se esqueceu, toque em Esqueci a senha.")}
 contaErro("E-mail ou senha incorretos. Confira e tente de novo — ou crie uma conta.")}
 async function verificarContaAntiga(){if(!eu||!eu._senha)return;telaConfirmarEmail(eu.email,"Confirme a verificação não sou um robô e toque em Reenviar e-mail de confirmação.");return;const r=await authChamar("signup?redirect_to="+encodeURIComponent(SITE_URL),{email:eu.email,password:eu._senha,data:{nome:eu.nome}});
 const el=document.getElementById("reenvioMsg");
