@@ -87,7 +87,7 @@ footer a{color:#fff}
 @media(max-width:640px){.hero h1{font-size:27px}body{font-size:17px}.btn.grande{font-size:19px}}
 #btnMenu{display:none;background:none;border:2px solid #b9d2f2;border-radius:10px;font-size:24px;line-height:1;padding:8px 12px;cursor:pointer;color:#0b3d91;margin-left:auto}
 @media(max-width:760px){.topo{flex-wrap:nowrap;padding:10px 14px;gap:10px}.logo{font-size:22px;white-space:nowrap}#btnMenu{display:block}nav{display:none;position:absolute;top:100%;left:0;right:0;background:#fff;flex-direction:column;align-items:stretch;gap:2px;padding:10px 16px 16px;border-bottom:2px solid #dbe7f7;box-shadow:0 12px 24px rgba(11,61,145,.14)}nav.aberto{display:flex}nav a{padding:12px 8px;border-bottom:1px solid #eef3fb}nav #areaConta{padding:12px 8px 2px}.hero{padding:24px 16px}}
-#chatBotao{position:fixed;right:16px;bottom:16px;z-index:60;display:flex;align-items:center;gap:8px;background:none;border:none;cursor:pointer;padding:0}
+#chatBotao{position:fixed;right:12px;bottom:12px;opacity:.92;z-index:60;display:flex;align-items:center;gap:8px;background:none;border:none;cursor:pointer;padding:0}
 #chatBotao .balao{background:#fff;border:2px solid #b9d2f2;color:#0b3d91;font-weight:700;border-radius:999px;padding:8px 14px;font-size:15px;box-shadow:0 4px 14px rgba(11,61,145,.18)}
 #chatBotao .avatar{width:62px;height:62px;border-radius:50%;border:3px solid #0b5ed7;overflow:hidden;background:#dcecff;box-shadow:0 4px 14px rgba(11,61,145,.25);position:relative;flex:none}
 #chatBotao .avatar svg{width:100%;height:100%;display:block}
@@ -125,7 +125,7 @@ footer a{color:#fff}
 <h1>A empresa é boa para trabalhar?</h1>
 <p>Leia avaliações de <strong>funcionários e ex-funcionários</strong> sobre salário e benefícios, ambiente de trabalho, cultura da empresa e qualidade de vida no trabalho. E avalie você também: <strong>com seu nome ou de forma anônima</strong>.</p>
 <div class="busca">
-<input id="busca" type="text" placeholder="Buscar empresa, cidade ou CNPJ... ex.: mercado, Ipatinga" aria-label="Buscar empresa, cidade ou CNPJ">
+<input id="busca" type="text" placeholder="Empresa, cidade ou CNPJ" aria-label="Buscar empresa, cidade ou CNPJ">
 <button class="btn" onclick="buscar()">🔍 Buscar</button>
 </div>
 <button class="btn grande" style="max-width:680px" onclick="abrirAvaliar()">⭐ Avaliar uma empresa</button>
@@ -234,7 +234,7 @@ document.addEventListener("click",e=>{const n=document.getElementById("menuPrinc
 function empresasAgrupadas(){const g={};Object.values(avaliacoes).filter(a=>!AVALIACOES_TESTE_OCULTAS.has(a.id)).forEach(a=>{const k=chaveEmpresa(a);if(!g[k])g[k]={chave:k,nome:a.empresa,cidade:a.cidade,cnpj:soDigitos(a.cnpj),lista:[]};g[k].lista.push(a)});Object.values(g).forEach(gr=>{const ult=gr.lista.slice().sort((a,b)=>b.ts-a.ts)[0];gr.nome=ult.empresa;gr.cidade=ult.cidade;if(soDigitos(ult.cnpj))gr.cnpj=soDigitos(ult.cnpj)});return Object.values(g).sort((x,y)=>y.lista.length-x.lista.length)}
 function media(lista){return lista.reduce((s,a)=>s+(+a.nota||0),0)/lista.length}
 let termoBusca="";
-function buscar(){termoBusca=norm(document.getElementById("busca").value);renderEmpresas();document.getElementById("empresas").scrollIntoView({behavior:"smooth"})}
+function buscar(){termoBusca=norm(document.getElementById("busca").value);if(!termoBusca){document.getElementById("busca").focus();document.getElementById("busca").placeholder="Digite empresa, cidade ou CNPJ";return}renderEmpresas();document.getElementById("empresas").scrollIntoView({behavior:"smooth"})}
 function renderEmpresas(){const el=document.getElementById("listaEmpresas");let grupos=empresasAgrupadas();if(termoBusca){const dig=soDigitos(termoBusca);grupos=grupos.filter(g=>norm(g.nome).includes(termoBusca)||norm(g.cidade).includes(termoBusca)||(dig.length>=3&&g.cnpj&&g.cnpj.includes(dig)))}
 if(!grupos.length){el.innerHTML='<div class="card"><h3>'+(termoBusca?"Nenhuma empresa encontrada":"Ainda não há avaliações")+'</h3><p>Seja a primeira pessoa a avaliar uma empresa e ajude quem procura emprego a saber se vale a pena trabalhar lá.</p><p style="margin-top:12px"><button class="btn" onclick="abrirAvaliar()">⭐ Avaliar uma empresa</button></p></div>';return}
 el.innerHTML='<div class="grade">'+grupos.map(g=>{const m=media(g.lista);const ult=g.lista.slice().sort((a,b)=>b.ts-a.ts)[0];return '<div class="card"><h3>'+esc(g.nome)+'</h3><p class="mini">'+esc(g.cidade)+(g.cnpj?' • CNPJ: '+esc(formatarCNPJ(g.cnpj)):'')+'</p><p><span class="estrelas">'+estrelas(m)+'</span> <strong>'+m.toFixed(1).replace(".",",")+'</strong> • '+g.lista.length+' avaliação(ões)'+(g.lista.length<5?' <span class="selo amarelo">poucas avaliações</span>':'')+'</p><p class="pos">👍 '+esc((ult.positivos||"").slice(0,110))+'</p><p class="neg">👎 '+esc((ult.negativos||"").slice(0,110))+'</p><p style="margin-top:12px"><button class="btn claro" onclick="verEmpresaChave(decodeURIComponent(\''+encodeURIComponent(g.chave)+'\'))">Ver avaliações</button></p></div>'}).join("")+"</div>"}
