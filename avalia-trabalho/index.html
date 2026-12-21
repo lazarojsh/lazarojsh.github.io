@@ -102,9 +102,9 @@ footer a{color:#fff}
 .msgCat{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;opacity:.85}
 @media(max-width:640px){#chatBotao .balao{display:none}#chatBotao{right:12px;bottom:12px}#chatBotao .avatar{width:48px;height:48px;border-width:2px}#chatJanela{right:12px;bottom:72px}footer{padding-bottom:84px}}
 
-#telaConta.janela{position:fixed;inset:0;background:rgba(20,30,50,.55);z-index:200;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:18px 12px}
-#telaConta.janela .card{width:100%;margin:auto!important;position:relative}
-#telaConta .fecharJanela{position:absolute;top:14px;right:14px;width:42px;height:42px;border-radius:50%;border:0;background:#ebf2fc;color:#0b3d91;font-size:20px;cursor:pointer}
+#telaEmpresa.janela,#telaConta.janela{position:fixed;inset:0;background:rgba(20,30,50,.55);z-index:200;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:18px 12px}
+#telaEmpresa.janela .card,#telaConta.janela .card{width:100%;margin:auto!important;position:relative}
+#telaEmpresa .fecharJanela,#telaConta .fecharJanela{position:absolute;top:14px;right:14px;width:42px;height:42px;border-radius:50%;border:0;background:#ebf2fc;color:#0b3d91;font-size:20px;cursor:pointer}
 #modalConta{position:fixed;inset:0;background:rgba(20,30,50,.55);z-index:200;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:18px 12px}
 #modalConta .caixa{background:#fff;border-radius:22px;max-width:560px;width:100%;padding:24px;position:relative;margin:auto}
 #modalConta .fechar{position:absolute;top:14px;right:14px;width:42px;height:42px;border-radius:50%;border:0;background:#ebf2fc;color:#0b3d91;font-size:20px;cursor:pointer}
@@ -331,9 +331,9 @@ sbUpsert("empresas_verificadas",{cnpj:soDigitos(v.cnpj),email_mascarado:v.emailM
 let verificacao={};
 function abrirVerificarEmpresa(cnpjPre,avaliacaoId){if(!eu){abrirConta("cadastro");return}
 verificacao={avaliacaoId:avaliacaoId||null};
-const el=document.getElementById("telaEmpresa");el.classList.remove("oculto");
+const el=document.getElementById("telaEmpresa");el.classList.remove("oculto");el.classList.add("janela");el.onclick=e=>{if(e.target===el)fecharJanelaEmpresa()};const n=document.getElementById("menuPrincipal");if(n)n.classList.remove("aberto");
 const jaVerificadas=minhasEmpresasVerificadas();
-el.innerHTML='<div class="card" style="max-width:640px;margin:24px auto"><h2>🏢 Sou a empresa — verificar minha empresa</h2>'
+el.innerHTML='<div class="card" style="max-width:640px;margin:24px auto"><button class="fecharJanela" aria-label="Fechar" onclick="fecharJanelaEmpresa()">✕</button><h2>🏢 Sou a empresa — verificar minha empresa</h2>'
 +'<p>Só a própria empresa responde às avaliações, e só depois de verificada. A verificação é simples: você informa o <strong>CNPJ</strong>, e nós enviamos um código/link para o <strong>e-mail cadastrado nesse CNPJ na Receita Federal</strong>. Quem tem acesso a essa caixa de e-mail confirma — e a empresa ganha o selo <span class="selo verde">✓ Empresa verificada</span>.</p>'
 +'<div class="aviso">⚠️ Atenção: em muitas empresas, o e-mail cadastrado na Receita é o <strong>e-mail do contador</strong>. Se for o seu caso, peça ao contador para encaminhar o código, ou atualize o e-mail do CNPJ na Receita. A verificação prova o controle desse e-mail cadastrado.</div>'
 +(jaVerificadas.length?'<div class="ok">Empresas já verificadas na sua conta:<br>'+jaVerificadas.map(v=>'<strong>'+esc(v.nome||"Empresa")+'</strong> — CNPJ '+esc(formatarCNPJ(v.cnpj))+' <span class="selo verde">✓ verificada</span>').join("<br>")+'</div>':"")
@@ -342,7 +342,8 @@ el.innerHTML='<div class="card" style="max-width:640px;margin:24px auto"><h2>�
 +'<p style="margin-top:16px"><button class="btn grande" id="btnVerif" onclick="consultarEmpresaVerificacao()">Consultar empresa</button></p>'
 +'<div id="verifEtapa"></div>'
 +'<p class="mini" style="margin-top:12px">A empresa verificada só responde às avaliações do próprio CNPJ e nunca vê quem avaliou de forma anônima.</p></div>';
-el.scrollIntoView({behavior:"smooth"})}
+}
+function fecharJanelaEmpresa(){const el=document.getElementById("telaEmpresa");el.classList.add("oculto");el.classList.remove("janela");el.innerHTML=""}
 async function consultarEmpresaVerificacao(){const cnpj=soDigitos(document.getElementById("vCnpj").value);const msg=document.getElementById("verifMsg");const etapa=document.getElementById("verifEtapa");
 if(!cnpjValido(cnpj)){msg.innerHTML='<div class="erro">Confira o CNPJ digitado.</div>';return}
 msg.innerHTML="";etapa.innerHTML='<p class="mini">Consultando a base pública da Receita Federal...</p>';
@@ -382,10 +383,9 @@ await concluirVerificacaoEmpresa(verificacao.cnpj,verificacao.nome,verificacao.c
 async function concluirVerificacaoEmpresa(cnpj,nome,cidade,emailEmpresa,avaliacaoId){
 await registrarEmpresaVerificada({cnpj:soDigitos(cnpj),nome:nome||"",cidade:cidade||"",emailMascarado:mascararEmail(emailEmpresa||""),emailEmpresa:norm(emailEmpresa||""),verificadoEm:Date.now()});
 localStorage.removeItem("avalia_verif_pendente");
-const el=document.getElementById("telaEmpresa");el.classList.remove("oculto");
-el.innerHTML='<div class="card" style="max-width:640px;margin:24px auto"><div class="ok">🎉 Empresa verificada! <strong>'+esc(nome||"")+'</strong> — CNPJ '+esc(formatarCNPJ(cnpj))+' <span class="selo verde">✓ Empresa verificada</span></div><p>Agora sua conta pode responder às avaliações desta empresa. As respostas saem com o selo de empresa verificada.</p>'
+const el=document.getElementById("telaEmpresa");el.classList.remove("oculto");el.classList.add("janela");el.onclick=e=>{if(e.target===el)fecharJanelaEmpresa()};
+el.innerHTML='<div class="card" style="max-width:640px;margin:24px auto"><button class="fecharJanela" aria-label="Fechar" onclick="fecharJanelaEmpresa()">✕</button><div class="ok">🎉 Empresa verificada! <strong>'+esc(nome||"")+'</strong> — CNPJ '+esc(formatarCNPJ(cnpj))+' <span class="selo verde">✓ Empresa verificada</span></div><p>Agora sua conta pode responder às avaliações desta empresa. As respostas saem com o selo de empresa verificada.</p>'
 +(avaliacaoId?'<p style="margin-top:14px"><button class="btn grande" onclick="responderEmpresa(\''+esc(avaliacaoId)+'\')">Responder à avaliação agora</button></p>':"")+'</div>';
-el.scrollIntoView({behavior:"smooth"});
 if(avaliacaoId&&avaliacoes[avaliacaoId])verEmpresaChave(chaveEmpresa(avaliacoes[avaliacaoId]))}
 function pedirVerificacaoManual(){sb("denuncias",{method:"POST",body:JSON.stringify({dados:{tipo:"verificacao_empresa_manual",cnpj:verificacao.cnpj||"",nome:verificacao.nome||"",cidade:verificacao.cidade||"",email_contato:eu?norm(eu.email):"",ts:Date.now()}})});
 document.getElementById("verifCodigo").innerHTML='<div class="ok">Pedido de verificação manual registrado. Não prometemos prazo: enquanto isso, a empresa ainda não pode responder. Atualizar o e-mail do CNPJ na Receita e verificar pelo código é o caminho mais rápido.</div>'}
@@ -590,8 +590,8 @@ lista.push({cnpj:soDigitos(pendente.cnpj),nome:pendente.nome||"",cidade:pendente
 todas[contaOriginal]=lista;localStorage.setItem("avalia_empresas_verificadas",JSON.stringify(todas));
 sbUpsert("empresas_verificadas",{cnpj:soDigitos(pendente.cnpj),email_mascarado:mascararEmail(email),verificado_em:new Date().toISOString(),dados:{nome:pendente.nome||"",cidade:pendente.cidade||"",conta:contaOriginal,email_empresa:email}});
 localStorage.removeItem("avalia_verif_pendente");
-const el=document.getElementById("telaEmpresa");el.classList.remove("oculto");
-el.innerHTML='<div class="card" style="max-width:640px;margin:24px auto"><div class="ok">🎉 Empresa verificada! <strong>'+esc(pendente.nome||"")+'</strong> — CNPJ '+esc(formatarCNPJ(pendente.cnpj))+' <span class="selo verde">✓ Empresa verificada</span></div><p>A verificação foi ligada à sua conta <strong>'+esc(contaOriginal)+'</strong>. Entre com essa conta para responder às avaliações da empresa.</p><p style="margin-top:14px"><button class="btn grande" onclick="abrirConta(\'login\')">Entrar com minha conta</button></p></div>';
+const el=document.getElementById("telaEmpresa");el.classList.remove("oculto");el.classList.add("janela");el.onclick=e=>{if(e.target===el)fecharJanelaEmpresa()};
+el.innerHTML='<div class="card" style="max-width:640px;margin:24px auto"><button class="fecharJanela" aria-label="Fechar" onclick="fecharJanelaEmpresa()">✕</button><div class="ok">🎉 Empresa verificada! <strong>'+esc(pendente.nome||"")+'</strong> — CNPJ '+esc(formatarCNPJ(pendente.cnpj))+' <span class="selo verde">✓ Empresa verificada</span></div><p>A verificação foi ligada à sua conta <strong>'+esc(contaOriginal)+'</strong>. Entre com essa conta para responder às avaliações da empresa.</p><p style="margin-top:14px"><button class="btn grande" onclick="abrirConta(\'login\')">Entrar com minha conta</button></p></div>';
 el.scrollIntoView({behavior:"smooth"});return}
 await carregarPerfil(email,null,nome,true);
 await concluirVerificacaoEmpresa(pendente.cnpj,pendente.nome,pendente.cidade,email,pendente.avaliacaoId);return}
