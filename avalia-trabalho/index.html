@@ -102,6 +102,9 @@ footer a{color:#fff}
 .msgCat{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;opacity:.85}
 @media(max-width:640px){#chatBotao .balao{display:none}#chatBotao{right:12px;bottom:12px}#chatBotao .avatar{width:48px;height:48px;border-width:2px}#chatJanela{right:12px;bottom:72px}footer{padding-bottom:84px}}
 
+#telaConta.janela{position:fixed;inset:0;background:rgba(20,30,50,.55);z-index:200;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:18px 12px}
+#telaConta.janela .card{width:100%;margin:auto!important;position:relative}
+#telaConta .fecharJanela{position:absolute;top:14px;right:14px;width:42px;height:42px;border-radius:50%;border:0;background:#ebf2fc;color:#0b3d91;font-size:20px;cursor:pointer}
 #modalConta{position:fixed;inset:0;background:rgba(20,30,50,.55);z-index:200;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:18px 12px}
 #modalConta .caixa{background:#fff;border-radius:22px;max-width:560px;width:100%;padding:24px;position:relative;margin:auto}
 #modalConta .fechar{position:absolute;top:14px;right:14px;width:42px;height:42px;border-radius:50%;border:0;background:#ebf2fc;color:#0b3d91;font-size:20px;cursor:pointer}
@@ -400,14 +403,15 @@ const txt=document.getElementById("resp-"+id).value.trim();if(txt.length<3){aler
 const editando=!!(a.respostaEmpresa&&a.respostaEmpresa.verificada);a.respostaEmpresa={texto:txt.slice(0,1000),ts:editando?a.respostaEmpresa.ts:Date.now(),editadoEm:editando?Date.now():null,verificada:true,cnpj:soDigitos(verificada.cnpj)};
 sbUpsert("respostas",{id:"resp_"+a.id,avaliacao_id:a.id,dados:a.respostaEmpresa}).then(r=>{if(r===null){alert("Não foi possível publicar a resposta agora. Tente de novo.");return}verEmpresaChave(chaveEmpresa(a))})}
 function renderConta(){const el=document.getElementById("areaConta");if(eu){el.innerHTML='<button class="btn claro" onclick="abrirMinhaConta()">Olá, '+esc(eu.nome.split(" ")[0])+' ▾</button>'}else{el.innerHTML='<button class="btn claro" onclick="abrirConta(\'login\')">Entrar</button> <button class="btn" onclick="abrirConta(\'cadastro\')">Cadastrar</button>'}}
-function abrirConta(modo){const el=document.getElementById("telaConta");el.classList.remove("oculto");const cad=modo==="cadastro";
-el.innerHTML='<div class="card" style="max-width:560px;margin:24px auto"><h2>'+(cad?"Criar sua conta":"Entrar")+'</h2><div class="aviso">ℹ️ Seu nome só aparece se você quiser. Você pode avaliar de forma anônima.</div><div id="contaMsg"></div>'
+function fecharJanelaConta(){const el=document.getElementById("telaConta");el.classList.add("oculto");el.classList.remove("janela");el.innerHTML=""}
+function abrirConta(modo){const el=document.getElementById("telaConta");el.classList.remove("oculto");el.classList.add("janela");el.onclick=e=>{if(e.target===el)fecharJanelaConta()};const n=document.getElementById("menuPrincipal");if(n)n.classList.remove("aberto");const cad=modo==="cadastro";
+el.innerHTML='<div class="card" style="max-width:560px;margin:24px auto"><button class="fecharJanela" aria-label="Fechar" onclick="fecharJanelaConta()">✕</button><h2>'+(cad?"Criar sua conta":"Entrar")+'</h2><div class="aviso">ℹ️ Seu nome só aparece se você quiser. Você pode avaliar de forma anônima.</div><div id="contaMsg"></div>'
 +(cad?'<label>Nome</label><input id="cNome" type="text" maxlength="80" placeholder="Seu nome">':'')
 +'<label>E-mail</label><input id="cEmail" type="email" maxlength="120" placeholder="seuemail@exemplo.com"><label>Senha</label><input id="cSenha" type="password" maxlength="80" placeholder="'+(cad?"Mínimo 6 caracteres":"Digite sua senha")+'">'
 +''+(cad?'<label style="font-weight:400;margin-top:14px;display:flex;gap:8px;align-items:flex-start"><input id="cAceite" type="checkbox" style="width:auto;margin-top:3px"><span>Li e aceito a <a href="privacidade.html" target="_blank">Política de Privacidade</a> e as <a href="regras.html" target="_blank">regras do site</a>.</span></label>':'')+'<div id="tsConta" style="margin-top:14px"></div>'
 +'<p style="margin-top:18px"><button class="btn grande" id="btnConta" onclick="'+(cad?"cadastrar()":"entrar()")+'">'+(cad?"Criar conta":"Entrar")+'</button></p>'
 +'<p style="text-align:center;margin-top:12px">'+(cad?'<a href="#" onclick="abrirConta(\'login\');return false">Já tenho conta</a>':'<a href="#" onclick="abrirConta(\'cadastro\');return false">Criar conta</a> · <a href="#" onclick="esqueciSenha();return false">Esqueci a senha</a>')+'</p></div>';
-renderTurnstile("tsConta");el.scrollIntoView({behavior:"smooth"})}
+renderTurnstile("tsConta")}
 function contaErro(m){document.getElementById("contaMsg").innerHTML='<div class="erro">'+esc(m)+'</div>'}
 async function salvarConta(){const hash=await sha256hex(norm(eu.email));let pacote;
 if(eu._senha){pacote=await criptografar({nome:eu.nome,email:eu.email,avaliadas:eu.avaliadas||{},empresasVerificadas:eu.empresasVerificadas||[],minhasAvaliacoes:eu.minhasAvaliacoes||{},criadaEm:eu.criadaEm||Date.now(),aceitePrivacidadeEm:eu.aceitePrivacidadeEm||null,verificado:!!eu._verificado},eu._senha)}
@@ -431,8 +435,8 @@ async function carregarPerfil(email,senha,nomeAuth,verificado){email=norm(email)
 if(!perfil)perfil={nome:nomeAuth||email.split("@")[0],email,avaliadas:{},criadaEm:Date.now()};
 perfil.email=email;perfil.avaliadas=perfil.avaliadas||{};perfil._senha=senha||null;perfil._auth=true;perfil._verificado=!!verificado||!!perfil.verificado;
 eu=perfil;await salvarConta();renderConta();return eu}
-function telaConfirmarEmail(email,extra){document.getElementById("telaConta").innerHTML='<div class="card" style="max-width:560px;margin:24px auto"><h2>📧 Confirme seu e-mail</h2><div class="ok">Enviamos um e-mail para <strong>'+esc(email)+'</strong>. Abra seu e-mail e clique em <strong>Confirmar minha conta</strong> para ativar.</div><p>Não achou? Confira a caixa de spam ou promoções. O link pode levar alguns minutos.</p>'+(extra?'<div class="aviso">'+esc(extra)+'</div>':'')+'<div id="tsReenvio" style="margin-top:14px"></div><p style="margin-top:16px"><button class="btn grande" onclick="reenviarConfirmacao(\''+esc(email)+'\')">Reenviar e-mail de confirmação</button></p><div id="reenvioMsg"></div><p style="text-align:center;margin-top:12px">Já confirmou? <a href="#" onclick="abrirConta(\'login\');return false">Entrar</a></p></div>';
-renderTurnstile("tsReenvio");document.getElementById("telaConta").scrollIntoView({behavior:"smooth"})}
+function telaConfirmarEmail(email,extra){const tc=document.getElementById("telaConta");tc.classList.remove("oculto");tc.classList.add("janela");tc.onclick=e=>{if(e.target===tc)fecharJanelaConta()};tc.innerHTML='<div class="card" style="max-width:560px;margin:24px auto"><h2>📧 Confirme seu e-mail</h2><div class="ok">Enviamos um e-mail para <strong>'+esc(email)+'</strong>. Abra seu e-mail e clique em <strong>Confirmar minha conta</strong> para ativar.</div><p>Não achou? Confira a caixa de spam ou promoções. O link pode levar alguns minutos.</p>'+(extra?'<div class="aviso">'+esc(extra)+'</div>':'')+'<div id="tsReenvio" style="margin-top:14px"></div><p style="margin-top:16px"><button class="btn grande" onclick="reenviarConfirmacao(\''+esc(email)+'\')">Reenviar e-mail de confirmação</button></p><div id="reenvioMsg"></div><p style="text-align:center;margin-top:12px">Já confirmou? <a href="#" onclick="abrirConta(\'login\');return false">Entrar</a></p></div>';
+renderTurnstile("tsReenvio")}
 async function reenviarConfirmacao(email){const ts=tokenTurnstile("tsReenvio");const el0=document.getElementById("reenvioMsg");if(!ts){if(el0)el0.innerHTML='<div class="erro">Confirme a verificação não sou um robô antes de reenviar.</div>';return}const r=await authChamar("resend?redirect_to="+encodeURIComponent(SITE_URL),{type:"signup",email,gotrue_meta_security:{captcha_token:ts}});resetTurnstile("tsReenvio");
 const el=document.getElementById("reenvioMsg")||document.getElementById("contaMsg");
 if(el)el.innerHTML=r.ok?'<div class="ok">E-mail reenviado! Abra sua caixa de entrada e clique em confirmar.</div>':'<div class="erro">Não foi possível reenviar agora. Espere alguns minutos e tente de novo.</div>'}
@@ -452,7 +456,7 @@ if(r.dados&&r.dados.user&&Array.isArray(r.dados.user.identities)&&r.dados.user.i
 eu={nome:perfilAntigo?perfilAntigo.nome:nome,email,avaliadas:perfilAntigo?perfilAntigo.avaliadas||{}:{},criadaEm:perfilAntigo?perfilAntigo.criadaEm||Date.now():Date.now(),aceitePrivacidadeEm:Date.now(),_senha:senha,_auth:true,_verificado:false};
 await salvarConta();eu=null;renderConta();
 if(r.dados&&r.dados.access_token){guardarSessaoAuth(r.dados);await carregarPerfil(email,senha,nome,true);
-document.getElementById("telaConta").innerHTML='<div class="ok" style="max-width:560px;margin:24px auto">Conta criada e confirmada! Agora você já pode avaliar uma empresa.</div>';return}
+fecharJanelaConta();alert("Conta criada e confirmada! Agora você já pode avaliar uma empresa.");return}
 telaConfirmarEmail(email,perfilAntigo?"Reconhecemos sua conta antiga: ao confirmar o e-mail, suas avaliações e seu limite anual continuam os mesmos.":"")}
 async function entrar(){const email=norm(document.getElementById("cEmail").value);const senha=document.getElementById("cSenha").value;
 if(!email||!senha)return contaErro("Digite e-mail e senha.");
@@ -461,7 +465,7 @@ const ts=tokenTurnstile("tsConta");if(!ts){btn.disabled=false;btn.textContent="E
 if(r.ok&&r.dados&&r.dados.access_token){guardarSessaoAuth(r.dados);
 const nomeAuth=r.dados.user&&r.dados.user.user_metadata?r.dados.user.user_metadata.nome||"":"";
 await carregarPerfil(email,senha,nomeAuth,true);
-document.getElementById("telaConta").innerHTML='<div class="ok" style="max-width:560px;margin:24px auto">Bem-vindo de volta, '+esc(eu.nome.split(" ")[0])+'! E-mail confirmado ✓</div>';return}
+fecharJanelaConta();return}
 const cod=(r.dados&&(r.dados.error_code||r.dados.code))||"";const msg=(r.dados&&(r.dados.msg||r.dados.message||r.dados.error_description))||"";
 if(cod==="email_not_confirmed"||/not confirmed/i.test(msg)){btn.disabled=false;btn.textContent="Entrar";telaConfirmarEmail(email,"Sua conta existe, mas o e-mail ainda não foi confirmado. Clique no link que enviamos para ativar.");return}
 const pacote=await buscarConta(email);const perfil=await perfilDoPacote(pacote,senha);
