@@ -162,7 +162,7 @@ footer a{color:#fff}
 <footer>
 <p><strong>AvaliaTrabalho</strong> — avaliações de funcionários e ex-funcionários, com transparência e sem escolher lado.</p>
 <p style="margin-top:8px"><a href="#" onclick="abrirChat();return false">Fale com a gente</a> • <a href="regras.html">Nossas regras</a> • <a href="perguntas.html">Perguntas frequentes</a> • <a href="#como-funciona">Como funciona</a> • <a href="transparencia.html">Transparência</a> • <a href="privacidade.html">Política de Privacidade</a></p>
-<p style="margin-top:8px"><a href="#" onclick="abrirAreaResponsavel();return false" style="font-size:13px;opacity:.75">Área do responsável</a></p>
+<p id="linkResponsavel" class="oculto" style="margin-top:8px"><a href="#" onclick="abrirAreaResponsavel();return false" style="font-size:13px;opacity:.75">Área do responsável</a></p>
 <p style="margin-top:8px">Contas confirmadas por e-mail e avaliações guardadas de forma permanente. Nunca pedimos senha do gov.br.</p>
 </footer>
 
@@ -402,7 +402,7 @@ if(!verificada){alert("Só a empresa verificada pode responder. Faça a verifica
 const txt=document.getElementById("resp-"+id).value.trim();if(txt.length<3){alert("Escreva a resposta da empresa.");return}
 const editando=!!(a.respostaEmpresa&&a.respostaEmpresa.verificada);a.respostaEmpresa={texto:txt.slice(0,1000),ts:editando?a.respostaEmpresa.ts:Date.now(),editadoEm:editando?Date.now():null,verificada:true,cnpj:soDigitos(verificada.cnpj)};
 sbUpsert("respostas",{id:"resp_"+a.id,avaliacao_id:a.id,dados:a.respostaEmpresa}).then(r=>{if(r===null){alert("Não foi possível publicar a resposta agora. Tente de novo.");return}verEmpresaChave(chaveEmpresa(a))})}
-function renderConta(){const el=document.getElementById("areaConta");if(eu){el.innerHTML='<button class="btn claro" onclick="abrirMinhaConta()">Olá, '+esc(eu.nome.split(" ")[0])+' ▾</button>'}else{el.innerHTML='<button class="btn claro" onclick="abrirConta(\'login\')">Entrar</button> <button class="btn" onclick="abrirConta(\'cadastro\')">Cadastrar</button>'}}
+function renderConta(){atualizarLinkResponsavel();const el=document.getElementById("areaConta");if(eu){el.innerHTML='<button class="btn claro" onclick="abrirMinhaConta()">Olá, '+esc(eu.nome.split(" ")[0])+' ▾</button>'}else{el.innerHTML='<button class="btn claro" onclick="abrirConta(\'login\')">Entrar</button> <button class="btn" onclick="abrirConta(\'cadastro\')">Cadastrar</button>'}}
 async function abrirTexto(pagina){const el=document.getElementById("telaConta");el.classList.remove("oculto");el.classList.add("janela");el.onclick=e=>{if(e.target===el)fecharJanelaConta()};const n=document.getElementById("menuPrincipal");if(n)n.classList.remove("aberto");
 if(pagina==="como-funciona"){el.innerHTML='<div class="card" style="max-width:640px;margin:24px auto"><button class="fecharJanela" aria-label="Fechar" onclick="fecharJanelaConta()">✕</button><h2>Como funciona — em 3 passos</h2><p><strong>1.</strong> Crie sua conta e confirme o e-mail</p><p><strong>2.</strong> Avalie a empresa onde trabalha ou trabalhou, com seu nome ou de forma anônima</p><p><strong>3.</strong> Ajude quem procura emprego a saber onde está entrando</p><p>Sem escolher lado: empresa não paga pela nota e seu anonimato é protegido.</p></div>';return}
 el.innerHTML='<div class="card" style="max-width:640px;margin:24px auto"><button class="fecharJanela" aria-label="Fechar" onclick="fecharJanelaConta()">✕</button><p>Carregando...</p></div>';
@@ -621,6 +621,7 @@ async function hashConta(email){return sha256hex(norm(email))}
 async function ehResponsavel(){if(!eu)return false;let email=norm(eu.email);
 if(!email){try{const a=JSON.parse(localStorage.getItem("avalia_auth")||"null");if(a&&a.email)email=norm(a.email)}catch(e){}}
 if(!email)return false;eu.email=email;return (await hashConta(email))===HASH_RESPONSAVEL}
+async function atualizarLinkResponsavel(){const l=document.getElementById("linkResponsavel");if(!l)return;const ok=await ehResponsavel();l.classList.toggle("oculto",!ok);if(!ok){const s=document.getElementById("telaResponsavel");if(s){s.classList.add("oculto");s.innerHTML=""}}}
 function fecharChat(){document.getElementById("chatJanela").classList.add("oculto")}
 async function abrirChat(){const j=document.getElementById("chatJanela");j.classList.remove("oculto");const corpo=document.getElementById("chatCorpo");
 if(!eu){corpo.innerHTML='<p><strong>Para falar com a gente, entre na sua conta.</strong></p><p style="margin:10px 0">Assim a gente sabe para quem responder e a resposta aparece aqui no chat quando você voltar logado. Não aceitamos mensagem sem conta, para evitar abuso e spam.</p><p style="margin-top:14px"><button class="btn grande" onclick="fecharChat();abrirConta(\'login\')">Entrar</button></p><p style="margin-top:10px"><button class="btn claro grande" onclick="fecharChat();abrirConta(\'cadastro\')">Criar conta grátis</button></p>';return}
