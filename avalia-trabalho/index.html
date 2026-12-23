@@ -150,9 +150,9 @@ footer a{color:#fff}
 
 <p style="text-align:center;color:#445;margin:18px 0">Veja avaliações de funcionários e ex-funcionários: salário, ambiente, cultura e se a empresa paga em dia, antes de aceitar o emprego.</p>
 
-<p style="text-align:center;margin:18px 0;color:#445">Sem escolher lado: empresa não paga pela nota e seu anonimato é protegido. <a href="regras.html">Ver nossas regras →</a></p>
+<p style="text-align:center;margin:18px 0;color:#445">Sem escolher lado: empresa não paga pela nota e seu anonimato é protegido. <a href="regras.html" onclick="abrirTexto('regras.html');return false">Ver nossas regras →</a></p>
 
-<p style="text-align:center;margin:18px 0"><a href="perguntas.html">Dúvidas? Perguntas frequentes →</a></p>
+<p style="text-align:center;margin:18px 0"><a href="perguntas.html" onclick="abrirTexto('perguntas.html');return false">Dúvidas? Perguntas frequentes →</a></p>
 
 <section id="telaEmpresa" class="oculto"></section>
 <section id="telaConta" class="oculto"></section>
@@ -161,7 +161,7 @@ footer a{color:#fff}
 </main>
 <footer>
 <p><strong>AvaliaTrabalho</strong> — avaliações de funcionários e ex-funcionários, com transparência e sem escolher lado.</p>
-<p style="margin-top:8px"><a href="#" onclick="abrirChat();return false">Fale com a gente</a> • <a href="regras.html">Nossas regras</a> • <a href="perguntas.html">Perguntas frequentes</a> • <a href="#como-funciona">Como funciona</a> • <a href="transparencia.html">Transparência</a> • <a href="privacidade.html">Política de Privacidade</a></p>
+<p style="margin-top:8px"><a href="#" onclick="abrirChat();return false">Fale com a gente</a> • <a href="regras.html" onclick="abrirTexto('regras.html');return false">Nossas regras</a> • <a href="perguntas.html" onclick="abrirTexto('perguntas.html');return false">Perguntas frequentes</a> • <a href="#como-funciona" onclick="abrirTexto('como-funciona');return false">Como funciona</a> • <a href="transparencia.html" onclick="abrirTexto('transparencia.html');return false">Transparência</a> • <a href="privacidade.html" onclick="abrirTexto('privacidade.html');return false">Política de Privacidade</a></p>
 <p id="linkResponsavel" class="oculto" style="margin-top:8px"><a href="#" onclick="abrirAreaResponsavel();return false" style="font-size:13px;opacity:.75">Área do responsável</a></p>
 <p style="margin-top:8px">Contas confirmadas por e-mail e avaliações guardadas de forma permanente. Nunca pedimos senha do gov.br.</p>
 </footer>
@@ -329,7 +329,7 @@ const todas=empresasVerificadasLocais();todas[norm(eu.email)]=eu.empresasVerific
 await salvarConta();
 sbUpsert("empresas_verificadas",{cnpj:soDigitos(v.cnpj),email_mascarado:v.emailMascarado||"",verificado_em:new Date(v.verificadoEm||Date.now()).toISOString(),dados:{nome:v.nome||"",cidade:v.cidade||"",conta:norm(eu.email),email_empresa:norm(v.emailEmpresa||"")}})}
 let verificacao={};
-function abrirVerificarEmpresa(cnpjPre,avaliacaoId){if(!eu){abrirConta("cadastro");return}
+function abrirVerificarEmpresa(cnpjPre,avaliacaoId){if(!eu){const el0=document.getElementById("telaEmpresa");el0.classList.remove("oculto");el0.classList.add("janela");el0.onclick=e=>{if(e.target===el0)fecharJanelaEmpresa()};const n0=document.getElementById("menuPrincipal");if(n0)n0.classList.remove("aberto");el0.innerHTML='<div class="card" style="max-width:640px;margin:24px auto"><button class="fecharJanela" aria-label="Fechar" onclick="fecharJanelaEmpresa()">✕</button><h2>🏢 Sou a empresa</h2><p>Só a própria empresa responde às avaliações, e só depois de verificada, com o selo <span class="selo verde">✓ Empresa verificada</span>.</p><p>Para verificar, primeiro crie sua conta ou entre. Depois você informa o <strong>CNPJ</strong> e nós enviamos um código para o <strong>e-mail cadastrado nesse CNPJ na Receita Federal</strong>.</p><p style="margin-top:16px"><button class="btn grande" onclick="fecharJanelaEmpresa();abrirConta(\'cadastro\')">Criar conta grátis</button></p><p style="margin-top:10px"><button class="btn claro grande" onclick="fecharJanelaEmpresa();abrirConta(\'login\')">Já tenho conta — Entrar</button></p><p class="mini" style="margin-top:12px">A empresa verificada só responde às avaliações do próprio CNPJ e nunca vê quem avaliou de forma anônima.</p></div>';return}
 verificacao={avaliacaoId:avaliacaoId||null};
 const el=document.getElementById("telaEmpresa");el.classList.remove("oculto");el.classList.add("janela");el.onclick=e=>{if(e.target===el)fecharJanelaEmpresa()};const n=document.getElementById("menuPrincipal");if(n)n.classList.remove("aberto");
 const jaVerificadas=minhasEmpresasVerificadas();
@@ -406,7 +406,7 @@ function renderConta(){atualizarLinkResponsavel();const el=document.getElementBy
 async function abrirTexto(pagina){const el=document.getElementById("telaConta");el.classList.remove("oculto");el.classList.add("janela");el.onclick=e=>{if(e.target===el)fecharJanelaConta()};const n=document.getElementById("menuPrincipal");if(n)n.classList.remove("aberto");
 if(pagina==="como-funciona"){el.innerHTML='<div class="card" style="max-width:640px;margin:24px auto"><button class="fecharJanela" aria-label="Fechar" onclick="fecharJanelaConta()">✕</button><h2>Como funciona — em 3 passos</h2><p><strong>1.</strong> Crie sua conta e confirme o e-mail</p><p><strong>2.</strong> Avalie a empresa onde trabalha ou trabalhou, com seu nome ou de forma anônima</p><p><strong>3.</strong> Ajude quem procura emprego a saber onde está entrando</p><p>Sem escolher lado: empresa não paga pela nota e seu anonimato é protegido.</p></div>';return}
 el.innerHTML='<div class="card" style="max-width:640px;margin:24px auto"><button class="fecharJanela" aria-label="Fechar" onclick="fecharJanelaConta()">✕</button><p>Carregando...</p></div>';
-try{const r=await fetch(pagina);const t=await r.text();const doc=new DOMParser().parseFromString(t,"text/html");const main=doc.querySelector("main")||doc.body;main.querySelectorAll("a").forEach(a=>{if(/Voltar (para |ao )?o? ?AvaliaTrabalho/i.test(a.textContent))a.remove()});const titulo=doc.querySelector("h1")?doc.querySelector("h1").textContent:doc.title;
+try{const r=await fetch(pagina);const t=await r.text();const doc=new DOMParser().parseFromString(t,"text/html");const main=doc.querySelector("main")||doc.body;main.querySelectorAll("a").forEach(a=>{if(/Voltar (para |ao )?o? ?AvaliaTrabalho/i.test(a.textContent))a.remove()});const h1imp=doc.querySelector("main h1")||doc.querySelector("h1");const titulo=h1imp?h1imp.textContent:doc.title;if(h1imp)h1imp.remove();
 el.innerHTML='<div class="card" style="max-width:640px;margin:24px auto"><button class="fecharJanela" aria-label="Fechar" onclick="fecharJanelaConta()">✕</button><h2>'+esc(titulo)+'</h2><div>'+main.innerHTML+'</div></div>';
 el.querySelectorAll("a").forEach(a=>{const h=a.getAttribute("href")||"";if(/^(regras|perguntas|transparencia|privacidade)\.html$/.test(h)){a.onclick=e=>{e.preventDefault();abrirTexto(h)}}});
 }catch(e){el.innerHTML='<div class="card" style="max-width:640px;margin:24px auto"><button class="fecharJanela" aria-label="Fechar" onclick="fecharJanelaConta()">✕</button><p>Não foi possível carregar agora. <a href="'+pagina+'">Abrir a página</a></p></div>'}}
