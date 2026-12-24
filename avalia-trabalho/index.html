@@ -50,9 +50,9 @@ nav a{color:#0b3d91;text-decoration:none;font-weight:600;padding:8px 10px}
 .btn.grande{width:100%;padding:18px;font-size:20px}
 .btn:disabled{opacity:.55;cursor:wait}
 main{max-width:1000px;margin:auto;padding:20px 16px 60px}
-.hero{background:linear-gradient(180deg,#dcecff,#eef5ff);border-radius:20px;padding:34px 24px;text-align:center;margin-bottom:24px}
-.hero h1{font-size:34px;color:#0b3d91;line-height:1.2;margin-bottom:12px}
-.hero p{font-size:19px;max-width:680px;margin:0 auto 20px}
+.hero{background:linear-gradient(180deg,#dcecff,#eef5ff);border-radius:20px;padding:20px 18px;text-align:center;margin-bottom:18px}
+.hero h1{font-size:28px;color:#0b3d91;line-height:1.15;margin-bottom:8px}
+.hero p{font-size:17px;max-width:680px;margin:0 auto 14px}
 .busca{display:flex;gap:10px;max-width:680px;margin:0 auto 16px;flex-wrap:wrap}
 .busca input{flex:1;min-width:220px;padding:16px;border:2px solid #b9d2f2;border-radius:12px;font-size:18px}
 .aviso{background:#e7f0fe;border:1px solid #b9d2f2;border-radius:12px;padding:14px 16px;margin:14px 0;font-size:17px}
@@ -84,9 +84,9 @@ details{background:#fff;border:1px solid #dbe7f7;border-radius:12px;padding:14px
 summary{font-weight:700;color:#0b3d91;cursor:pointer;font-size:18px}
 footer{background:#0b3d91;color:#dcecff;padding:28px 16px;text-align:center;font-size:15px}
 footer a{color:#fff}
-@media(max-width:640px){.hero h1{font-size:27px}body{font-size:17px}.btn.grande{font-size:19px}}
+@media(max-width:640px){.hero h1{font-size:24px}body{font-size:17px}.btn.grande{font-size:19px}}
 #btnMenu{display:none;background:none;border:2px solid #b9d2f2;border-radius:10px;font-size:24px;line-height:1;padding:8px 12px;cursor:pointer;color:#0b3d91;margin-left:auto}
-@media(max-width:760px){.topo{flex-wrap:nowrap;padding:10px 14px;gap:10px}.logo{font-size:22px;white-space:nowrap}#btnMenu{display:block}nav{display:none;position:absolute;top:100%;left:0;right:0;background:#fff;flex-direction:column;align-items:stretch;gap:2px;padding:10px 16px 16px;border-bottom:2px solid #dbe7f7;box-shadow:0 12px 24px rgba(11,61,145,.14)}nav.aberto{display:flex}nav a{padding:12px 8px;border-bottom:1px solid #eef3fb}nav #areaConta{padding:12px 8px 2px}.hero{padding:24px 16px}}
+@media(max-width:760px){.topo{flex-wrap:nowrap;padding:10px 14px;gap:10px}.logo{font-size:22px;white-space:nowrap}#btnMenu{display:block}nav{display:none;position:absolute;top:100%;left:0;right:0;background:#fff;flex-direction:column;align-items:stretch;gap:2px;padding:10px 16px 16px;border-bottom:2px solid #dbe7f7;box-shadow:0 12px 24px rgba(11,61,145,.14)}nav.aberto{display:flex}nav a{padding:12px 8px;border-bottom:1px solid #eef3fb}nav #areaConta{padding:12px 8px 2px}.hero{padding:16px 14px}}
 #chatBotao{position:fixed;right:12px;bottom:12px;opacity:.92;z-index:60;display:flex;align-items:center;gap:8px;background:none;border:none;cursor:pointer;padding:0}
 #chatBotao .balao{background:#fff;border:2px solid #b9d2f2;color:#0b3d91;font-weight:700;border-radius:999px;padding:8px 14px;font-size:15px;box-shadow:0 4px 14px rgba(11,61,145,.18)}
 #chatBotao .avatar{width:62px;height:62px;border-radius:50%;border:3px solid #0b5ed7;overflow:hidden;background:#dcecff;box-shadow:0 4px 14px rgba(11,61,145,.25);position:relative;flex:none}
@@ -123,13 +123,13 @@ footer a{color:#fff}
 <main>
 <section class="hero">
 <h1>A empresa é boa para trabalhar?</h1>
-<p>Leia avaliações de <strong>funcionários e ex-funcionários</strong> sobre salário e benefícios, ambiente de trabalho, cultura da empresa e qualidade de vida no trabalho. E avalie você também: <strong>com seu nome ou de forma anônima</strong>.</p>
+<p>Avaliações reais de <strong>funcionários e ex-funcionários</strong>, com seu nome ou de forma anônima.</p>
 <div class="busca">
 <input id="busca" type="text" placeholder="Empresa, cidade ou CNPJ" aria-label="Buscar empresa, cidade ou CNPJ">
 <button class="btn" onclick="buscar()">🔍 Buscar</button>
 </div>
 <button class="btn grande" style="max-width:680px" onclick="abrirAvaliar()">⭐ Avaliar uma empresa</button>
-<p class="mini" style="margin-top:12px">Grátis • Sem escolher lado: a empresa verificada também pode responder • Empresa não paga para melhorar a nota</p>
+<p class="mini" style="margin-top:10px">Grátis • Sem escolher lado</p>
 </section>
 
 <section id="empresas">
@@ -406,7 +406,7 @@ function renderConta(){atualizarLinkResponsavel();const el=document.getElementBy
 async function abrirTexto(pagina){const el=document.getElementById("telaConta");el.classList.remove("oculto");el.classList.add("janela");el.onclick=e=>{if(e.target===el)fecharJanelaConta()};const n=document.getElementById("menuPrincipal");if(n)n.classList.remove("aberto");
 if(pagina==="como-funciona"){el.innerHTML='<div class="card" style="max-width:640px;margin:24px auto"><button class="fecharJanela" aria-label="Fechar" onclick="fecharJanelaConta()">✕</button><h2>Como funciona — em 3 passos</h2><p><strong>1.</strong> Crie sua conta e confirme o e-mail</p><p><strong>2.</strong> Avalie a empresa onde trabalha ou trabalhou, com seu nome ou de forma anônima</p><p><strong>3.</strong> Ajude quem procura emprego a saber onde está entrando</p><p>Sem escolher lado: empresa não paga pela nota e seu anonimato é protegido.</p></div>';return}
 el.innerHTML='<div class="card" style="max-width:640px;margin:24px auto"><button class="fecharJanela" aria-label="Fechar" onclick="fecharJanelaConta()">✕</button><p>Carregando...</p></div>';
-try{const r=await fetch(pagina);const t=await r.text();const doc=new DOMParser().parseFromString(t,"text/html");const main=doc.querySelector("main")||doc.body;main.querySelectorAll("a").forEach(a=>{if(/Voltar (para |ao )?o? ?AvaliaTrabalho/i.test(a.textContent))a.remove()});const h1imp=doc.querySelector("main h1")||doc.querySelector("h1");const titulo=h1imp?h1imp.textContent:doc.title;if(h1imp)h1imp.remove();
+try{const r=await fetch(pagina);const t=await r.text();const doc=new DOMParser().parseFromString(t,"text/html");const main=doc.querySelector("main")||doc.body;main.querySelectorAll("a").forEach(a=>{if(/Voltar (para |ao )?o? ?AvaliaTrabalho/i.test(a.textContent))a.remove()});const h1imp=doc.querySelector("main h1")||doc.querySelector("h1")||doc.querySelector("main h2");const titulo=h1imp?h1imp.textContent:doc.title;if(h1imp)h1imp.remove();
 el.innerHTML='<div class="card" style="max-width:640px;margin:24px auto"><button class="fecharJanela" aria-label="Fechar" onclick="fecharJanelaConta()">✕</button><h2>'+esc(titulo)+'</h2><div>'+main.innerHTML+'</div></div>';
 el.querySelectorAll("a").forEach(a=>{const h=a.getAttribute("href")||"";if(/^(regras|perguntas|transparencia|privacidade)\.html$/.test(h)){a.onclick=e=>{e.preventDefault();abrirTexto(h)}}});
 }catch(e){el.innerHTML='<div class="card" style="max-width:640px;margin:24px auto"><button class="fecharJanela" aria-label="Fechar" onclick="fecharJanelaConta()">✕</button><p>Não foi possível carregar agora. <a href="'+pagina+'">Abrir a página</a></p></div>'}}
