@@ -102,9 +102,9 @@ footer a{color:#fff}
 .msgCat{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;opacity:.85}
 @media(max-width:640px){#chatBotao{right:12px;bottom:12px}#chatBotao .avatar{width:54px;height:54px;border-width:3px}#chatBotao .rotuloChat{font-size:14px;padding:2px 14px}#chatJanela{right:12px;bottom:92px}footer{padding-bottom:96px}}
 
-#telaEmpresa.janela,#telaConta.janela,#telaAvaliar.janela,#telaTexto.janela{position:fixed;inset:0;background:rgba(20,30,50,.55);z-index:200;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:18px 12px}
-#telaEmpresa.janela .card,#telaConta.janela .card,#telaAvaliar.janela .card,#telaTexto.janela .card{width:100%;margin:auto!important;position:relative}
-#telaEmpresa .fecharJanela,#telaConta .fecharJanela,#telaTexto .fecharJanela{position:sticky;top:0;float:right;z-index:3;position:absolute;top:14px;right:14px;width:42px;height:42px;border-radius:50%;border:0;background:#ebf2fc;color:#0b3d91;font-size:20px;cursor:pointer}
+#telaEmpresa.janela,#telaConta.janela,#telaAvaliar.janela,#telaTexto.janela,#telaResponsavel.janela{position:fixed;inset:0;background:rgba(20,30,50,.55);z-index:200;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:18px 12px}
+#telaEmpresa.janela .card,#telaConta.janela .card,#telaAvaliar.janela .card,#telaTexto.janela .card,#telaResponsavel.janela>.card{width:100%;margin:auto!important;position:relative}
+#telaEmpresa .fecharJanela,#telaConta .fecharJanela,#telaTexto .fecharJanela,#telaResponsavel .fecharJanela{position:sticky;top:0;float:right;z-index:3;position:absolute;top:14px;right:14px;width:42px;height:42px;border-radius:50%;border:0;background:#ebf2fc;color:#0b3d91;font-size:20px;cursor:pointer}
 #telaTexto.janela{z-index:300}
 #modalConta{position:fixed;inset:0;background:rgba(20,30,50,.55);z-index:200;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:18px 12px}
 #modalConta .caixa{background:#fff;border-radius:22px;max-width:560px;width:100%;padding:24px;position:relative;margin:auto}
@@ -595,7 +595,7 @@ let email="",nome="";
 try{const ru=await fetch(SB_URL+"/auth/v1/user",{headers:{apikey:SB_KEY,Authorization:"Bearer "+tokenHash}});if(ru.ok){const u=await ru.json();email=norm(u.email||"");nome=u.user_metadata?u.user_metadata.nome||"":""}}catch(e){}
 guardarSessaoAuth({access_token:tokenHash,refresh_token:refresh,expires_in:parseInt(hash.get("expires_in")||"3600",10),user:{email,user_metadata:{nome}}});
 history.replaceState(null,"",location.pathname+location.search);
-if(tipo==="recovery"&&email){await carregarPerfil(email,null,nome,true);const el=document.getElementById("telaConta");el.classList.remove("oculto");el.innerHTML='<div class="card" style="max-width:560px;margin:24px auto"><h2>Definir nova senha</h2><label>Nova senha</label><input id="novaSenha" type="password" maxlength="80" placeholder="Mínimo 6 caracteres"><p style="margin-top:14px"><button class="btn grande" onclick="salvarNovaSenha()">Salvar nova senha</button></p><div id="novaSenhaMsg"></div></div>';el.scrollIntoView({behavior:"smooth"});return}
+if(tipo==="recovery"&&email){await carregarPerfil(email,null,nome,true);const el=document.getElementById("telaConta");el.classList.remove("oculto");el.innerHTML='<div class="card" style="max-width:560px;margin:24px auto"><h2>Definir nova senha</h2><label>Nova senha</label><input id="novaSenha" type="password" maxlength="80" placeholder="Mínimo 6 caracteres"><p style="margin-top:14px"><button class="btn grande" onclick="salvarNovaSenha()">Salvar nova senha</button></p><div id="novaSenhaMsg"></div></div>';return}
 let pendente=null;try{pendente=JSON.parse(localStorage.getItem("avalia_verif_pendente")||"null")}catch(e){}
 if(email&&pendente&&norm(pendente.emailEmpresa)===email&&Date.now()-(pendente.ts||0)<7*24*3600*1000){
 const contaOriginal=pendente.conta;
@@ -606,13 +606,13 @@ sbUpsert("empresas_verificadas",{cnpj:soDigitos(pendente.cnpj),email_mascarado:m
 localStorage.removeItem("avalia_verif_pendente");
 const el=document.getElementById("telaEmpresa");el.classList.remove("oculto");el.classList.add("janela");el.onclick=e=>{if(e.target===el)fecharJanelaEmpresa()};
 el.innerHTML='<div class="card" style="max-width:640px;margin:24px auto"><button class="fecharJanela" aria-label="Fechar" onclick="fecharJanelaEmpresa()">✕</button><div class="ok">🎉 Empresa verificada! <strong>'+esc(pendente.nome||"")+'</strong> — CNPJ '+esc(formatarCNPJ(pendente.cnpj))+' <span class="selo verde">✓ Empresa verificada</span></div><p>A verificação foi ligada à sua conta <strong>'+esc(contaOriginal)+'</strong>. Entre com essa conta para responder às avaliações da empresa.</p><p style="margin-top:14px"><button class="btn grande" onclick="abrirConta(\'login\')">Entrar com minha conta</button></p></div>';
-el.scrollIntoView({behavior:"smooth"});return}
+return}
 await carregarPerfil(email,null,nome,true);
 await concluirVerificacaoEmpresa(pendente.cnpj,pendente.nome,pendente.cidade,email,pendente.avaliacaoId);return}
 if(email){await carregarPerfil(email,null,nome,true);
 const el=document.getElementById("telaConta");el.classList.remove("oculto");
 el.innerHTML='<div class="ok" style="max-width:560px;margin:24px auto">🎉 Conta confirmada! Bem-vindo(a)'+(eu&&eu.nome?", "+esc(eu.nome.split(" ")[0]):"")+'. Agora você já pode avaliar uma empresa, com seu nome ou de forma anônima.</div>';
-el.scrollIntoView({behavior:"smooth"});return}}}catch(e){}
+return}}}catch(e){}
 try{const a=JSON.parse(localStorage.getItem("avalia_auth")||"null");
 if(a&&a.refresh_token){let sessao=a;
 if(!a.expires_at||Date.now()>a.expires_at-60000){const r=await authChamar("token?grant_type=refresh_token",{refresh_token:a.refresh_token});
@@ -675,10 +675,11 @@ localStorage.setItem("avalia_chat_ultimo",String(Date.now()));
 document.getElementById("chatTexto").value="";
 msg.innerHTML='<div class="ok">Mensagem enviada! A resposta aparece aqui no chat, nesta conta.</div>';
 await carregarChat()}
-async function abrirAreaResponsavel(){const el=document.getElementById("telaResponsavel");el.classList.remove("oculto");
-if(!eu){el.innerHTML='<div class="card" style="max-width:560px;margin:24px auto"><h2>Área do responsável</h2><p>Entre na sua conta para acessar.</p><p style="margin-top:14px"><button class="btn grande" onclick="abrirConta(\'login\')">Entrar</button></p></div>';el.scrollIntoView({behavior:"smooth"});return}
-if(!(await ehResponsavel())){el.innerHTML='<div class="card" style="max-width:560px;margin:24px auto"><h2>Área restrita</h2><p>Esta área é só para quem mantém o AvaliaTrabalho.</p></div>';el.scrollIntoView({behavior:"smooth"});return}
-el.scrollIntoView({behavior:"smooth"});await renderAreaResponsavel()}
+function fecharJanelaResponsavel(){const el=document.getElementById("telaResponsavel");el.classList.add("oculto");el.classList.remove("janela");el.innerHTML="";document.body.style.overflow=""}
+async function abrirAreaResponsavel(){const el=document.getElementById("telaResponsavel");el.classList.remove("oculto");el.classList.add("janela");el.onclick=e=>{if(e.target===el)fecharJanelaResponsavel()};document.body.style.overflow="hidden";el.scrollTop=0;
+if(!eu){el.innerHTML='<div class="card" style="max-width:560px;margin:24px auto"><button class="fecharJanela" aria-label="Fechar" onclick="fecharJanelaResponsavel()">✕</button><h2>Área do responsável</h2><p>Entre na sua conta para acessar.</p><p style="margin-top:14px"><button class="btn grande" onclick="abrirConta(\'login\')">Entrar</button></p></div>';return}
+if(!(await ehResponsavel())){el.innerHTML='<div class="card" style="max-width:560px;margin:24px auto"><button class="fecharJanela" aria-label="Fechar" onclick="fecharJanelaResponsavel()">✕</button><h2>Área restrita</h2><p>Esta área é só para quem mantém o AvaliaTrabalho.</p></div>';return}
+await renderAreaResponsavel()}
 
 function dataHoraFmt(ts){try{return new Date(ts).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"})}catch(e){return""}}
 async function buscarDenuncias(){const den=await sb("denuncias?select=id,dados&order=id.desc&limit=500");const lista=[];
@@ -701,20 +702,20 @@ return '<div class="card" style="'+(d.lida?"":"border:2px solid #f5a623")+'"><h3
 +(d.print&&String(d.print).startsWith("data:image/")?'<p style="margin-top:8px"><img src="'+d.print+'" alt="Print da denúncia" style="max-width:220px;border-radius:8px;cursor:pointer" onclick="window.open(this.src)"></p><p><button class="btn claro" onclick="apagarPrintDenuncia('+Number(d._linha)+')">Apagar print</button></p>':'')
 +(a?'<p class="mini" style="margin-top:8px">Avaliação denunciada: <span class="estrelas">'+estrelas(a.nota)+'</span> '+(a.anonimo?"Anônimo":esc(a.nome))+' • '+esc(a.funcao||"")+' • '+dataFmt(a.ts)+'</p><p class="pos">👍 '+esc(String(a.positivos||"").slice(0,200))+'</p><p class="neg">👎 '+esc(String(a.negativos||"").slice(0,200))+'</p>'
 :'<p class="mini" style="margin-top:8px">A avaliação denunciada não foi encontrada na lista atual (pode ter saído do ar ou ainda não ter carregado).</p>')
-+(d.lida?"":'<p style="margin-top:10px"><button class="btn claro" onclick="marcarDenunciaVista('+Number(d._linha)+')">Marcar como vista</button></p>')
++(d.lida?"":'<p style="margin-top:10px"><button class="btn claro" onclick="marcarDenunciaVista('+Number(d._linha)+',this)">Marcar como vista</button></p>')
 +'</div>'}).join("");
-if(manuais.length)html+='<h3 style="margin-top:16px">🏢 Pedidos de verificação manual de empresa</h3>'+manuais.map(d=>'<div class="card" style="'+(d.lida?"":"border:2px solid #f5a623")+'"><h3>'+esc(d.nome||"Empresa")+(d.cidade?' <span class="mini">— '+esc(d.cidade)+'</span>':"")+(d.lida?"":' <span class="selo amarelo">novo</span>')+'</h3><p class="mini">Pedido em '+esc(dataHoraFmt(d.ts))+(d.cnpj?' • CNPJ '+esc(formatarCNPJ(d.cnpj)):"")+'</p>'+(d.email_contato?'<p class="mini">Contato: '+esc(d.email_contato)+'</p>':"")+(d.lida?"":'<p style="margin-top:10px"><button class="btn claro" onclick="marcarDenunciaVista('+Number(d._linha)+')">Marcar como visto</button></p>')+'</div>').join("");
+if(manuais.length)html+='<h3 style="margin-top:16px">🏢 Pedidos de verificação manual de empresa</h3>'+manuais.map(d=>'<div class="card" style="'+(d.lida?"":"border:2px solid #f5a623")+'"><h3>'+esc(d.nome||"Empresa")+(d.cidade?' <span class="mini">— '+esc(d.cidade)+'</span>':"")+(d.lida?"":' <span class="selo amarelo">novo</span>')+'</h3><p class="mini">Pedido em '+esc(dataHoraFmt(d.ts))+(d.cnpj?' • CNPJ '+esc(formatarCNPJ(d.cnpj)):"")+'</p>'+(d.email_contato?'<p class="mini">Contato: '+esc(d.email_contato)+'</p>':"")+(d.lida?"":'<p style="margin-top:10px"><button class="btn claro" onclick="marcarDenunciaVista('+Number(d._linha)+',this)">Marcar como visto</button></p>')+'</div>').join("");
 el.innerHTML=html}
 async function apagarPrintDenuncia(linha){if(!(await ehResponsavel()))return;
 const den=await sb("denuncias?select=id,dados&id=eq."+encodeURIComponent(linha));
 if(Array.isArray(den)&&den[0]){const dados=Object.assign({},den[0].dados||{});delete dados.print;
 await sb("denuncias?id=eq."+encodeURIComponent(linha),{method:"PATCH",body:JSON.stringify({dados})})}
 await renderAreaResponsavel()}
-async function marcarDenunciaVista(linha){if(!(await ehResponsavel()))return;
+async function marcarDenunciaVista(linha,btn){if(btn){btn.disabled=true;btn.textContent="Marcando..."}if(!(await ehResponsavel())){if(btn){btn.disabled=false;btn.textContent="Marcar como vista"}return}
 const den=await sb("denuncias?select=id,dados&id=eq."+encodeURIComponent(linha));
 if(Array.isArray(den)&&den[0]){const dados=Object.assign({},den[0].dados||{},{lida:true});
 await sb("denuncias?id=eq."+encodeURIComponent(linha),{method:"PATCH",body:JSON.stringify({dados})})}
-await carregarDenunciasResponsavel()}
+await renderAreaResponsavel()}
 async function carregarMensagensResponsavel(){const todas=await buscarMensagensChat();const conversas={};
 todas.forEach(m=>{const k=m.conversa_id||m.conta_hash;if(!conversas[k])conversas[k]={chave:k,conta_hash:m.conta_hash,nome:m.nome||"",email:m.email_contato||"",msgs:[]};conversas[k].msgs.push(m);if(m.nome)conversas[k].nome=m.nome;if(m.email_contato)conversas[k].email=m.email_contato});
 const lista=Object.values(conversas).sort((a,b)=>(b.msgs[b.msgs.length-1].ts||0)-(a.msgs[a.msgs.length-1].ts||0));
@@ -743,7 +744,7 @@ const listaAv=Object.values(avaliacoes).sort((a,b)=>(b.ts||0)-(a.ts||0));
 const notaMedia=sugestoes.filter(s=>s.nota_site).length?(sugestoes.reduce((t,s)=>t+(s.nota_site||0),0)/sugestoes.filter(s=>s.nota_site).length).toFixed(1).replace(".",","):"—";
 const cartao=(titulo,sub,aba)=>'<button onclick="trocarAbaResponsavel(\''+aba+'\')" style="flex:1;min-width:140px;background:#f0f6ff;border:2px solid '+(abaResponsavel===aba?"#145add":"#c8d7f0")+';border-radius:18px;padding:16px 10px;cursor:pointer"><strong style="display:block;font-size:17px;color:#0a234b">'+titulo+'</strong><span class="mini">'+sub+'</span></button>';
 const el=document.getElementById("telaResponsavel");
-el.innerHTML='<div class="card"><h2>Área do responsável</h2>'
+el.innerHTML='<div class="card" style="max-width:860px"><button class="fecharJanela" aria-label="Fechar" onclick="fecharJanelaResponsavel()">✕</button><h2>Área do responsável</h2>'
 +'<div style="display:flex;gap:10px;flex-wrap:wrap;margin:14px 0">'
 +cartao("⭐ Avaliações",listaAv.length+" no total","avaliacoes")
 +cartao("🚩 Denúncias",denuncias.filter(d=>!d.lida).length+" nova(s)","denuncias")
@@ -758,7 +759,7 @@ cont.innerHTML='<h3>🚩 Denúncias e verificações</h3><p class="mini">Avalia�
 await carregarDenunciasResponsavel();
 }else if(abaResponsavel==="sugestoes"){
 cont.innerHTML='<h3>💡 Sugestões e nota do site</h3><p class="mini">Respostas da janelinha que aparece depois que a pessoa avalia. Nota média: <strong>'+notaMedia+'</strong></p>'
-+(sugestoes.length?sugestoes.map(s=>'<div class="card" style="'+(s.lida?"":"border:2px solid #f5a623")+'"><p>'+(s.nota_site?'<span class="estrelas">'+estrelas(s.nota_site)+'</span> ':"")+'<span class="mini">'+esc(dataHoraFmt(s.ts))+'</span>'+(s.lida?"":' <span class="selo amarelo">nova</span>')+'</p>'+(s.texto?'<p>'+esc(s.texto)+'</p>':'<p class="mini">Sem texto, só a nota.</p>')+(s.lida?"":'<p style="margin-top:10px"><button class="btn claro" onclick="marcarDenunciaVista('+Number(s._linha)+')">Marcar como vista</button></p>')+'</div>').join(""):'<p>Nenhuma sugestão ainda.</p>');
++(sugestoes.length?sugestoes.map(s=>'<div class="card" style="'+(s.lida?"":"border:2px solid #f5a623")+'"><p>'+(s.nota_site?'<span class="estrelas">'+estrelas(s.nota_site)+'</span> ':"")+'<span class="mini">'+esc(dataHoraFmt(s.ts))+'</span>'+(s.lida?"":' <span class="selo amarelo">nova</span>')+'</p>'+(s.texto?'<p>'+esc(s.texto)+'</p>':'<p class="mini">Sem texto, só a nota.</p>')+(s.lida?"":'<p style="margin-top:10px"><button class="btn claro" onclick="marcarDenunciaVista('+Number(s._linha)+',this)">Marcar como vista</button></p>')+'</div>').join(""):'<p>Nenhuma sugestão ainda.</p>');
 }else{
 cont.innerHTML='<h3>📬 Mensagens do chat</h3><p class="mini">Sugestões, dúvidas e reclamações do botão do trabalhador.</p><div id="respLista"><p class="mini">Carregando...</p></div>';
 await carregarMensagensResponsavel();
