@@ -1,0 +1,49 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Live Studio Overlay — Lázaro Finanças</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:transparent;color:#fff;overflow:hidden}
+#stage{position:fixed;inset:0}
+.bar{position:absolute;left:24px;right:24px;bottom:28px;background:linear-gradient(90deg,#0b3d91,#145add);border-radius:18px;padding:16px 20px;box-shadow:0 10px 30px rgba(0,0,0,.35);display:flex;justify-content:space-between;align-items:center;gap:16px}
+.bar b{font-size:30px}.bar span{font-size:20px;opacity:.92}.badge{background:#ffd21f;color:#111;border-radius:999px;padding:8px 14px;font-weight:bold}
+.goal{position:absolute;top:24px;left:24px;background:rgba(8,20,45,.78);border-radius:16px;padding:14px 18px;min-width:280px}
+.goal .track{height:14px;background:rgba(255,255,255,.25);border-radius:99px;overflow:hidden;margin-top:8px}.goal .fill{height:100%;background:#25d366;width:0%}
+.alert{position:absolute;top:110px;left:50%;transform:translateX(-50%) scale(.9);background:#fff;color:#0a234b;border-radius:20px;padding:20px 28px;font-size:28px;font-weight:bold;opacity:0;transition:.3s;box-shadow:0 14px 40px rgba(0,0,0,.35);text-align:center}
+.alert.show{opacity:1;transform:translateX(-50%) scale(1)}
+#panel{position:fixed;inset:auto 12px 12px 12px;background:#fff;color:#111;border-radius:18px;padding:16px;z-index:9;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+#panel h2{margin:0 0 10px;font-size:20px}label{font-size:13px;font-weight:bold;display:block;margin-top:10px}
+input{width:100%;padding:10px;border:1px solid #bbb;border-radius:10px;font-size:16px}
+button{border:0;border-radius:12px;padding:12px 16px;background:#145add;color:#fff;font-weight:bold;margin:10px 6px 0 0;cursor:pointer}
+button.alt{background:#eef3ff;color:#0b3d91}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mini{font-size:13px;color:#555;line-height:1.45}
+body.live #panel{display:none}
+</style></head><body>
+<div id="stage">
+ <div class="goal" id="goalBox"><b id="goalTitle">Meta da live</b> <span id="goalText">0/100</span><div class="track"><div class="fill" id="goalFill"></div></div></div>
+ <div class="alert" id="alertBox">🎉 Novo seguidor!</div>
+ <div class="bar"><div><b id="title">@lazarofinancas</b><br><span id="subtitle">Educação financeira simples, sem enrolação</span></div><div class="badge" id="badge">AO VIVO</div></div>
+</div>
+<div id="panel">
+<h2>🎬 Overlay para TikTok Live Studio</h2>
+<p class="mini">Edite, toque em <b>Salvar</b> e copie o link de live. No Live Studio: <b>Adicionar fonte → Link / Navegador</b>, cole o link. É grátis e funciona sem conta.</p>
+<div class="row"><div><label>Título</label><input id="fTitle" value="@lazarofinancas"></div><div><label>Selo</label><input id="fBadge" value="AO VIVO"></div></div>
+<label>Texto de baixo</label><input id="fSub" value="Educação financeira simples, sem enrolação">
+<div class="row"><div><label>Meta</label><input id="fGoalTitle" value="Meta de seguidores"></div><div><label>Atual / alvo</label><input id="fGoal" value="0/100"></div></div>
+<button onclick="save()">Salvar</button><button class="alt" onclick="testAlert()">Testar alerta</button><button class="alt" onclick="copyLive()">Copiar link da live</button>
+<p class="mini" id="msg"></p>
+</div>
+<script>
+const q=new URLSearchParams(location.search);
+function val(id,k,d){return q.get(k)||localStorage.getItem('live_'+k)||d}
+function apply(){
+ title.textContent=val(0,'title','@lazarofinancas');subtitle.textContent=val(0,'sub','Educação financeira simples, sem enrolação');
+ badge.textContent=val(0,'badge','AO VIVO');goalTitle.textContent=val(0,'goalTitle','Meta de seguidores');
+ const g=val(0,'goal','0/100');goalText.textContent=g;const [a,b]=g.split('/').map(Number);
+ goalFill.style.width=(b?Math.min(100,(a||0)/b*100):0)+'%';
+ if(q.get('live')==='1')document.body.classList.add('live');
+ fTitle.value=title.textContent;fSub.value=subtitle.textContent;fBadge.value=badge.textContent;fGoalTitle.value=goalTitle.textContent;fGoal.value=g;
+}
+function save(){[['title',fTitle.value],['sub',fSub.value],['badge',fBadge.value],['goalTitle',fGoalTitle.value],['goal',fGoal.value]].forEach(([k,v])=>localStorage.setItem('live_'+k,v));apply();msg.textContent='Salvo neste aparelho. Para usar no Live Studio, copie o link da live.'}
+function liveUrl(){const p=new URLSearchParams({live:'1',title:fTitle.value,sub:fSub.value,badge:fBadge.value,goalTitle:fGoalTitle.value,goal:fGoal.value});return location.origin+location.pathname+'?'+p}
+async function copyLive(){save();try{await navigator.clipboard.writeText(liveUrl());msg.textContent='Link copiado: '+liveUrl()}catch(e){msg.textContent=liveUrl()}}
+function testAlert(){alertBox.classList.add('show');setTimeout(()=>alertBox.classList.remove('show'),3500)}
+apply();
+</script></body></html>
