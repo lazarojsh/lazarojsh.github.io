@@ -399,13 +399,13 @@ if(avaliacaoId&&avaliacoes[avaliacaoId])verEmpresaChave(chaveEmpresa(avaliacoes[
 function pedirVerificacaoManual(){sb("denuncias",{method:"POST",body:JSON.stringify({dados:{tipo:"verificacao_empresa_manual",cnpj:verificacao.cnpj||"",nome:verificacao.nome||"",cidade:verificacao.cidade||"",email_contato:eu?norm(eu.email):"",ts:Date.now()}})});
 document.getElementById("verifCodigo").innerHTML='<div class="ok">Pedido de verificação manual registrado. Não prometemos prazo: enquanto isso, a empresa ainda não pode responder. Atualizar o e-mail do CNPJ na Receita e verificar pelo código é o caminho mais rápido.</div>'}
 function responderEmpresa(id){const a=avaliacoes[id];if(!a)return;
-if(!eu){abrirConta("cadastro");return}
+if(!eu){janelaAcao('<div class="card"><h3>🏢 Responder como empresa</h3><p>Só a <strong>própria empresa, depois de verificada</strong>, pode responder. Para começar, crie sua conta ou entre. Depois a verificação envia um código para o e-mail cadastrado no CNPJ na Receita Federal.</p><p style="margin-top:14px"><button class="btn grande" onclick="fecharJanelaAcao();abrirConta(\'cadastro\')">Criar conta grátis</button></p><p style="margin-top:10px"><button class="btn claro grande" onclick="fecharJanelaAcao();abrirConta(\'login\')">Já tenho conta — Entrar</button></p></div>');return}
 const verificada=empresaVerificadaPara(a);
 const caixa={set innerHTML(v){janelaAcao(v)}};
 if(!verificada){caixa.innerHTML='<div class="aviso">🏢 Só a <strong>própria empresa, depois de verificada</strong>, pode responder a esta avaliação. A verificação envia um código/link para o e-mail cadastrado no CNPJ na Receita Federal.</div><p style="margin-top:10px"><button class="btn" onclick="abrirVerificarEmpresa(\''+esc(soDigitos(a.cnpj))+'\',\''+esc(a.id)+'\')">Verificar minha empresa</button></p>';
-caixa.scrollIntoView({behavior:"smooth"});return}
+return}
 caixa.innerHTML='<div class="ok">Você responde como <strong>'+esc(verificada.nome||a.empresa)+'</strong> <span class="selo verde">✓ Empresa verificada</span></div><label>Resposta pública da empresa</label><textarea id="resp-'+esc(id)+'" maxlength="1000" placeholder="Responda com respeito. Não tente identificar quem avaliou.">'+esc(a.respostaEmpresa&&a.respostaEmpresa.verificada?a.respostaEmpresa.texto:"")+'</textarea><p style="margin-top:10px"><button class="btn" onclick="enviarResposta(\''+esc(id)+'\')">Publicar resposta da empresa verificada</button></p>';
-caixa.scrollIntoView({behavior:"smooth"})}
+}
 function enviarResposta(id){const a=avaliacoes[id];if(!a)return;const verificada=empresaVerificadaPara(a);
 if(!verificada){alert("Só a empresa verificada pode responder. Faça a verificação da empresa primeiro.");return}
 const txt=document.getElementById("resp-"+id).value.trim();if(txt.length<3){alert("Escreva a resposta da empresa.");return}
