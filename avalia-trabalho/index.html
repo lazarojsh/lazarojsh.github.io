@@ -252,6 +252,8 @@ function chip(rotulo,ativo,acao){return '<button onclick="'+acao+'" style="borde
 function filtrosHtml(){return '<div class="card" style="padding:14px 16px"><div>'+chip("Todas",filtroNota==="todas","aplicarFiltro(\'todas\',null)")+chip("Positivas",filtroNota==="pos","aplicarFiltro(\'pos\',null)")+chip("Negativas",filtroNota==="neg","aplicarFiltro(\'neg\',null)")+'</div><div>'+chip("7 dias",filtroDias===7,"aplicarFiltro(null,7)")+chip("30 dias",filtroDias===30,"aplicarFiltro(null,30)")+chip("90 dias",filtroDias===90,"aplicarFiltro(null,90)")+chip("Tudo",filtroDias===0,"aplicarFiltro(null,0)")+'</div></div>'}
 function listaFiltrada(g){chaveEmpresaAberta=g.chave;const agora=Date.now();const lista=g.lista.slice().sort((a,b)=>b.ts-a.ts).filter(a=>(filtroNota==="todas"||(filtroNota==="pos"&&a.nota>=4)||(filtroNota==="neg"&&a.nota<=2))&&(filtroDias===0||agora-a.ts<=filtroDias*86400000));return lista.length?lista:[{vazio:true}]}
 
+function janelaAcao(html){fecharJanelaAcao();const fundo=document.createElement("div");fundo.id="janelaAcao";fundo.style.cssText="position:fixed;inset:0;background:rgba(8,20,45,.65);z-index:9995;overflow-y:auto;padding:18px 12px";fundo.innerHTML='<div style="max-width:640px;margin:0 auto;position:relative"><button aria-label="Fechar" onclick="fecharJanelaAcao()" style="position:sticky;top:0;float:right;width:42px;height:42px;border-radius:50%;border:0;background:#fff;font-size:24px;cursor:pointer;color:#5a6478;z-index:2">×</button>'+html+'</div>';document.body.appendChild(fundo);fundo.scrollTop=0}
+function fecharJanelaAcao(){const j=document.getElementById("janelaAcao");if(j)j.remove()}
 function minhaAvaliacao(a){return !!(eu&&eu.minhasAvaliacoes&&eu.minhasAvaliacoes[a.id])}
 function seloEditado(ts){return ts?' <span class="selo amarelo">editado em '+dataFmt(ts)+'</span>':""}
 function confirmarExcluir(titulo,texto,acao){fecharConviteSite();
@@ -301,7 +303,7 @@ fecharConviteSite();
 if(ok!==true){alert("Não foi possível excluir a resposta agora. Confira se você está logado na conta da empresa verificada.");return}
 delete a.respostaEmpresa;verEmpresaChave(chaveEmpresa(a))}
 
-function denunciar(id){const el=document.getElementById("acao-"+id);if(!eu||!eu._verificado){el.innerHTML='<div class="aviso">Para denunciar, entre com uma conta de e-mail confirmado. Isso evita denúncias falsas em massa. <button class="btn claro" onclick="abrirConta(\'entrar\')">Entrar</button></div>';return}const den=JSON.parse(localStorage.getItem("avalia_denuncias")||"[]");
+function denunciar(id){const el={set innerHTML(v){janelaAcao(v)}};if(!eu||!eu._verificado){el.innerHTML='<div class="aviso">Para denunciar, entre com uma conta de e-mail confirmado. Isso evita denúncias falsas em massa. <button class="btn claro" onclick="abrirConta(\'entrar\')">Entrar</button></div>';return}const den=JSON.parse(localStorage.getItem("avalia_denuncias")||"[]");
 if(den.includes(id+"|"+norm(eu.email))){el.innerHTML='<div class="aviso">Você já denunciou esta avaliação com esta conta.</div>';return}
 el.innerHTML='<div class="card" style="margin-top:10px"><h3>🚩 Denunciar avaliação</h3>'
 +'<label>Motivo<select id="denMotivo-'+esc(id)+'"><option>Ameaça ou ofensa</option><option>Dado pessoal exposto</option><option>Informação sigilosa da empresa</option><option>Informação falsa</option><option>Outro</option></select></label>'
@@ -399,7 +401,7 @@ document.getElementById("verifCodigo").innerHTML='<div class="ok">Pedido de veri
 function responderEmpresa(id){const a=avaliacoes[id];if(!a)return;
 if(!eu){abrirConta("cadastro");return}
 const verificada=empresaVerificadaPara(a);
-const caixa=document.getElementById("acao-"+id);
+const caixa={set innerHTML(v){janelaAcao(v)}};
 if(!verificada){caixa.innerHTML='<div class="aviso">🏢 Só a <strong>própria empresa, depois de verificada</strong>, pode responder a esta avaliação. A verificação envia um código/link para o e-mail cadastrado no CNPJ na Receita Federal.</div><p style="margin-top:10px"><button class="btn" onclick="abrirVerificarEmpresa(\''+esc(soDigitos(a.cnpj))+'\',\''+esc(a.id)+'\')">Verificar minha empresa</button></p>';
 caixa.scrollIntoView({behavior:"smooth"});return}
 caixa.innerHTML='<div class="ok">Você responde como <strong>'+esc(verificada.nome||a.empresa)+'</strong> <span class="selo verde">✓ Empresa verificada</span></div><label>Resposta pública da empresa</label><textarea id="resp-'+esc(id)+'" maxlength="1000" placeholder="Responda com respeito. Não tente identificar quem avaliou.">'+esc(a.respostaEmpresa&&a.respostaEmpresa.verificada?a.respostaEmpresa.texto:"")+'</textarea><p style="margin-top:10px"><button class="btn" onclick="enviarResposta(\''+esc(id)+'\')">Publicar resposta da empresa verificada</button></p>';
