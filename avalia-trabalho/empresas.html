@@ -731,6 +731,36 @@ return '<div class="card" style="'+(naoLidas?"border:2px solid #f5a623":"")+'"><
 +'<p style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn" onclick="responderChat(\''+esc(c.chave)+'\')">Enviar resposta</button>'
 +(naoLidas?'<button class="btn claro" onclick="marcarChatLida(\''+esc(c.chave)+'\')">Marcar como lida</button>':"")+'</p><div id="respMsg-'+esc(c.chave)+'"></div></div>'}).join("")}
 
+
+async function registrarVisita(){try{
+if(sessionStorage.getItem("avalia_visita_contada"))return;
+if(await ehResponsavel())return;
+let origem="direto";const ref=(document.referrer||"").toLowerCase();
+const utm=(new URLSearchParams(location.search).get("utm_source")||"").toLowerCase();
+const fonte=utm||ref;
+if(fonte.includes("tiktok"))origem="tiktok";
+else if(fonte.includes("google"))origem="google";
+else if(fonte.includes("youtube"))origem="youtube";
+else if(fonte.includes("whatsapp"))origem="whatsapp";
+else if(ref&&!ref.includes(location.hostname))origem="diretorio";
+const ok=await sb("visitas",{method:"POST",body:JSON.stringify({dados:{tipo:"visita",origem,ts:Date.now(),pagina:location.pathname}})});
+if(ok!==null)sessionStorage.setItem("avalia_visita_contada","1");
+}catch(e){}}
+async function carregarVisitasResponsavel(){const el=document.getElementById("respVisitas");if(!el)return;
+const rows=await sb("visitas?select=dados&order=id.desc&limit=5000");
+if(!Array.isArray(rows)){el.innerHTML='<p>Não foi possível carregar as visitas agora.</p>';return}
+const visitas=rows.map(r=>r.dados||{}).filter(v=>v.tipo==="visita");
+const agora=Date.now();const inicioHoje=new Date();inicioHoje.setHours(0,0,0,0);
+const contar=desde=>visitas.filter(v=>(v.ts||0)>=desde).length;
+const ult7=visitas.filter(v=>(v.ts||0)>=agora-7*864e5);
+const nomes={tiktok:"TikTok",google:"Google",youtube:"YouTube",whatsapp:"WhatsApp",diretorio:"Diretórios e outros sites",direto:"Direto / outros"};
+const porOrigem={};ult7.forEach(v=>{porOrigem[v.origem]=(porOrigem[v.origem]||0)+1});
+const linha=(a,b)=>'<div class="card" style="display:flex;justify-content:space-between;align-items:center"><span>'+a+'</span><strong style="font-size:22px;color:#145add">'+b+'</strong></div>';
+el.innerHTML=linha("Hoje",contar(inicioHoje.getTime()))+linha("Últimos 7 dias",ult7.length)+linha("Últimos 30 dias",contar(agora-30*864e5))
++'<h3 style="margin-top:16px">De onde vieram (7 dias)</h3>'
++(ult7.length?Object.keys(nomes).filter(k=>porOrigem[k]).map(k=>linha(nomes[k],porOrigem[k])).join(""):'<p>Nenhuma visita registrada ainda.</p>')
++'<p class="mini">Sua conta de responsável não é contada. Visita conta uma vez por abertura do site.</p>'}
+
 let abaResponsavel="avaliacoes";
 function trocarAbaResponsavel(aba){abaResponsavel=aba;renderAreaResponsavel()}
 async function renderAreaResponsavel(){
@@ -750,6 +780,7 @@ el.innerHTML='<div class="card" style="max-width:860px"><button class="fecharJan
 +cartao("🚩 Denúncias",denuncias.filter(d=>!d.lida).length+" nova(s)","denuncias")
 +cartao("📬 Mensagens",naoLidas+" não lida(s)","mensagens")
 +cartao("💡 Sugestões","nota do site: "+notaMedia+" ("+sugestoes.length+")","sugestoes")
++cartao("👀 Visitas","contador do site","visitas")
 +'</div><div id="respConteudo"><p class="mini">Carregando...</p></div></div>';
 const cont=document.getElementById("respConteudo");
 if(abaResponsavel==="avaliacoes"){
@@ -760,6 +791,9 @@ await carregarDenunciasResponsavel();
 }else if(abaResponsavel==="sugestoes"){
 cont.innerHTML='<h3>💡 Sugestões e nota do site</h3><p class="mini">Respostas da janelinha que aparece depois que a pessoa avalia. Nota média: <strong>'+notaMedia+'</strong></p>'
 +(sugestoes.length?sugestoes.map(s=>'<div class="card" style="'+(s.lida?"":"border:2px solid #f5a623")+'"><p>'+(s.nota_site?'<span class="estrelas">'+estrelas(s.nota_site)+'</span> ':"")+'<span class="mini">'+esc(dataHoraFmt(s.ts))+'</span>'+(s.lida?"":' <span class="selo amarelo">nova</span>')+'</p>'+(s.texto?'<p>'+esc(s.texto)+'</p>':'<p class="mini">Sem texto, só a nota.</p>')+(s.lida?"":'<p style="margin-top:10px"><button class="btn claro" onclick="marcarDenunciaVista('+Number(s._linha)+',this)">Marcar como vista</button></p>')+'</div>').join(""):'<p>Nenhuma sugestão ainda.</p>');
+}else if(abaResponsavel==="visitas"){
+cont.innerHTML='<h3>👀 Visitas ao site</h3><div id="respVisitas"><p class="mini">Carregando...</p></div>';
+await carregarVisitasResponsavel();
 }else{
 cont.innerHTML='<h3>📬 Mensagens do chat</h3><p class="mini">Sugestões, dúvidas e reclamações do botão do trabalhador.</p><div id="respLista"><p class="mini">Carregando...</p></div>';
 await carregarMensagensResponsavel();
@@ -781,7 +815,7 @@ const ok=await gravarMensagemChat(dados);
 if(!ok){msg.innerHTML='<div class="erro">Não foi possível enviar a resposta agora.</div>';return}
 await marcarChatLida(chave)}
 
-renderConta();renderEmpresas();carregarBanco();restaurarSessao();
+renderConta();renderEmpresas();carregarBanco();restaurarSessao().then(()=>registrarVisita());
 try{const buscaUrl=new URLSearchParams(location.search).get("busca");if(buscaUrl){document.getElementById("busca").value=buscaUrl.slice(0,80);termoBusca=norm(buscaUrl);renderEmpresas()}}catch(e){}
 setTimeout(renderEmpresas,4000);
 </script>
