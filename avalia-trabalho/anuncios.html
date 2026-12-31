@@ -111,6 +111,15 @@ async function alternarAnuncio(id,ativo){
   if(!r)return msg('<div class="erro">Não foi possível alterar o anúncio.</div>');
   listarAnuncios();
 }
+async function reenviarAnuncio(id){
+  if(!confirm("Reenviar este anúncio? Ele vai aparecer de novo para todos os usuários cadastrados, mesmo quem já viu."))return;
+  const linhas=await sb("anuncios?id=eq."+encodeURIComponent(id)+"&select=id,dados");
+  if(!Array.isArray(linhas)||!linhas.length)return msg('<div class="erro">Não foi possível reenviar o anúncio.</div>');
+  const dados=Object.assign({},linhas[0].dados||{});dados.versao=(dados.versao||1)+1;
+  const r=await sb("anuncios?id=eq."+encodeURIComponent(id),{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({dados:dados,ativo:true})});
+  if(!r)return msg('<div class="erro">Não foi possível reenviar o anúncio.</div>');
+  msg('<div class="ok">Anúncio reenviado! Ele aparece de novo para cada usuário cadastrado.</div>');listarAnuncios();
+}
 async function apagarAnuncio(id){
   if(!confirm("Apagar este anúncio de vez?"))return;
   const r=await sb("anuncios?id=eq."+encodeURIComponent(id),{method:"DELETE",headers:{Prefer:"return=representation"}});
@@ -131,6 +140,7 @@ async function listarAnuncios(){
       +'<p class="mini">Publicado em '+new Date(a.criado_em).toLocaleString("pt-BR")+(a.expira_em?' • sai do ar em '+new Date(a.expira_em).toLocaleString("pt-BR"):"")+'</p>'
       +(d.texto?'<p style="white-space:pre-wrap;margin-top:8px">'+esc(d.texto)+'</p>':"")
       +'<div class="linha"><button class="btn claro" onclick="alternarAnuncio(\''+esc(a.id)+'\','+(a.ativo?"true":"false")+')">'+(a.ativo?"Pausar":"Voltar ao ar")+'</button>'
+      +'<button class="btn claro" onclick="reenviarAnuncio(\''+esc(a.id)+'\')">Reenviar</button>'
       +'<button class="btn vermelho" onclick="apagarAnuncio(\''+esc(a.id)+'\')">Apagar</button></div></div>';
   }).join("");
 }

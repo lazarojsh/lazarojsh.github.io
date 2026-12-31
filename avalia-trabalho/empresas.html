@@ -900,9 +900,9 @@ async function verificarAnuncios(){
   if(!quem)return;
   const agora=Date.now();
   const a=linhas.find(x=>x.ativo&&(!x.expira_em||new Date(x.expira_em).getTime()>agora)
-    &&!localStorage.getItem("avalia_anuncio_visto_"+quem+"_"+x.id));
+    &&!localStorage.getItem("avalia_anuncio_visto_"+quem+"_"+x.id+"_v"+((x.dados&&x.dados.versao)||1)));
   if(!a)return;
-  const chave="avalia_anuncio_visto_"+quem+"_"+a.id;
+  const chave="avalia_anuncio_visto_"+quem+"_"+a.id+"_v"+((a.dados&&a.dados.versao)||1);
   const tentar=()=>{
     if(anuncioMostradoNestaVisita)return;
     if(!eu||!tokenUsuario())return;
