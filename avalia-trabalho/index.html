@@ -871,6 +871,7 @@ function anuncioMidiaHtml(d){
 }
 function fecharAnuncio(id,chave){
   try{localStorage.setItem(chave,"1")}catch(_){}
+  try{const versao=Number((chave.match(/_v(\d+)$/)||[])[1]||1);sb("anuncio_visualizacoes",{method:"POST",headers:{Prefer:"resolution=ignore-duplicates"},body:JSON.stringify({anuncio_id:id,versao:versao})})}catch(_){}
   const j=document.getElementById("janelaAnuncio");if(j)j.remove();
   document.body.style.overflow="";
 }

@@ -131,6 +131,8 @@ async function listarAnuncios(){
   const linhas=await sb("anuncios?select=id,dados,ativo,expira_em,criado_em&order=criado_em.desc&limit=50");
   if(!Array.isArray(linhas)){el.innerHTML='<div class="erro">Não consegui ler os anúncios. A tabela pode ainda não ter sido criada no banco.</div>';return}
   if(!linhas.length){el.innerHTML='<p class="mini">Nenhum anúncio publicado ainda.</p>';return}
+  let contagens={};
+  try{const vistos=await sb("anuncio_visualizacoes?select=anuncio_id,versao&limit=10000");if(Array.isArray(vistos))vistos.forEach(v=>{const k=v.anuncio_id+"_v"+v.versao;contagens[k]=(contagens[k]||0)+1})}catch(_){}
   el.innerHTML=linhas.map(a=>{
     const d=a.dados||{};const expirado=a.expira_em&&new Date(a.expira_em).getTime()<Date.now();
     const estado=expirado?'<span class="selo amarelo">fora do ar (prazo)</span>':a.ativo?'<span class="selo verde">no ar</span>':'<span class="selo amarelo">pausado</span>';
@@ -139,6 +141,7 @@ async function listarAnuncios(){
       +(tipos?'<span class="selo">'+esc(tipos)+'</span>':"")
       +'<p class="mini">Publicado em '+new Date(a.criado_em).toLocaleString("pt-BR")+(a.expira_em?' • sai do ar em '+new Date(a.expira_em).toLocaleString("pt-BR"):"")+'</p>'
       +(d.texto?'<p style="white-space:pre-wrap;margin-top:8px">'+esc(d.texto)+'</p>':"")
+      +'<p style="margin-top:10px"><span title="Pessoas que viram" style="display:inline-flex;align-items:center;gap:6px;background:#fff8dc;border:1px solid #f0be3c;border-radius:10px;padding:3px 10px;font-size:14px;font-weight:700;color:#785000">👁 '+(contagens[a.id+"_v"+((d.versao)||1)]||0)+'</span></p>'
       +'<div class="linha"><button class="btn claro" onclick="alternarAnuncio(\''+esc(a.id)+'\','+(a.ativo?"true":"false")+')">'+(a.ativo?"Pausar":"Voltar ao ar")+'</button>'
       +'<button class="btn claro" onclick="reenviarAnuncio(\''+esc(a.id)+'\')">Reenviar</button>'
       +'<button class="btn vermelho" onclick="apagarAnuncio(\''+esc(a.id)+'\')">Apagar</button></div></div>';
